@@ -910,10 +910,12 @@ paintMatchScreen = function(){
   _origPaintMatch();
   const app = $('app'); if (!app || !match || !match.st) return;
 
+    const waiting = !match.isBot && match.room.status === 'open';
   const surBtn = app.querySelector('button[onclick="surrenderMatch()"]');
-  if (surBtn && !app.querySelector('button[onclick="exitMatchNoReward()"]')) {
-    surBtn.insertAdjacentHTML('beforebegin', '<button class="btn b-gray" style="width:auto;padding:4px 10px;font-size:12px;margin-right:4px" onclick="exitMatchNoReward()">Выйти</button>');
+  if (surBtn && waiting) {
+    surBtn.outerHTML = '<button class="btn b-gray" style="width:auto;padding:4px 10px;font-size:12px" onclick="exitMatchNoReward()">Выйти</button>';
   }
+
 
   const lm = match.st.lastMv;
   if (lm && Date.now() - lm.ts < 900) {
