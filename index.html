@@ -877,3 +877,63 @@ async function admAct(uid, act){
 </script>
 </body>
 </html>
+<script>
+// 1. Кнопка "Выйти" во время матча (ничего не начисляет и не списывает, у соперника пишет "Соперник вышел!")
+async function exitMatchNoReward(){
+  if (!match) return;
+  if (!match.isBot) {
+    match.st.abortedBy = match.side;
+    await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id), {
+      method:'PATCH', headers:H_SB, body:JSON.stringify({status:'closed', state:JSON.stringify(match.st)})
+    });
+  }
+  clearInterval(matchTimer); clearInterval(pollTimer); match = null;
+  toast('Вы вышли из партии');
+  await refreshCloud(); goNav('play');
+}
+
+// 2. Плавное скольжение шашки / шахматной фигуры при каждом ходе
+const _origApplyMove = applyBoardMove;
+applyBoardMove = async function(mv){
+  if (match && match.st) match.st.lastMv = {fr:mv.fr, fc:mv.fc, tr:mv.tr, tc:mv.tc, ts:Date.now()};
+  await _origApplyMove(mv);
+};
+
+const _origPaintMatch = paintMatchScreen;
+paintMatchScreen = function(){
+  if (match && match.st && match.st.abortedBy && match.st.abortedBy !== match.side) {
+    clearInterval(matchTimer); clearInterval(pollTimer); match = null;
+    toast('🚪 Соперник вышел!');
+    refreshCloud().then(()=>goNav('play'));
+    return;
+  }
+  _origPaintMatch();
+  const app = $('app'); if (!app || !match || !match.st) return;
+
+  const surBtn = app.querySelector('button[onclick="surrenderMatch()"]');
+  if (surBtn && !app.querySelector('button[onclick="exitMatchNoReward()"]')) {
+    surBtn.insertAdjacentHTML('beforebegin', '<button class="btn b-gray" style="width:auto;padding:4px 10px;font-size:12px;margin-right:4px" onclick="exitMatchNoReward()">Выйти</button>');
+  }
+
+  const lm = match.st.lastMv;
+  if (lm && Date.now() - lm.ts < 900) {
+    const cells = app.querySelectorAll('.board .cell');
+    const toIdx = match.side === 'w' ? (lm.tr*8 + lm.tc) : ((7-lm.tr)*8 + (7-lm.tc));
+    const targetCell = cells[toIdx];
+    if (targetCell) {
+      targetCell.style.boxShadow = 'inset 0 0 0 3px rgba(250,204,21,.75)';
+      const pieceEl = targetCell.firstElementChild;
+      if (pieceEl) {
+        const dr = match.side === 'w' ? (lm.fr - lm.tr) : (lm.tr - lm.fr);
+        const dc = match.side === 'w' ? (lm.fc - lm.tc) : (lm.tc - lm.fc);
+        pieceEl.style.transition = 'none';
+        pieceEl.style.transform = 'translate('+(dc*100)+'%, '+(dr*100)+'%) scale(1.08)';
+        requestAnimationFrame(()=>requestAnimationFrame(()=>{
+          pieceEl.style.transition = 'transform 0.34s cubic-bezier(0.22, 1, 0.36, 1)';
+          pieceEl.style.transform = 'translate(0,0) scale(1)';
+        }));
+      }
+    }
+  }
+};
+</script>
