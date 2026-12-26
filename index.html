@@ -939,3 +939,53 @@ paintMatchScreen = function(){
   }
 };
 </script>
+<script>
+// Продолжение серии взятий для бота (2-й, 3-й удар подряд без зависания хода)
+const _origApplyChainFix = applyBoardMove;
+applyBoardMove = async function(mv){
+  await _origApplyChainFix(mv);
+  if (match && match.isBot && !match.st.over && match.st.turn === 'b' && match.st.mustChain) {
+    setTimeout(doBotMove, 650);
+  }
+};
+</script>
+<script>
+// Победа по истечении времени хода отдаётся только после 3 пропусков (3/3), а на 1-м и 2-м пропуске ход просто переходит сопернику
+const _origStartSessionMiss = startRoomSession;
+startRoomSession = function(room, side, isBot){
+  _origStartSessionMiss(room, side, isBot);
+  clearInterval(matchTimer);
+  matchTimer = setInterval(()=>{
+    if (!match || match.st.over) return;
+    if (!match.isBot && match.room.status !== 'playing') return;
+    const s = match.st;
+    s.wMiss = Number(s.wMiss||0);
+    s.bMiss = Number(s.bMiss||0);
+    if (s.turn === 'w') s.wTime = Math.max(0, s.wTime - 1); else s.bTime = Math.max(0, s.bTime - 1);
+    s.turnLeft = Math.max(0, s.turnLeft - 1);
+
+    if (s.wTime === 0 || s.bTime === 0) {
+      return finishRoundOrMatch(s.wTime === 0 ? 'b' : 'w');
+    }
+    if (s.turnLeft === 0) {
+      if (s.turn === 'w') s.wMiss++; else s.bMiss++;
+      const curMiss = s.turn === 'w' ? s.wMiss : s.bMiss;
+      if (curMiss >= 3) {
+        toast('⏰ 3 пропуска хода — техническое поражение!');
+        return finishRoundOrMatch(s.turn === 'w' ? 'b' : 'w');
+      }
+      toast('⏰ Время хода вышло! Пропуск ' + curMiss + '/3 — ход переходит сопернику');
+      s.mustChain = null; s.sel = null;
+      s.turn = s.turn === 'w' ? 'b' : 'w';
+      s.turnLeft = s.turnLimit;
+      match.lastTurn = s.turn;
+      pushRoomState();
+      paintMatchScreen();
+      if (match.isBot && s.turn === 'b') setTimeout(doBotMove, 650);
+      return;
+    }
+    const tEl = $('mTimers');
+    if (tEl) tEl.innerHTML = fmtClock(s.bTime) + ' | Ход: <b>' + s.turnLeft + 'с</b> | ' + fmtClock(s.wTime);
+  }, 1000);
+};
+</script>
