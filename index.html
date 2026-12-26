@@ -1,0 +1,879 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>TAYTEAM GAMES</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none}
+body{font-family:'Segoe UI',Roboto,sans-serif;background:#0e1015;color:#f1f5f9;min-height:100vh;padding-bottom:74px}
+.hidden{display:none!important}
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.auth-box{background:#181b22;border:1px solid #2a2f3d;border-radius:18px;padding:24px 18px;width:100%;max-width:390px;text-align:center;box-shadow:0 12px 32px rgba(0,0,0,.65)}
+.auth-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.a-tab{background:#12141a;border:1.5px solid #2a2f3d;color:#94a3b8;padding:9px;border-radius:10px;font-weight:700;cursor:pointer}
+.a-tab.act{border-color:#ef4444;color:#ef4444;background:rgba(239,68,68,.08)}
+input,select,textarea{width:100%;padding:11px 12px;border:1.5px solid #2a2f3d;border-radius:10px;background:#222631;color:#fff;font:inherit;font-size:14px;margin-bottom:9px}
+.btn{width:100%;padding:11px;border:none;border-radius:11px;font-weight:800;font-size:14px;cursor:pointer;color:#fff;transition:transform .12s,opacity .35s}
+.btn:active{transform:scale(.98)}
+.b-red{background:#ef4444}.b-green{background:#10b981}.b-blue{background:#3b82f6}.b-gold{background:#f59e0b;color:#111}.b-gray{background:#282d3a;color:#e2e8f0}
+.hdr{background:#151820;border-bottom:1px solid #262b38;padding:10px 12px;position:sticky;top:0;z-index:500}
+.hdr-in,.wrap,.nav-in{max-width:560px;margin:0 auto}
+.hdr-in,.row-sb{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.wrap{padding:12px}
+.card{background:#181b22;border:1px solid #282d3a;border-radius:15px;padding:13px;margin-bottom:10px}
+.pill{background:#222631;border:1px solid #323848;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:700}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#151820;border-top:1px solid #262b38;padding:6px;z-index:500}
+.nav-in{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.n-btn{background:none;border:none;color:#64748b;font-size:11px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px;cursor:pointer}
+.n-btn.act{color:#ef4444}
+.board{display:grid;grid-template-columns:repeat(8,1fr);aspect-ratio:1/1;width:100%;max-width:410px;margin:8px auto;border:3px solid #334155;border-radius:10px;overflow:hidden;position:relative}
+.cell{display:flex;align-items:center;justify-content:center;position:relative;cursor:pointer;font-size:26px}
+.dot{width:14px;height:14px;border-radius:50%;background:rgba(34,197,94,.85);box-shadow:0 0 8px #22c55e}
+.piece{width:76%;height:76%;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:14px;box-shadow:0 3px 6px rgba(0,0,0,.6)}
+@keyframes turnAnim{0%{opacity:0;transform:translate(-50%,-50%) scale(.78)}22%{opacity:1;transform:translate(-50%,-50%) scale(1)}78%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.06)}}
+.turn-banner{position:fixed;top:46%;left:50%;transform:translate(-50%,-50%);background:rgba(15,23,42,.94);border:2px solid #f59e0b;color:#fde047;padding:16px 34px;border-radius:18px;font-size:28px;font-weight:900;z-index:1200;pointer-events:none;box-shadow:0 10px 35px rgba(0,0,0,.8);animation:turnAnim 2s ease-in-out forwards}
+.emote-pop{position:absolute;background:#f59e0b;color:#111;padding:4px 10px;border-radius:12px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.5);z-index:600;animation:fadeUp 2.6s forwards}
+@keyframes fadeUp{0%{opacity:0;transform:translateY(6px)}15%{opacity:1;transform:translateY(0)}85%{opacity:1}100%{opacity:0;transform:translateY(-8px)}}
+.rematch-hide{transform:translateY(65px)!important;opacity:0!important;pointer-events:none!important}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.82);z-index:1000;display:flex;align-items:center;justify-content:center;padding:12px}
+.modal{background:#181b22;border:1px solid #334155;border-radius:16px;width:100%;max-width:440px;max-height:88vh;display:flex;flex-direction:column;overflow:hidden}
+.m-hdr{padding:11px 14px;background:#12141a;border-bottom:1px solid #262b38;display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.m-body{padding:12px;overflow-y:auto}
+.toast{position:fixed;top:56px;left:50%;transform:translateX(-50%);background:#f59e0b;color:#111;padding:6px 14px;border-radius:99px;font-size:12px;font-weight:800;z-index:2000}
+</style>
+</head>
+<body>
+<div id="authScreen" class="auth-wrap"></div>
+<div id="mainApp" class="hidden">
+  <div class="hdr"><div class="hdr-in">
+    <div style="display:flex;align-items:center;gap:6px"><b style="color:#ef4444;font-size:15px">TAYTEAM</b><span class="pill">🪙 <b id="vCoins">300</b></span></div>
+    <div style="display:flex;align-items:center;gap:6px">
+      <button class="pill hidden" id="devBtn" style="background:#f59e0b;color:#111;border:none;cursor:pointer" onclick="openDevPanel()">🛠️ Админ</button>
+      <button class="pill" id="profBtn" style="cursor:pointer" onclick="goNav('profile')">👤 Профиль</button>
+    </div>
+  </div></div>
+  <div class="wrap" id="app"></div>
+  <div class="nav"><div class="nav-in">
+    <button class="n-btn act" id="n_play" onclick="goNav('play')"><span style="font-size:18px">🎮</span>Игры</button>
+    <button class="n-btn" id="n_shop" onclick="goNav('shop')"><span style="font-size:18px">🛒</span>Магазин</button>
+    <button class="n-btn" id="n_top" onclick="goNav('top')"><span style="font-size:18px">🏆</span>Топ</button>
+    <button class="n-btn" id="n_profile" onclick="goNav('profile')"><span style="font-size:18px">👤</span>Профиль</button>
+  </div></div>
+</div>
+<div id="mModal" class="modal-bg hidden"><div class="modal"><div class="m-hdr"><span id="mTitle">Окно</span><button class="pill" onclick="closeM()">✕</button></div><div class="m-body" id="mBody"></div></div></div>
+<div id="toast" class="toast hidden"></div>
+<script>
+const SB_URL = 'https://' + 'psqyckmqtzspzqoqpzmf' + '.supabase.co';
+const SB_KEY = 'sb_publishable_xVz4crCzvH0vEXHH9YW_vg_5UTHQgjr';
+const H_SB = {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+const DEV_PASS = 'tay2026';
+
+let me = null, authMode = 'login', curNav = 'play', allUsers = Array.of(), allRooms = Array.of();
+let uData = {boardSkin:'classic', pieceSkin:'classic', showEnemySkins:true, buffs:{docs:0,shield:0,active:0,alibi:0,detector:0}, ownedBoards:Array.of('classic'), ownedPieces:Array.of('classic')};
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+function toast(m){const t=$('toast');t.textContent=m;t.classList.remove('hidden');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.add('hidden'),2600);}
+function isDev(){ return me && me.id === '@developer' && me.role === 'admin'; }
+function closeM(){ $('mModal').classList.add('hidden'); }
+function openM(title, html){ $('mTitle').textContent = title; $('mBody').innerHTML = html; $('mModal').classList.remove('hidden'); }
+
+function paintAuth(){
+  $('authScreen').classList.remove('hidden');
+  $('mainApp').classList.add('hidden');
+  const isReg = authMode === 'reg';
+  $('authScreen').innerHTML =
+    '<div class="auth-box">' +
+      '<h2 style="color:#ef4444;letter-spacing:.5px;font-size:21px">TAYTEAM GAMES</h2>' +
+      '<div style="font-size:12px;color:#94a3b8;margin-top:3px">Аккаунт игрока</div>' +
+      '<div class="auth-tabs">' +
+        '<button class="a-tab '+(!isReg?'act':'')+'" onclick="authMode=\'login\';paintAuth()">Вход</button>' +
+        '<button class="a-tab '+(isReg?'act':'')+'" onclick="authMode=\'reg\';paintAuth()">Регистрация</button>' +
+      '</div>' +
+      (isReg ? '<input id="aDisp" placeholder="Имя (видно всем в игре)">' : '') +
+      '<input id="aUser" placeholder="Юзернейм (только для входа)">' +
+      '<input id="aPass" type="password" placeholder="Пароль">' +
+      '<button class="btn b-red" onclick="submitAuth()">'+(isReg?'Создать аккаунт':'Войти в аккаунт')+'</button>' +
+    '</div>';
+}
+
+async function submitAuth(){
+  const rawU = ($('aUser').value||'').trim().replace(/^@+/,'').replace(/[^a-zA-Z0-9_а-яА-ЯёЁ-]/g,'');
+  const pass = ($('aPass').value||'').trim();
+  if (rawU.length < 3 || pass.length < 3) return toast('Введите юзернейм и пароль (от 3 символов)');
+  const uid = '@' + rawU.toLowerCase(), uname = '@' + rawU;
+
+  if (uid === '@developer') {
+    if (pass !== DEV_PASS) return toast('❌ Неверный пароль');
+    me = {id:'@developer', display_name:'@Developer', username:'@Developer', pass_hash:DEV_PASS, role:'admin', banned_at:0, coins:99999, wins:0, losses:0};
+    await syncMeToDb(); return enterPortal();
+  }
+
+  const r = await fetch(SB_URL + '/rest/v1/tay_games_users?id=eq.' + encodeURIComponent(uid), {headers:H_SB});
+  const rows = r.ok ? await r.json() : Array.of();
+  const hit = rows[0];
+
+  if (authMode === 'reg') {
+    const disp = ($('aDisp').value||'').trim();
+    if (disp.length < 2) return toast('Введите Имя (видно всем в игре)');
+    if (hit) return toast('⚠️ Этот юзернейм уже занят');
+    me = {id:uid, display_name:disp, username:uname, pass_hash:pass, role:'user', banned_at:0, coins:300, wins:0, losses:0, data:JSON.stringify(uData), updated_at:Date.now()};
+    await fetch(SB_URL + '/rest/v1/tay_games_users', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(me))});
+    localStorage.setItem('tay_games_uid', uid);
+    return enterPortal();
+  }
+
+  if (!hit || hit.pass_hash !== pass) return toast('❌ Неверный юзернейм или пароль');
+  if (Number(hit.banned_at||0) > 0) return toast('🚫 Аккаунт удалён администратором');
+  me = hit;
+  if (hit.data) try { Object.assign(uData, JSON.parse(hit.data)); } catch(e){}
+  localStorage.setItem('tay_games_uid', uid);
+  enterPortal();
+}
+
+async function syncMeToDb(){
+  if (!me) return;
+  localStorage.setItem('tay_games_uid', me.id);
+  const row = {id:me.id, display_name:me.display_name, username:me.username, pass_hash:me.pass_hash, role:me.role||'user', banned_at:Number(me.banned_at||0), coins:Number(me.coins||0), wins:Number(me.wins||0), losses:Number(me.losses||0), data:JSON.stringify(uData), updated_at:Date.now()};
+  const r = await fetch(SB_URL + '/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(me.id), {method:'PATCH', headers:H_SB, body:JSON.stringify(row)});
+  const tx = await r.text();
+  if (!r.ok || tx === '[]') await fetch(SB_URL + '/rest/v1/tay_games_users', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(row))});
+}
+async function enterPortal(){
+  $('authScreen').classList.add('hidden');
+  $('mainApp').classList.remove('hidden');
+  $('devBtn').classList.toggle('hidden', !isDev());
+  await refreshCloud();
+  goNav('play');
+}
+
+async function refreshCloud(){
+  const [uRes, rRes] = await Promise.all(Array.of(
+    fetch(SB_URL + '/rest/v1/tay_games_users?select=*&order=coins.desc&limit=200', {headers:H_SB}),
+    fetch(SB_URL + '/rest/v1/tay_games_rooms?select=*&order=updated_at.desc&limit=100', {headers:H_SB})
+  ));
+  if (uRes.ok) {
+    allUsers = await uRes.json();
+    if (me) {
+      const fresh = allUsers.find(x => x.id === me.id);
+      if (fresh) {
+        if (Number(fresh.banned_at||0) > 0) { localStorage.removeItem('tay_games_uid'); me = null; toast('🚫 Аккаунт удалён'); return paintAuth(); }
+        me = fresh;
+        if (fresh.data) try { Object.assign(uData, JSON.parse(fresh.data)); } catch(e){}
+      }
+    }
+  }
+  if (rRes.ok) allRooms = await rRes.json();
+  if (me) {
+    $('vCoins').textContent = me.coins;
+    $('profBtn').textContent = '👤 ' + me.display_name;
+  }
+}
+
+// Цикл живого бота в онлайне: 100 сек активен (если нет открытых столов), затем 200 сек офлайн по кругу
+function getOnlineBotInfo(){
+  const sec = Math.floor(Date.now() / 1000);
+  const cycle = sec % 300;
+  if (cycle >= 100) return null;
+  const names = Array.of('Артём_VL','Максим25','Дима_Кинг','Кирилл_DV','Влад_Про','Саша_125','Никита_Гейм','Егор_Мастер');
+  const idx = Math.floor(sec / 300) % names.length;
+  return {name: names[idx], leftSec: 100 - cycle};
+}
+
+function goNav(t){
+  curNav = t;
+  document.querySelectorAll('.n-btn').forEach(b => b.classList.remove('act'));
+  if ($('n_'+t)) $('n_'+t).classList.add('act');
+  if (t === 'shop') return paintShop();
+  if (t === 'top') return paintTop();
+  if (t === 'profile') return paintProfile();
+  paintLobby();
+}
+
+function paintLobby(){
+  const bot = getOnlineBotInfo();
+  const openChk = allRooms.filter(r => r.game === 'checkers' && r.status === 'open');
+  const openChs = allRooms.filter(r => r.game === 'chess' && r.status === 'open');
+  const openMaf = allRooms.filter(r => r.game === 'mafia' && r.status === 'open');
+
+  const botCard = (game, label) => bot
+    ? '<div class="row-sb" style="padding:8px 0;border-top:1px solid #282d3a;margin-top:8px"><div><span style="color:#10b981">●</span> <b>'+bot.name+'</b> <span style="font-size:11px;color:#94a3b8">(онлайн • исчезнет через '+bot.leftSec+'с)</span></div><button class="btn b-green" style="width:auto;padding:6px 12px" onclick="startBotMatch(\''+game+'\',\''+bot.name+'\')">Играть</button></div>'
+    : '<div style="font-size:12px;color:#64748b;margin-top:6px">Свободных соперников сейчас нет — создайте свой стол!</div>';
+
+  $('app').innerHTML =
+    '<div class="card"><div class="row-sb"><div><h3 style="color:#10b981">⚫⚪ Русские Шашки</h3><div style="font-size:12px;color:#94a3b8">Дальнобойная дамка • Серия взятий • 1–4 раунда</div></div><button class="btn b-green" style="width:auto;padding:8px 14px" onclick="openCreateRoom(\'checkers\')">+ Стол</button></div>' +
+      (openChk.length ? openChk.map(r=>'<div class="row-sb" style="padding:8px 0;border-top:1px solid #282d3a;margin-top:8px"><div><b>'+esc(r.host_name)+'</b> • '+r.rounds_total+' раунд(а)</div><button class="btn b-blue" style="width:auto;padding:6px 12px" onclick="joinOnlineRoom(\''+r.id+'\')">Войти</button></div>').join('') : botCard('checkers')) +
+    '</div>' +
+    '<div class="card"><div class="row-sb"><div><h3 style="color:#3b82f6">♟️ Шахматы</h3><div style="font-size:12px;color:#94a3b8">Партия 35–40 мин • Ход 1–2 мин • 1–4 раунда</div></div><button class="btn b-blue" style="width:auto;padding:8px 14px" onclick="openCreateRoom(\'chess\')">+ Стол</button></div>' +
+      (openChs.length ? openChs.map(r=>'<div class="row-sb" style="padding:8px 0;border-top:1px solid #282d3a;margin-top:8px"><div><b>'+esc(r.host_name)+'</b> • '+r.rounds_total+' раунд(а)</div><button class="btn b-blue" style="width:auto;padding:6px 12px" onclick="joinOnlineRoom(\''+r.id+'\')">Войти</button></div>').join('') : botCard('chess')) +
+    '</div>' +
+    '<div class="card"><div class="row-sb"><div><h3 style="color:#ef4444">🎭 Мафия (4–12 игроков)</h3><div style="font-size:12px;color:#94a3b8">День / Ночь • Способности • Добор ботами</div></div><button class="btn b-red" style="width:auto;padding:8px 14px" onclick="createMafiaRoom()">+ Комната</button></div>' +
+      (openMaf.map(r=>'<div class="row-sb" style="padding:8px 0;border-top:1px solid #282d3a;margin-top:8px"><div><b>'+esc(r.title||'Комната Мафии')+'</b> (Хост: '+esc(r.host_name)+')</div><button class="btn b-red" style="width:auto;padding:6px 12px" onclick="joinMafiaRoom(\''+r.id+'\')">Войти</button></div>').join('') || '<div style="font-size:12px;color:#64748b;margin-top:6px">Создайте комнату и запустите игру с друзьями или ботами!</div>') +
+    '</div>';
+}
+
+const BOARD_SKINS = Array.of(
+  {id:'classic', n:'Классическая доска', price:0, l:'#e2e8f0', d:'#475569'},
+  {id:'neon', n:'Неон Киберпанк', price:3500, l:'#1e293b', d:'#06b6d4'},
+  {id:'emerald', n:'Изумрудный малахит', price:5200, l:'#d1fae5', d:'#059669'},
+  {id:'gold', n:'Золотой обсидиан', price:8500, l:'#fef3c7', d:'#b45309'}
+);
+
+const PIECE_SKINS = Array.of(
+  {id:'classic', n:'Классика (Белые / Чёрные)', price:0, w:'#f8fafc', b:'#1e293b'},
+  {id:'neon', n:'Неон (Циан / Розовый)', price:4000, w:'#22d3ee', b:'#ec4899'},
+  {id:'ruby', n:'Рубин и Сапфир', price:6400, w:'#3b82f6', b:'#ef4444'},
+  {id:'royal', n:'Золото и Аметист', price:9500, w:'#facc15', b:'#7e22ce'}
+);
+
+const MAFIA_BUFFS = Array.of(
+  {id:'docs', ico:'📄', n:'Документы', price:2500, desc:'При ночной проверке Комиссара или Дона твоя роль покажется как «Мирный житель» (даже если ты Дон, Мафия или Маньяк). Тратится 1 раз автоматически, когда тебя проверяют.'},
+  {id:'shield', ico:'🛡️', n:'Защита', price:2200, desc:'Спасает от одного ночного убийства (выстрела Дона, Мафии, Комиссара или Маньяка). Тратится автоматически в ту ночь, когда на тебя покушаются. От дневного голосования не спасает.'},
+  {id:'active', ico:'🎭', n:'Активная роль', price:3000, desc:'В ближайшей партии тебе гарантированно выпадет активная роль с ночным действием (Дон, Мафия, Комиссар, Доктор или Маньяк). Тратится автоматически при раздаче ролей.'},
+  {id:'alibi', ico:'⚖️', n:'Двойной голос (Алиби)', price:2800, desc:'На дневном голосовании твой голос считается сразу за 2 голоса! Нажми кнопку активации во время дневного обсуждения, чтобы переломить итог.'},
+  {id:'detector', ico:'🔍', n:'Детектор лжи', price:3400, desc:'Разовая ночная проверка для любого игрока (даже если ты Мирный): тайно узнаёшь, относится ли выбранный игрок к Мафии или нет.'}
+);
+
+function paintShop(){
+  const bHtml = BOARD_SKINS.map(s => {
+    const own = (uData.ownedBoards||Array.of('classic')).includes(s.id);
+    const act = uData.boardSkin === s.id;
+    return '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><div><b>'+s.n+'</b><div style="font-size:11px;color:#94a3b8">'+(own?'Куплено':'Цена: '+s.price+' 🪙')+'</div></div>' +
+      '<button class="btn '+(act?'b-green':(own?'b-blue':'b-gold'))+'" style="width:auto;padding:6px 12px" onclick="buyOrEquipBoard(\''+s.id+'\','+s.price+')">'+(act?'Выбрано':(own?'Надеть':s.price+' 🪙'))+'</button></div>';
+  }).join('');
+
+  const pHtml = PIECE_SKINS.map(s => {
+    const own = (uData.ownedPieces||Array.of('classic')).includes(s.id);
+    const act = uData.pieceSkin === s.id;
+    return '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><div><b>'+s.n+'</b><div style="font-size:11px;color:#94a3b8">'+(own?'Куплено':'Цена: '+s.price+' 🪙')+'</div></div>' +
+      '<button class="btn '+(act?'b-green':(own?'b-blue':'b-gold'))+'" style="width:auto;padding:6px 12px" onclick="buyOrEquipPiece(\''+s.id+'\','+s.price+')">'+(act?'Выбрано':(own?'Надеть':s.price+' 🪙'))+'</button></div>';
+  }).join('');
+
+  const mHtml = MAFIA_BUFFS.map(bf => {
+    const cnt = Number((uData.buffs||{})[bf.id]||0);
+    return '<div style="padding:9px 0;border-bottom:1px solid #282d3a"><div class="row-sb"><b>'+bf.ico+' '+bf.n+' (у вас: '+cnt+' шт.)</b><button class="btn b-red" style="width:auto;padding:5px 11px" onclick="buyMafiaBuff(\''+bf.id+'\','+bf.price+')">Купить '+bf.price+' 🪙</button></div>' +
+      '<div style="font-size:12px;color:#94a3b8;margin-top:4px;line-height:1.4">'+bf.desc+'</div></div>';
+  }).join('');
+
+  $('app').innerHTML =
+    '<div class="card"><div class="row-sb"><div><b>👁️ Видеть кастомные цвета соперников</b><div style="font-size:11px;color:#94a3b8">Если выключено — фигуры соперников всегда классические</div></div>' +
+      '<button class="btn '+(uData.showEnemySkins!==false?'b-green':'b-gray')+'" style="width:auto;padding:6px 12px" onclick="uData.showEnemySkins=!(uData.showEnemySkins!==false);syncMeToDb();paintShop()">'+(uData.showEnemySkins!==false?'ВКЛ':'ВЫКЛ')+'</button></div></div>' +
+    '<div class="card"><h3 style="margin-bottom:6px">🎨 Доски (Шашки и Шахматы)</h3>'+bHtml+'</div>' +
+    '<div class="card"><h3 style="margin-bottom:6px">♟️ Цвета шашек и фигур</h3>'+pHtml+'</div>' +
+    '<div class="card"><h3 style="margin-bottom:6px">🎭 Способности для Мафии</h3>'+mHtml+'</div>';
+}
+
+async function buyOrEquipBoard(id, price){
+  uData.ownedBoards = uData.ownedBoards || Array.of('classic');
+  if (!uData.ownedBoards.includes(id)) {
+    if (me.coins < price) return toast('Не хватает монет 🪙!');
+    me.coins -= price; uData.ownedBoards.push(id); toast('🎨 Доска куплена!');
+  }
+  uData.boardSkin = id; await syncMeToDb(); paintShop();
+}
+
+async function buyOrEquipPiece(id, price){
+  uData.ownedPieces = uData.ownedPieces || Array.of('classic');
+  if (!uData.ownedPieces.includes(id)) {
+    if (me.coins < price) return toast('Не хватает монет 🪙!');
+    me.coins -= price; uData.ownedPieces.push(id); toast('♟️ Цвет фигур куплен!');
+  }
+  uData.pieceSkin = id; await syncMeToDb(); paintShop();
+}
+
+async function buyMafiaBuff(id, price){
+  if (me.coins < price) return toast('Не хватает монет 🪙!');
+  me.coins -= price; uData.buffs = uData.buffs || {}; uData.buffs[id] = Number(uData.buffs[id]||0) + 1;
+  await syncMeToDb(); toast('🎭 Способность куплена!'); paintShop();
+}
+
+function paintTop(){
+  const now = Date.now();
+  const visible = allUsers.filter(u => u.role !== 'admin' && (!Number(u.banned_at||0) || now - Number(u.banned_at) < 86400000))
+    .sort((a,b) => (Number(b.coins||0) - Number(a.coins||0)) || (Number(b.wins||0) - Number(a.wins||0)));
+  const rows = visible.map((u, i) => {
+    const banned = Number(u.banned_at||0) > 0;
+    return '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a">' +
+      '<span><b>#'+(i+1)+'</b> '+(banned?'<span style="color:#ef4444">Аккаунт удалён</span>':esc(u.display_name))+' <span style="font-size:11px;color:#94a3b8">('+u.wins+' побед)</span></span>' +
+      '<b>🪙 '+u.coins+'</b></div>';
+  }).join('') || '<div style="color:#94a3b8">Список игроков пуст</div>';
+  $('app').innerHTML = '<div class="card"><h3 style="margin-bottom:8px">🏆 Топ игроков TAYTEAM</h3>'+rows+'</div>';
+}
+
+function paintProfile(){
+  $('app').innerHTML =
+    '<div class="card"><h3 style="margin-bottom:4px">'+esc(me.display_name)+'</h3><div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Логин: '+esc(me.username)+' • Побед: '+me.wins+' • Поражений: '+me.losses+'</div>' +
+      '<input id="newDispInp" placeholder="Новое имя в игре"><button class="btn b-gold" onclick="changeMyName()">✏️ Сменить имя за 50 🪙</button>' +
+    '</div>' +
+    (isDev() ? '<div class="card"><button class="btn b-gold" onclick="openDevPanel()">🛠️ Открыть Админ-панель @Developer</button></div>' : '') +
+    '<div class="card"><button class="btn b-red" onclick="me=null;localStorage.removeItem(\'tay_games_uid\');paintAuth()">🚪 Выйти из аккаунта</button></div>';
+}
+
+async function changeMyName(){
+  const nm = ($('newDispInp').value||'').trim();
+  if (nm.length < 2) return toast('Введите новое имя (от 2 символов)');
+  if (!isDev() && me.coins < 50) return toast('Нужно 50 🪙 для смены имени!');
+  if (!isDev()) me.coins -= 50;
+  me.display_name = nm;
+  await syncMeToDb(); toast('✅ Имя изменено!'); paintProfile();
+}
+let match = null, matchTimer = null, pollTimer = null;
+
+function openCreateRoom(game){
+  openM(game==='checkers'?'⚫⚪ Создать стол (Шашки)':'♟️ Создать стол (Шахматы)',
+    '<div style="font-size:12px;color:#94a3b8;margin-bottom:6px">Количество раундов в серии (выигрыш умножается на число раундов!):</div>' +
+    '<select id="rmRounds"><option value="1">1 раунд (обычная награда)</option><option value="2">2 раунда (x2 выигрыш)</option><option value="3">3 раунда (x3 выигрыш)</option><option value="4">4 раунда (x4 выигрыш)</option></select>' +
+    '<button class="btn b-green" onclick="createBoardRoom(\''+game+'\')">Создать и ждать соперника</button>'
+  );
+}
+
+async function createBoardRoom(game){
+  const rounds = Math.max(1, Math.min(4, Number($('rmRounds').value)||1));
+  const id = 'RM_' + Date.now();
+  const st = initBoardState(game, rounds, false, '');
+  st.hostSkin = uData.pieceSkin || 'classic';
+  const room = {id, game, title:me.display_name, host_id:me.id, host_name:me.display_name, guest_id:'', guest_name:'', rounds_total:rounds, status:'open', state:JSON.stringify(st), updated_at:Date.now()};
+  await fetch(SB_URL + '/rest/v1/tay_games_rooms', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(room))});
+  closeM(); startRoomSession(room, 'w', false);
+}
+
+async function joinOnlineRoom(id){
+  const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {headers:H_SB});
+  const rows = r.ok ? await r.json() : Array.of();
+  const room = rows[0]; if (!room || room.status !== 'open') return toast('Стол уже занят');
+  const st = JSON.parse(room.state);
+  st.guestSkin = uData.pieceSkin || 'classic';
+  room.guest_id = me.id; room.guest_name = me.display_name; room.status = 'playing'; room.state = JSON.stringify(st);
+  await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {method:'PATCH', headers:H_SB, body:JSON.stringify({guest_id:me.id, guest_name:me.display_name, status:'playing', state:room.state, updated_at:Date.now()})});
+  startRoomSession(room, 'b', false);
+}
+
+function startBotMatch(game, botName){
+  const st = initBoardState(game, 1, true, botName);
+  const room = {id:'BOT_'+Date.now(), game, host_id:me.id, host_name:me.display_name, guest_id:'BOT', guest_name:botName, rounds_total:1, status:'playing', state:JSON.stringify(st)};
+  startRoomSession(room, 'w', true);
+}
+
+function initBoardState(game, rounds, isBot, botName){
+  const pMin = game === 'chess' ? (35 + Math.floor(Math.random()*6)) : (25 + Math.floor(Math.random()*6));
+  const tSec = (Math.random() < 0.5 ? 1 : 2) * 60;
+  return {
+    game, rounds, curRound:1, wScore:0, bScore:0, turn:'w', sel:null, mustChain:null,
+    board: game === 'checkers' ? makeCheckersBoard() : makeChessBoard(),
+    wTime: pMin*60, bTime: pMin*60, turnLimit: tSec, turnLeft: tSec,
+    wEmote:'', bEmote:'', over:null, wRematch:0, bRematch:0, leftBy:'', isBot, botName
+  };
+}
+
+function makeCheckersBoard(){
+  const b = Array.from({length:8}, ()=>Array(8).fill(null));
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if((r+c)%2===1){
+    if(r<3) b[r][c] = {c:'b', k:false};
+    else if(r>4) b[r][c] = {c:'w', k:false};
+  }
+  return b;
+}
+
+function makeChessBoard(){
+  const back = Array.of('R','N','B','Q','K','B','N','R');
+  const b = Array.from({length:8}, ()=>Array(8).fill(null));
+  for(let c=0;c<8;c++){
+    b[0][c] = {c:'b', t:back[c]}; b[1][c] = {c:'b', t:'P'};
+    b[6][c] = {c:'w', t:'P'}; b[7][c] = {c:'w', t:back[c]};
+  }
+  return b;
+}
+
+function showYourTurnBanner(){
+  const old = document.querySelector('.turn-banner'); if (old) old.remove();
+  const d = document.createElement('div'); d.className = 'turn-banner'; d.textContent = 'Ваш ход!';
+  document.body.appendChild(d);
+  setTimeout(()=>d.remove(), 2050);
+}
+
+function startRoomSession(room, side, isBot){
+  clearInterval(matchTimer); clearInterval(pollTimer);
+  match = {room, side, isBot, st:JSON.parse(room.state), lastTurn:''};
+  if (match.st.turn === side && room.status === 'playing') { match.lastTurn = side; showYourTurnBanner(); }
+  paintMatchScreen();
+
+  matchTimer = setInterval(()=>{
+    if (!match || match.st.over) return;
+    if (!match.isBot && match.room.status !== 'playing') return;
+    const s = match.st;
+    if (s.turn === 'w') s.wTime = Math.max(0, s.wTime - 1); else s.bTime = Math.max(0, s.bTime - 1);
+    s.turnLeft = Math.max(0, s.turnLeft - 1);
+    if (s.wTime === 0 || s.bTime === 0 || s.turnLeft === 0) {
+      const winner = (s.wTime === 0 || (s.turn === 'w' && s.turnLeft === 0)) ? 'b' : 'w';
+      finishRoundOrMatch(winner);
+    }
+    const tEl = $('mTimers');
+    if (tEl) tEl.innerHTML = fmtClock(s.bTime) + ' | Ход: <b>' + s.turnLeft + 'с</b> | ' + fmtClock(s.wTime);
+  }, 1000);
+
+  if (!isBot) {
+    pollTimer = setInterval(async ()=>{
+      if (!match) return;
+      const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id), {headers:H_SB});
+      const rows = r.ok ? await r.json() : Array.of();
+      if (!rows[0]) return;
+      match.room = rows[0];
+      const nextSt = JSON.parse(rows[0].state);
+      const turnedToMe = nextSt.turn === match.side && match.lastTurn !== match.side && rows[0].status === 'playing' && !nextSt.over;
+      match.st = nextSt;
+      if (turnedToMe) { match.lastTurn = match.side; showYourTurnBanner(); }
+      paintMatchScreen();
+    }, 1500);
+  }
+}
+
+function fmtClock(sec){ const m=Math.floor(sec/60), s=sec%60; return m+':'+(s<10?'0':'')+s; }
+
+function getCheckersMovesFor(b, r, c, onlyCap=false){
+  const p = b[r][c]; if (!p) return Array.of();
+  const dirs = Array.of(Array.of(-1,-1),Array.of(-1,1),Array.of(1,-1),Array.of(1,1));
+  const caps = Array.of(), quiet = Array.of();
+  for (const d of dirs) {
+    if (!p.k) {
+      const mr = r + d[0], mc = c + d[1], lr = r + d[0]*2, lc = c + d[1]*2;
+      if (lr>=0 && lr<8 && lc>=0 && lc<8 && b[mr][mc] && b[mr][mc].c !== p.c && !b[lr][lc]) {
+        caps.push({fr:r, fc:c, tr:lr, tc:lc, cap:Array.of(mr,mc)});
+      }
+      const fwd = p.c === 'w' ? -1 : 1;
+      if (!onlyCap && d[0] === fwd && mr>=0 && mr<8 && mc>=0 && mc<8 && !b[mr][mc]) {
+        quiet.push({fr:r, fc:c, tr:mr, tc:mc, cap:null});
+      }
+    } else {
+      let step = 1, enemy = null;
+      while (true) {
+        const nr = r + d[0]*step, nc = c + d[1]*step;
+        if (nr<0 || nr>=8 || nc<0 || nc>=8) break;
+        const cell = b[nr][nc];
+        if (!cell) {
+          if (enemy) caps.push({fr:r, fc:c, tr:nr, tc:nc, cap:enemy});
+          else if (!onlyCap) quiet.push({fr:r, fc:c, tr:nr, tc:nc, cap:null});
+        } else {
+          if (cell.c === p.c || enemy) break;
+          enemy = Array.of(nr, nc);
+        }
+        step++;
+      }
+    }
+  }
+  return caps.length ? caps : (onlyCap ? Array.of() : quiet);
+}
+
+function getAllCheckersMoves(b, side, mustCell=null){
+  if (mustCell) return getCheckersMovesFor(b, mustCell[0], mustCell[1], true);
+  let allCaps = Array.of(), allQuiet = Array.of();
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(b[r][c] && b[r][c].c===side){
+    const m = getCheckersMovesFor(b, r, c, false);
+    if (m.some(x=>x.cap)) allCaps = allCaps.concat(m.filter(x=>x.cap));
+    else allQuiet = allQuiet.concat(m);
+  }
+  return allCaps.length ? allCaps : allQuiet;
+}
+
+function getChessMovesFor(b, r, c){
+  const p = b[r][c]; if (!p) return Array.of();
+  const out = Array.of(), add = (tr,tc)=>{ if(tr>=0&&tr<8&&tc>=0&&tc<8&&(!b[tr][tc]||b[tr][tc].c!==p.c)) out.push({fr:r,fc:c,tr,tc}); };
+  const slide = dirs => dirs.forEach(d=>{ for(let s=1;s<8;s++){ const tr=r+d[0]*s,tc=c+d[1]*s; if(tr<0||tr>=8||tc<0||tc>=8)break; if(!b[tr][tc])out.push({fr:r,fc:c,tr,tc}); else{ if(b[tr][tc].c!==p.c)out.push({fr:r,fc:c,tr,tc}); break; } } });
+  if (p.t === 'P') {
+    const dir = p.c==='w'?-1:1, stRow = p.c==='w'?6:1;
+    if (r+dir>=0&&r+dir<8&&!b[r+dir][c]) { out.push({fr:r,fc:c,tr:r+dir,tc:c}); if(r===stRow&&!b[r+dir*2][c]) out.push({fr:r,fc:c,tr:r+dir*2,tc:c}); }
+    Array.of(-1,1).forEach(dc=>{ const tr=r+dir,tc=c+dc; if(tr>=0&&tr<8&&tc>=0&&tc<8&&b[tr][tc]&&b[tr][tc].c!==p.c) out.push({fr:r,fc:c,tr,tc}); });
+  } else if (p.t === 'N') Array.of(Array.of(-2,-1),Array.of(-2,1),Array.of(-1,-2),Array.of(-1,2),Array.of(1,-2),Array.of(1,2),Array.of(2,-1),Array.of(2,1)).forEach(d=>add(r+d[0],c+d[1]));
+  else if (p.t === 'K') { for(let dr=-1;dr<=1;dr++) for(let dc=-1;dc<=1;dc++) if(dr||dc) add(r+dr,c+dc); }
+  else if (p.t === 'R') slide(Array.of(Array.of(-1,0),Array.of(1,0),Array.of(0,-1),Array.of(0,1)));
+  else if (p.t === 'B') slide(Array.of(Array.of(-1,-1),Array.of(-1,1),Array.of(1,-1),Array.of(1,1)));
+  else if (p.t === 'Q') slide(Array.of(Array.of(-1,0),Array.of(1,0),Array.of(0,-1),Array.of(0,1),Array.of(-1,-1),Array.of(-1,1),Array.of(1,-1),Array.of(1,1)));
+  return out;
+}
+
+function getAllLegalMoves(s, side){
+  if (s.game === 'checkers') return getAllCheckersMoves(s.board, side, s.mustChain);
+  let all = Array.of();
+  for(let r=0;r<8;r++) for(let c=0;c<8;c++) if(s.board[r][c]&&s.board[r][c].c===side) all = all.concat(getChessMovesFor(s.board,r,c));
+  return all;
+}
+const CHESS_ICO = {w:{K:'♔',Q:'♕',R:'♖',B:'♗',N:'♘',P:'♙'}, b:{K:'♚',Q:'♛',R:'♜',B:'♝',N:'♞',P:'♟'}};
+const QUICK_EMOTES = Array.of('👋 Привет!','😎 Удачи!','🔥 Хороший ход!','🤔 Думаю...','😱 Ой!','👏 Браво!','😂','🏆');
+
+function getSkinCols(side){
+  const s = match.st;
+  const bSkin = BOARD_SKINS.find(x=>x.id===(uData.boardSkin||'classic')) || BOARD_SKINS[0];
+  let pId = uData.pieceSkin || 'classic';
+  if (side !== match.side && uData.showEnemySkins === false) pId = 'classic';
+  else if (side !== match.side) pId = (side==='w' ? s.hostSkin : s.guestSkin) || 'classic';
+  const pSkin = PIECE_SKINS.find(x=>x.id===pId) || PIECE_SKINS[0];
+  return {bSkin, pSkin};
+}
+
+function paintMatchScreen(){
+  const s = match.st, mySide = match.side, oppSide = mySide === 'w' ? 'b' : 'w';
+  if (s.over) return paintMatchOver();
+  const waiting = !match.isBot && match.room.status === 'open';
+  const oppName = mySide === 'w' ? (match.room.guest_name || 'Ожидание соперника...') : match.room.host_name;
+  const myName = me.display_name;
+  const {bSkin} = getSkinCols(mySide);
+  const legal = s.turn === mySide && !waiting ? getAllLegalMoves(s, mySide) : Array.of();
+  const selMoves = s.sel ? legal.filter(m => m.fr === s.sel[0] && m.fc === s.sel[1]) : Array.of();
+
+  let cells = '';
+  for (let i = 0; i < 64; i++) {
+    const r = mySide === 'w' ? Math.floor(i/8) : 7 - Math.floor(i/8);
+    const c = mySide === 'w' ? (i%8) : 7 - (i%8);
+    const isDark = (r + c) % 2 === 1;
+    const isSel = s.sel && s.sel[0] === r && s.sel[1] === c;
+    const isHint = selMoves.some(m => m.tr === r && m.tc === c);
+    const p = s.board[r][c];
+    let inner = '';
+    if (p) {
+      const {pSkin} = getSkinCols(p.c);
+      const fill = p.c === 'w' ? pSkin.w : pSkin.b;
+      const txtCol = p.c === 'w' ? '#0f172a' : '#fff';
+      inner = s.game === 'checkers'
+        ? '<div class="piece" style="background:'+fill+';color:'+txtCol+';border:2.5px solid #000">'+(p.k?'👑':'')+'</div>'
+        : '<span style="color:'+fill+';text-shadow:0 2px 3px #000;font-size:31px">'+CHESS_ICO[p.c][p.t]+'</span>';
+    } else if (isHint) inner = '<div class="dot"></div>';
+
+    cells += '<div class="cell" style="background:'+(isSel?'#f59e0b':(isDark?bSkin.d:bSkin.l))+'" onclick="onCellTap('+r+','+c+')">'+inner+'</div>';
+  }
+
+  const oppEm = mySide === 'w' ? s.bEmote : s.wEmote;
+  const myEm = mySide === 'w' ? s.wEmote : s.bEmote;
+  const emBar = QUICK_EMOTES.map(e => '<button class="pill" style="cursor:pointer;white-space:nowrap" onclick="sendMatchEmote(\''+esc(e)+'\')">'+esc(e)+'</button>').join('');
+
+  $('app').innerHTML =
+    '<div class="card" style="padding:10px">' +
+      '<div class="row-sb" style="position:relative;margin-bottom:6px">' +
+        '<div><b>👤 '+esc(oppName)+'</b> <span class="pill">Счёт: '+(mySide==='w'?s.bScore:s.wScore)+'</span></div>' +
+        '<button class="btn b-red" style="width:auto;padding:4px 10px;font-size:12px" onclick="surrenderMatch()">Сдаться</button>' +
+        (oppEm ? '<div class="emote-pop" style="top:32px;left:8px">'+esc(oppEm)+'</div>' : '') +
+      '</div>' +
+      '<div class="row-sb" style="font-size:12px;color:#94a3b8;margin-bottom:4px"><span>Раунд '+s.curRound+'/'+s.rounds+'</span><span id="mTimers">'+fmtClock(s.bTime)+' | Ход: <b>'+s.turnLeft+'с</b> | '+fmtClock(s.wTime)+'</span></div>' +
+      (waiting ? '<div style="text-align:center;padding:30px 10px;color:#f59e0b;font-weight:800">⏳ Ждём подключения второго игрока...</div>' : '<div class="board">'+cells+'</div>') +
+      '<div class="row-sb" style="position:relative;margin-top:6px">' +
+        '<div><b>👤 '+esc(myName)+'</b> <span class="pill">Счёт: '+(mySide==='w'?s.wScore:s.bScore)+'</span></div>' +
+        '<span class="pill" style="color:'+(s.turn===mySide?'#10b981':'#94a3b8')+'">'+(s.turn===mySide?'Ваш ход':'Ход соперника')+'</span>' +
+        (myEm ? '<div class="emote-pop" style="bottom:32px;left:8px">'+esc(myEm)+'</div>' : '') +
+      '</div>' +
+      '<div style="display:flex;gap:5px;overflow-x:auto;padding-top:8px;margin-top:6px;border-top:1px solid #282d3a">'+emBar+'</div>' +
+    '</div>';
+}
+async function onCellTap(r, c){
+  const s = match.st;
+  if (s.over || s.turn !== match.side) return;
+  if (!match.isBot && match.room.status !== 'playing') return;
+  const legal = getAllLegalMoves(s, match.side);
+  const mv = s.sel ? legal.find(m => m.fr===s.sel[0] && m.fc===s.sel[1] && m.tr===r && m.tc===c) : null;
+  if (mv) return applyBoardMove(mv);
+  if (s.mustChain) return toast('Продолжите серию взятий этой шашкой!');
+  const p = s.board[r][c];
+  if (p && p.c === match.side && legal.some(m => m.fr===r && m.fc===c)) {
+    s.sel = Array.of(r, c);
+    paintMatchScreen();
+  }
+}
+
+async function applyBoardMove(mv){
+  const s = match.st, p = s.board[mv.fr][mv.fc];
+  s.board[mv.tr][mv.tc] = p;
+  s.board[mv.fr][mv.fc] = null;
+  if (mv.cap) s.board[mv.cap[0]][mv.cap[1]] = null;
+
+  if (s.game === 'checkers') {
+    if ((p.c==='w' && mv.tr===0) || (p.c==='b' && mv.tr===7)) p.k = true;
+    if (mv.cap) {
+      const more = getCheckersMovesFor(s.board, mv.tr, mv.tc, true);
+      if (more.length) {
+        s.mustChain = Array.of(mv.tr, mv.tc); s.sel = s.mustChain;
+        await pushRoomState(); return paintMatchScreen();
+      }
+    }
+  } else if (p.t === 'P' && (mv.tr===0 || mv.tr===7)) p.t = 'Q';
+
+  s.mustChain = null; s.sel = null;
+  const opp = s.turn === 'w' ? 'b' : 'w';
+  const oppKingDead = s.game === 'chess' && !s.board.some(row => row.some(x => x && x.c===opp && x.t==='K'));
+  const oppMoves = getAllLegalMoves(s, opp);
+  if (oppKingDead || !oppMoves.length) return finishRoundOrMatch(s.turn);
+
+  s.turn = opp; s.turnLeft = s.turnLimit;
+  match.lastTurn = s.turn;
+  await pushRoomState();
+  paintMatchScreen();
+  if (match.isBot && s.turn === 'b') setTimeout(doBotMove, 650);
+}
+
+function doBotMove(){
+  if (!match || match.st.over || match.st.turn !== 'b') return;
+  const moves = getAllLegalMoves(match.st, 'b');
+  if (!moves.length) return finishRoundOrMatch('w');
+  const pick = moves[Math.floor(Math.random()*moves.length)];
+  applyBoardMove(pick);
+}
+
+async function pushRoomState(){
+  if (match.isBot) return;
+  match.room.state = JSON.stringify(match.st);
+  await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({state:match.room.state, updated_at:Date.now()})
+  });
+}
+
+async function sendMatchEmote(txt){
+  if (!match) return;
+  if (match.side === 'w') match.st.wEmote = txt; else match.st.bEmote = txt;
+  await pushRoomState(); paintMatchScreen();
+  setTimeout(()=>{ if(match){ if(match.side==='w') match.st.wEmote=''; else match.st.bEmote=''; pushRoomState(); } }, 2500);
+}
+
+function surrenderMatch(){ finishRoundOrMatch(match.side === 'w' ? 'b' : 'w'); }
+
+async function finishRoundOrMatch(winSide){
+  const s = match.st;
+  if (winSide === 'w') s.wScore++; else s.bScore++;
+  const need = Math.floor(s.rounds / 2) + 1;
+  if (s.wScore < need && s.bScore < need && s.curRound < s.rounds) {
+    s.curRound++; s.turn = 'w'; s.sel = null; s.mustChain = null;
+    s.board = s.game === 'checkers' ? makeCheckersBoard() : makeChessBoard();
+    await pushRoomState(); toast('Раунд завершён! Начинается раунд ' + s.curRound); return paintMatchScreen();
+  }
+  const finalWin = s.wScore >= s.bScore ? 'w' : 'b';
+  const iWon = finalWin === match.side;
+  const delta = match.isBot
+    ? (iWon ? (15 + Math.floor(Math.random()*11)) : -(Math.random()<0.5 ? 5 : 10))
+    : (iWon ? (70 * s.rounds) : (-45 * s.rounds));
+  s.over = {winSide: finalWin, deltaMap:{[match.side]: delta}};
+  if (iWon) { me.coins += delta; me.wins = Number(me.wins||0) + 1; }
+  else { me.coins = Math.max(0, Number(me.coins||0) + delta); me.losses = Number(me.losses||0) + 1; }
+  await syncMeToDb(); await pushRoomState(); paintMatchOver();
+}
+function paintMatchOver(){
+  const s = match.st, iWon = s.over.winSide === match.side;
+  const delta = match.isBot
+    ? (iWon ? 20 : -5)
+    : (iWon ? (70 * s.rounds) : (-45 * s.rounds));
+  const oppLeft = s.leftBy && s.leftBy !== match.side;
+  const myRem = match.side === 'w' ? s.wRematch : s.bRematch;
+  const oppRem = match.side === 'w' ? s.bRematch : s.wRematch;
+
+  if (!match.isBot && myRem && oppRem) {
+    match.st = initBoardState(s.game, s.rounds, false, '');
+    match.st.hostSkin = s.hostSkin; match.st.guestSkin = s.guestSkin;
+    if (match.side === 'w') pushRoomState();
+    showYourTurnBanner(); return paintMatchScreen();
+  }
+
+  const remStart = Math.max(myRem || 0, oppRem || 0);
+  const remLeftSec = remStart ? Math.max(0, 15 - Math.floor((Date.now() - remStart)/1000)) : 15;
+  const hideRematch = oppLeft || (remStart > 0 && remLeftSec === 0);
+
+  $('app').innerHTML =
+    '<div class="card" style="text-align:center;padding:24px 16px;overflow:hidden">' +
+      '<div style="font-size:54px">'+(iWon?'🏆':'😔')+'</div>' +
+      '<h2 style="color:'+(iWon?'#10b981':'#ef4444')+';margin:8px 0">'+(iWon?'Вы выиграли!':'Вы проиграли!')+'</h2>' +
+      '<div style="font-size:16px;font-weight:800;margin-bottom:14px">'+(iWon?('Заработано: +'+Math.abs(delta)+' 🪙'):('Потеряно: -'+Math.abs(delta)+' 🪙'))+'</div>' +
+      (oppLeft ? '<div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Соперник вышел из комнаты</div>' : '') +
+      (remStart && !hideRematch ? '<div style="font-size:12px;color:#f59e0b;margin-bottom:10px">Ожидание реванша: '+remLeftSec+' сек.</div>' : '') +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+        '<button class="btn b-gray" onclick="leaveMatch()">Выйти</button>' +
+        '<button id="remBtn" class="btn b-green '+(hideRematch?'rematch-hide':'')+'" onclick="requestRematch()">🔄 Играть снова'+(remStart&&!hideRematch?' ('+remLeftSec+'с)':'')+'</button>' +
+      '</div>' +
+    '</div>';
+}
+
+async function requestRematch(){
+  if (match.isBot) return startBotMatch(match.st.game, match.st.botName);
+  const now = Date.now();
+  if (match.side === 'w') match.st.wRematch = match.st.wRematch || now;
+  else match.st.bRematch = match.st.bRematch || now;
+  await pushRoomState(); paintMatchOver();
+}
+
+async function leaveMatch(){
+  if (match && !match.isBot) {
+    match.st.leftBy = match.side;
+    await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id), {
+      method:'PATCH', headers:H_SB, body:JSON.stringify({status:'closed', state:JSON.stringify(match.st)})
+    });
+  }
+  clearInterval(matchTimer); clearInterval(pollTimer); match = null;
+  await refreshCloud(); goNav('play');
+}
+
+// МАФИЯ: создание и вход в комнату с бафами (Документы, Защита, Активная роль, Алиби, Детектор)
+let mafRoom = null, mafPoll = null;
+
+async function createMafiaRoom(){
+  const id = 'MAF_' + Date.now();
+  const st = {
+    phase:'wait', day:1, players:Array.of({id:me.id, name:me.display_name, role:'', alive:true, isBot:false, buffs:Object.assign({}, uData.buffs)}),
+    chat:Array.of({sys:true, text:'🎭 Комната Мафии создана! Ждём игроков или можно добавить ботов.'}),
+    votes:{}, nightAct:{}, alibiUsed:{}
+  };
+  const room = {id, game:'mafia', title:'Мафия • ' + me.display_name, host_id:me.id, host_name:me.display_name, guest_id:'', guest_name:'', rounds_total:1, status:'open', state:JSON.stringify(st), updated_at:Date.now()};
+  await fetch(SB_URL + '/rest/v1/tay_games_rooms', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(room))});
+  openMafiaSession(room);
+}
+
+async function joinMafiaRoom(id){
+  const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {headers:H_SB});
+  const rows = r.ok ? await r.json() : Array.of();
+  const room = rows[0]; if (!room) return;
+  const st = JSON.parse(room.state);
+  if (!st.players.find(p=>p.id===me.id) && st.phase === 'wait') {
+    st.players.push({id:me.id, name:me.display_name, role:'', alive:true, isBot:false, buffs:Object.assign({}, uData.buffs)});
+    st.chat.push({sys:true, text:'👋 '+me.display_name+' зашёл в комнату!'});
+    await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:JSON.stringify(st), updated_at:Date.now()})});
+  }
+  openMafiaSession(room);
+}
+function openMafiaSession(room){
+  clearInterval(mafPoll); mafRoom = room; paintMafia();
+  mafPoll = setInterval(async ()=>{
+    if (!mafRoom) return;
+    const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(mafRoom.id), {headers:H_SB});
+    const rows = r.ok ? await r.json() : Array.of();
+    if (rows[0]) { mafRoom = rows[0]; paintMafia(); }
+  }, 1800);
+}
+
+function paintMafia(){
+  const s = JSON.parse(mafRoom.state), isHost = mafRoom.host_id === me.id;
+  const pMe = s.players.find(p=>p.id===me.id);
+  const pList = s.players.map(p =>
+    '<div class="row-sb" style="padding:5px 0;border-bottom:1px solid #282d3a;font-size:13px">' +
+      '<span>'+(p.alive?'🟢':'💀')+' <b>'+esc(p.name)+'</b>'+(p.id===me.id&&p.role?' <span class="pill" style="color:#ef4444">'+p.role+'</span>':'')+'</span>' +
+      (s.phase==='day'&&pMe&&pMe.alive&&p.alive&&p.id!==me.id ? '<button class="btn b-red" style="width:auto;padding:3px 9px;font-size:11px" onclick="mafVote(\''+p.id+'\')">Голос</button>' : '') +
+      (s.phase==='night'&&pMe&&pMe.alive&&p.alive&&p.id!==me.id&&pMe.role!=='Мирный' ? '<button class="btn b-blue" style="width:auto;padding:3px 9px;font-size:11px" onclick="mafNightAct(\''+p.id+'\')">Выбрать</button>' : '') +
+    '</div>'
+  ).join('');
+
+  const chatHtml = s.chat.slice(-20).map(m => '<div style="font-size:12px;padding:3px 0">'+(m.sys?'<b style="color:#f59e0b">'+esc(m.text)+'</b>':'<b>'+esc(m.u)+':</b> '+esc(m.text))+'</div>').join('');
+  const alibiBtn = (s.phase==='day'&&pMe&&pMe.alive&&Number((uData.buffs||{}).alibi||0)>0&&!s.alibiUsed[me.id]) ? '<button class="btn b-gold" style="margin-top:6px" onclick="useMafAlibi()">⚖️ Использовать Двойной голос</button>' : '';
+
+  $('app').innerHTML =
+    '<div class="card"><div class="row-sb"><b>🎭 Мафия ('+(s.phase==='wait'?'Ожидание':(s.phase==='day'?'День '+s.day:'Ночь '+s.day))+')</b><button class="btn b-gray" style="width:auto;padding:4px 10px" onclick="clearInterval(mafPoll);mafRoom=null;goNav(\'play\')">Выйти</button></div>' +
+      (s.phase==='wait'&&isHost ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px"><button class="btn b-blue" onclick="mafAddBot()">+ Бот</button><button class="btn b-green" onclick="mafStart()">▶️ Старт игры</button></div>' : '') +
+      (s.phase!=='wait'&&isHost ? '<button class="btn b-gold" style="margin-top:8px" onclick="mafNextPhase()">⏭️ Завершить фазу ('+(s.phase==='day'?'к Ночи':'к Дню')+')</button>' : '') +
+      alibiBtn + '<div style="margin-top:8px">'+pList+'</div></div>' +
+    '<div class="card"><div style="max-height:150px;overflow-y:auto;margin-bottom:6px">'+chatHtml+'</div>' +
+      '<div style="display:flex;gap:6px"><input id="mChatInp" style="margin:0" placeholder="Сообщение..."><button class="btn b-red" style="width:auto;padding:0 14px" onclick="sendMafChat()">➤</button></div></div>';
+}
+
+async function saveMafState(s, status='playing'){
+  mafRoom.state = JSON.stringify(s); mafRoom.status = status;
+  await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(mafRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:mafRoom.state, status, updated_at:Date.now()})});
+  paintMafia();
+}
+
+async function mafAddBot(){
+  const s = JSON.parse(mafRoom.state); if (s.players.length >= 12) return toast('Максимум 12 игроков');
+  const bn = 'Бот_' + (s.players.length + 1);
+  s.players.push({id:'BOT_'+Date.now(), name:bn, role:'', alive:true, isBot:true, buffs:{}});
+  s.chat.push({sys:true, text:'🤖 '+bn+' присоединился'}); await saveMafState(s, 'open');
+}
+
+async function mafStart(){
+  const s = JSON.parse(mafRoom.state); if (s.players.length < 4) return toast('Нужно минимум 4 игрока (добавьте ботов)!');
+  const roles = Array.of('Дон','Комиссар','Доктор','Мафия');
+  while (roles.length < s.players.length) roles.push('Мирный');
+  s.players.forEach(p => {
+    if (!p.isBot && Number((p.buffs||{}).active||0) > 0) {
+      const idx = roles.findIndex(r => r !== 'Мирный');
+      if (idx >= 0) { p.role = roles.splice(idx, 1)[0]; if(p.id===me.id){ uData.buffs.active--; syncMeToDb(); } }
+    }
+  });
+  roles.sort(()=>Math.random()-0.5);
+  s.players.forEach(p => { if (!p.role) p.role = roles.pop() || 'Мирный'; });
+  s.phase = 'night'; s.day = 1; s.votes = {}; s.nightAct = {};
+  s.chat.push({sys:true, text:'🌙 Наступила Ночь 1! Активные роли делают свой выбор.'});
+  await saveMafState(s, 'playing');
+}
+
+async function mafVote(tid){ const s=JSON.parse(mafRoom.state); s.votes[me.id]=tid; toast('Голос учтён'); await saveMafState(s); }
+async function mafNightAct(tid){ const s=JSON.parse(mafRoom.state); s.nightAct[me.id]=tid; toast('Ночной выбор сделан'); await saveMafState(s); }
+async function useMafAlibi(){ const s=JSON.parse(mafRoom.state); s.alibiUsed[me.id]=true; uData.buffs.alibi--; await syncMeToDb(); toast('⚖️ Двойной голос активирован!'); await saveMafState(s); }
+async function sendMafChat(){ const inp=$('mChatInp'), tx=(inp&&inp.value||'').trim(); if(!tx)return; inp.value=''; const s=JSON.parse(mafRoom.state); s.chat.push({sys:false, u:me.display_name, text:tx}); await saveMafState(s); }
+
+async function mafNextPhase(){
+  const s = JSON.parse(mafRoom.state);
+  if (s.phase === 'night') {
+    const mafP = s.players.find(p => p.alive && (p.role==='Дон' || p.role==='Мафия'));
+    const docP = s.players.find(p => p.alive && p.role==='Доктор');
+    const copP = s.players.find(p => p.alive && p.role==='Комиссар');
+    let targetId = mafP ? (s.nightAct[mafP.id] || (s.players.find(p=>p.alive&&p.role!=='Дон'&&p.role!=='Мафия')||{}).id) : null;
+    const healId = docP ? s.nightAct[docP.id] : null;
+    if (copP && s.nightAct[copP.id]) {
+      const chk = s.players.find(p=>p.id===s.nightAct[copP.id]);
+      if (chk && copP.id === me.id) {
+        const fake = Number((chk.buffs||{}).docs||0) > 0;
+        toast('🔍 Проверка '+chk.name+': ' + (fake ? 'Мирный (Документы!)' : chk.role));
+      }
+    }
+    if (targetId && targetId !== healId) {
+      const vic = s.players.find(p=>p.id===targetId);
+      if (vic && Number((vic.buffs||{}).shield||0) > 0) {
+        vic.buffs.shield--; if(vic.id===me.id){ uData.buffs.shield=vic.buffs.shield; syncMeToDb(); }
+        s.chat.push({sys:true, text:'🛡️ На игрока '+vic.name+' покушались, но сработала Защита!'});
+      } else if (vic) { vic.alive = false; s.chat.push({sys:true, text:'☀️ Утро! Ночью погиб '+vic.name+' ('+vic.role+').'}); }
+    } else s.chat.push({sys:true, text:'☀️ Утро! Ночью никто не погиб.'});
+    s.phase = 'day'; s.votes = {};
+  } else {
+    const tally = {};
+    Object.keys(s.votes).forEach(vid => { const t = s.votes[vid]; tally[t] = (tally[t]||0) + (s.alibiUsed[vid]?2:1); });
+    const outId = Object.keys(tally).sort((a,b)=>tally[b]-tally[a])[0];
+    if (outId) { const vic = s.players.find(p=>p.id===outId); if(vic){ vic.alive=false; s.chat.push({sys:true, text:'⚖️ Город выгнал '+vic.name+' ('+vic.role+').'}); } }
+    s.phase = 'night'; s.day++; s.nightAct = {};
+  }
+  const aliveMaf = s.players.filter(p=>p.alive&&(p.role==='Дон'||p.role==='Мафия')).length;
+  const aliveCiv = s.players.filter(p=>p.alive&&p.role!=='Дон'&&p.role!=='Мафия').length;
+  if (!aliveMaf || aliveMaf >= aliveCiv) {
+    const mafWon = aliveMaf >= aliveCiv;
+    s.chat.push({sys:true, text:'🏆 Игра окончена! Победили: ' + (mafWon?'МАФИЯ':'МИРНЫЕ ЖИТЕЛИ') + ' (+120 🪙)'});
+    me.coins += 120; me.wins++; await syncMeToDb(); return saveMafState(s, 'closed');
+  }
+  await saveMafState(s, 'playing');
+}
+
+function openDevPanel(){
+  if (!isDev()) return;
+  const rows = allUsers.filter(u=>u.id!=='@developer').map(u =>
+    '<div style="padding:7px 0;border-bottom:1px solid #282d3a;font-size:12px">' +
+      '<div><b>'+esc(u.display_name)+'</b> ('+esc(u.username)+') • Пароль: <b style="color:#f59e0b">'+esc(u.pass_hash)+'</b></div>' +
+      '<div>🪙 '+u.coins+' • Побед: '+u.wins+' • '+(Number(u.banned_at||0)>0?'<span style="color:#ef4444">ЗАБЛОКИРОВАН</span>':'Активен')+'</div>' +
+      '<div style="display:flex;gap:4px;margin-top:4px">' +
+        '<button class="btn b-green" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'coins\')">+500 🪙</button>' +
+        '<button class="btn b-blue" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'name\')">Ник</button>' +
+        '<button class="btn b-red" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'ban\')">Бан 24ч</button>' +
+      '</div></div>'
+  ).join('') || '<div>Игроков пока нет</div>';
+  openM('🛠️ Админ-панель @Developer', rows);
+}
+
+async function admAct(uid, act){
+  const u = allUsers.find(x=>x.id===uid); if (!u) return;
+  const patch = {};
+  if (act === 'coins') patch.coins = Number(u.coins||0) + 500;
+  if (act === 'name') { const nn = prompt('Новое имя игрока:', u.display_name); if (!nn) return; patch.display_name = nn; }
+  if (act === 'ban') patch.banned_at = Number(u.banned_at||0) > 0 ? 0 : Date.now();
+  await fetch(SB_URL + '/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(uid), {method:'PATCH', headers:H_SB, body:JSON.stringify(patch)});
+  await refreshCloud(); openDevPanel(); toast('✅ Выполнено');
+}
+
+(async function init(){
+  const savedUid = localStorage.getItem('tay_games_uid');
+  if (!savedUid) return paintAuth();
+  if (savedUid === '@developer') { me = {id:'@developer', display_name:'@Developer', username:'@Developer', pass_hash:DEV_PASS, role:'admin', coins:99999, wins:0, losses:0}; return enterPortal(); }
+  const r = await fetch(SB_URL + '/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(savedUid), {headers:H_SB});
+  const rows = r.ok ? await r.json() : Array.of();
+  if (!rows[0] || Number(rows[0].banned_at||0) > 0) { localStorage.removeItem('tay_games_uid'); return paintAuth(); }
+  me = rows[0]; if (me.data) try { Object.assign(uData, JSON.parse(me.data)); } catch(e){}
+  enterPortal();
+})();
+</script>
+</body>
+</html>
