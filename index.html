@@ -1430,3 +1430,63 @@ paintLobby = function(){
 };
 paintLobby();
 </script>
+<script>
+// Стильная Bento-сетка для главного экрана: 2 квадратные карточки (Шашки и Шахматы) + широкая Мафия снизу
+const bentoCss = document.createElement('style');
+bentoCss.textContent = `
+.bento-top{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.b-tile{position:relative;overflow:hidden;border-radius:16px;padding:13px;display:flex;flex-direction:column;justify-content:space-between;min-height:148px;border:1px solid rgba(255,255,255,.12)}
+.b-chk{background:linear-gradient(145deg,#12241d,#181b22);box-shadow:0 4px 20px rgba(16,185,129,.12);border-color:rgba(16,185,129,.35)}
+.b-chs{background:linear-gradient(145deg,#131e33,#181b22);box-shadow:0 4px 20px rgba(59,130,246,.12);border-color:rgba(59,130,246,.35)}
+.b-maf{background:linear-gradient(145deg,#291419,#181b22);box-shadow:0 4px 20px rgba(239,68,68,.12);border-color:rgba(239,68,68,.35);border-radius:16px;padding:14px;position:relative;overflow:hidden}
+.b-bg-svg{position:absolute;right:-6px;bottom:-6px;opacity:.14;pointer-events:none}
+.t-badge{background:rgba(255,255,255,.1);border-radius:6px;padding:2px 6px;font-size:11px;font-weight:700;color:#fde047}
+`;
+document.head.appendChild(bentoCss);
+
+paintLobby = function(){
+  const now = Date.now();
+  allRooms = allRooms.filter(r => !(r.status === 'open' && (now - Number(r.updated_at||0) > 35000)));
+  const bot = getOnlineBotInfo();
+  const lockRoom = allRooms.find(r => r.id === 'BOT_GLOBAL_LOCK' && r.status === 'busy' && (now - Number(r.updated_at||0) < 2700000));
+  const rndRounds = (Math.floor(now / 300000) % 3) + 1;
+
+  const openChk = allRooms.filter(r => r.game === 'checkers' && r.status === 'open');
+  const openChs = allRooms.filter(r => r.game === 'chess' && r.status === 'open');
+  const openMaf = allRooms.filter(r => r.game === 'mafia' && r.status === 'open');
+
+  const renderTileBottom = (game, openList, btnCls) => {
+    if (openList.length) {
+      const r = openList[0];
+      return '<div style="margin-top:8px"><div style="font-size:11px;color:#cbd5e1;margin-bottom:5px">🟢 '+esc(r.host_name)+' • '+r.rounds_total+'р</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><button class="btn '+btnCls+'" style="padding:7px;font-size:12px" onclick="joinOnlineRoom(\''+r.id+'\')">Играть</button><button class="btn b-gray" style="padding:7px;font-size:12px" onclick="openCreateRoom(\''+game+'\')">+ Стол</button></div></div>';
+    }
+    if (!lockRoom && bot) {
+      return '<div style="margin-top:8px"><div style="font-size:11px;color:#cbd5e1;margin-bottom:5px;display:flex;align-items:center;gap:4px"><span>🟢 '+bot.name+'</span><span class="t-badge">⏱️ '+bot.leftSec+'с</span></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:5px"><button class="btn '+btnCls+'" style="padding:7px;font-size:12px" onclick="claimGlobalBot(\''+game+'\',\''+bot.name+'\','+rndRounds+')">Играть ('+rndRounds+'р)</button><button class="btn b-gray" style="padding:7px;font-size:12px" onclick="openCreateRoom(\''+game+'\')">+ Стол</button></div></div>';
+    }
+    return '<div style="margin-top:8px"><button class="btn '+btnCls+'" style="padding:8px;font-size:12px" onclick="openCreateRoom(\''+game+'\')">+ Создать стол</button></div>';
+  };
+
+  $('app').innerHTML =
+    '<div class="bento-top">' +
+      '<div class="b-tile b-chk">' +
+        '<svg class="b-bg-svg" width="84" height="84" viewBox="0 0 64 64"><circle cx="24" cy="26" r="14" fill="#10b981"/><circle cx="40" cy="40" r="14" fill="#fff"/></svg>' +
+        '<div><div style="font-size:22px;margin-bottom:2px">⚫⚪</div><b style="font-size:16px;color:#fff">Шашки</b><div style="font-size:11px;color:#94a3b8">Дамка • 1–4 раунда</div></div>' +
+        renderTileBottom('checkers', openChk, 'b-green') +
+      '</div>' +
+      '<div class="b-tile b-chs">' +
+        '<svg class="b-bg-svg" width="84" height="84" viewBox="0 0 64 64"><text x="10" y="54" font-size="56" fill="#3b82f6">♞</text></svg>' +
+        '<div><div style="font-size:22px;margin-bottom:2px">♟️</div><b style="font-size:16px;color:#fff">Шахматы</b><div style="font-size:11px;color:#94a3b8">35–40 мин • 1–4 раунда</div></div>' +
+        renderTileBottom('chess', openChs, 'b-blue') +
+      '</div>' +
+    '</div>' +
+    '<div class="b-maf">' +
+      '<svg class="b-bg-svg" width="96" height="96" viewBox="0 0 64 64"><text x="8" y="54" font-size="54" fill="#ef4444">🎭</text></svg>' +
+      '<div class="row-sb"><div><b style="font-size:17px;color:#fff">🎭 Мафия</b><div style="font-size:11px;color:#94a3b8;margin-top:2px">4–19 игроков • День / Ночь • Способности • Боты</div></div>' +
+      '<button class="btn b-red" style="width:auto;padding:8px 14px" onclick="createMafiaRoom()">+ Комната</button></div>' +
+      (openMaf.map(r=>'<div class="row-sb" style="padding:8px 0;border-top:1px solid rgba(255,255,255,.1);margin-top:8px"><div><b>'+esc(r.title)+'</b></div><button class="btn b-red" style="width:auto;padding:6px 12px" onclick="joinMafiaRoom(\''+r.id+'\')">Войти</button></div>').join('') || '<div style="font-size:12px;color:#94a3b8;margin-top:8px">Создайте комнату для игры с друзьями или ботами</div>') +
+    '</div>';
+};
+paintLobby();
+</script>
