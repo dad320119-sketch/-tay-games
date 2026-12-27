@@ -1129,3 +1129,109 @@ if (isDev()) {
   loadDevStateFromRooms();
 }
 </script>
+<script>
+// Центровка доски строго по середине экрана телефона + плавные анимации фигур, баннер "Ваш ход!" и чат-пузырь эмодзи
+const matchAnimCss = document.createElement('style');
+matchAnimCss.textContent = `
+body.in-match .wrap{min-height:100dvh!important;display:flex!important;flex-direction:column!important;justify-content:center!important;padding:10px 12px!important}
+body.in-match{padding-bottom:0!important}
+@keyframes pieceDrop{0%{transform:scale(.45);opacity:.3}70%{transform:scale(1.12)}100%{transform:scale(1);opacity:1}}
+@keyframes dotPulse{0%,100%{transform:scale(.85);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+@keyframes turnBanner{0%{opacity:0;transform:translate(-50%,-10px) scale(.9)}18%{opacity:1;transform:translate(-50%,0) scale(1)}82%{opacity:1;transform:translate(-50%,0) scale(1)}100%{opacity:0;transform:translate(-50%,-8px) scale(.95)}}
+.piece,.cell span{animation:pieceDrop .26s cubic-bezier(.22,1.2,.36,1)}
+.dot{animation:dotPulse 1.2s ease-in-out infinite}
+.turn-pop{position:fixed;top:46%;left:50%;transform:translate(-50%,0);background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:9px 20px;border-radius:99px;font-weight:900;font-size:15px;box-shadow:0 8px 25px rgba(16,185,129,.45);z-index:2600;pointer-events:none;animation:turnBanner 1.4s ease forwards}
+.emote-bubble{background:#222631;border:1px solid #38bdf8;color:#fff;padding:5px 12px;border-radius:99px;font-size:12px;font-weight:700;text-align:center;margin-bottom:6px}
+`;
+document.head.appendChild(matchAnimCss);
+
+const _origSetInGame = setInGame;
+setInGame = function(on){
+  _origSetInGame(on);
+  document.body.classList.toggle('in-match', !!on);
+};
+
+function showTurnPop(){
+  const el = document.createElement('div');
+  el.className = 'turn-pop';
+  el.textContent = '⚡ Ваш ход!';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1450);
+}
+
+async function sendLiveEmote(txt){
+  if (!match) return;
+  match.st.emote = {u:me.display_name, t:txt, ts:Date.now()};
+  playSfx('move');
+  await pushMatch();
+  paintMatch();
+}
+
+const _origPaintMatchAnim = paintMatch;
+paintMatch = function(){
+  const prevTurn = match ? match.lastTurn : '';
+  _origPaintMatchAnim();
+  if (!match || !match.st || match.st.over || match.st.roundBreak) return;
+  if (match.st.turn === match.side && prevTurn !== match.side && (match.isBot || match.room.status === 'playing')) {
+    showTurnPop();
+  }
+  match.lastTurn = match.st.turn;
+
+  const card = document.querySelector('#app .card');
+  if (!card) return;
+  // Заменяем локальный тост на реальную отправку фразы сопернику
+  card.querySelectorAll('.pill').forEach(btn => {
+    const oc = btn.getAttribute('onclick') || '';
+    if (oc.startsWith("toast('💬 ")) {
+      const txt = btn.textContent;
+      btn.setAttribute('onclick', 'sendLiveEmote(\''+esc(txt)+'\')');
+    }
+  });
+  const em = match.st.emote;
+  if (em && Date.now() - Number(em.ts||0) < 6000) {
+    card.insertAdjacentHTML('afterbegin', '<div class="emote-bubble">💬 '+esc(em.u)+': '+esc(em.t)+'</div>');
+  }
+};
+</script>
+<script>
+// Честные реакции под новостями: максимум 1 реакция от одного игрока на пост (повторное нажатие снимает)
+reactNews = async function(id, k){
+  const list = getNews(), it = list.find(x => x.id === id); if (!it) return;
+  it.reacts = it.reacts || {fire:0, heart:0, like:0};
+  it.byUser = it.byUser || {};
+  const prev = it.byUser[me.id];
+  if (prev === k) {
+    it.reacts[k] = Math.max(0, Number(it.reacts[k]||0) - 1);
+    delete it.byUser[me.id];
+  } else {
+    if (prev) it.reacts[prev] = Math.max(0, Number(it.reacts[prev]||0) - 1);
+    it.reacts[k] = Number(it.reacts[k]||0) + 1;
+    it.byUser[me.id] = k;
+  }
+  playSfx('move');
+  await saveSys('NEWS_FEED', 'news', JSON.stringify(list));
+  await openNewsModal();
+};
+</script>
+<script>
+// Реалистичная задержка хода бота ровно 5 секунд во всех играх (Шашки, Шахматы, Крестики-нолики)
+let botThinkTimer = null;
+const _origSetTimeout = window.setTimeout;
+window.setTimeout = function(fn, ms, ...args){
+  if (typeof fn === 'function' && fn === botStep && (ms === 550 || ms === 600)) {
+    clearTimeout(botThinkTimer);
+    botThinkTimer = _origSetTimeout(fn, 5000, ...args);
+    return botThinkTimer;
+  }
+  return _origSetTimeout(fn, ms, ...args);
+};
+
+const _origPaintBotThink = paintMatch;
+paintMatch = function(){
+  _origPaintBotThink();
+  if (match && match.isBot && !match.st.over && !match.st.roundBreak && match.st.turn === 'b') {
+    const badge = document.querySelector('#app .card .row-sb:last-of-type .pill');
+    if (badge) badge.textContent = '🤔 Бот думает (5с)...';
+  }
+};
+</script>
