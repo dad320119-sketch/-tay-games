@@ -2277,3 +2277,50 @@ window.setTimeout = function(fn, ms, ...args){
   return _origBotTimerWrap(fn, ms, ...args);
 };
 </script>
+<script>
+// Живой обратный отсчёт секунд на экране перерыва между раундами (в Шашках, Шахматах, Крестиках-ноликах и Крокодиле)
+const _origFinishCrocBreak = finishCrocRound;
+finishCrocRound = async function(s, winnerObj){
+  await _origFinishCrocBreak(s, winnerObj);
+  if (crocRoom) {
+    const curS = JSON.parse(crocRoom.state);
+    if (curS && curS.brk && !curS.brk.endAt) {
+      curS.brk.endAt = Date.now() + 6000;
+      crocRoom.state = JSON.stringify(curS);
+      paintCroc();
+    }
+  }
+};
+
+const _origPaintCrocBreak = paintCroc;
+paintCroc = function(){
+  _origPaintCrocBreak();
+  if (!crocRoom) return;
+  const s = JSON.parse(crocRoom.state);
+  if (s.brk) {
+    const left = Math.max(1, Math.ceil(((s.brk.endAt || (Date.now()+6000)) - Date.now()) / 1000));
+    const card = document.querySelector('#app .card');
+    if (card) card.innerHTML = '<h2 style="color:#fde047">🎉 Раунд '+s.brk.r+' завершён!</h2>' +
+      '<div style="margin:6px 0">Угадал: <b>'+esc(s.brk.w)+'</b> (+1 очко)</div>' +
+      '<div class="pill" id="brkSecPill">Следующий раунд ('+(s.brk.r+1)+') через '+left+' сек.</div>';
+  }
+};
+
+setInterval(() => {
+  if (match && match.st && match.st.roundBreak) {
+    const rb = match.st.roundBreak;
+    const left = Math.max(1, Math.ceil((rb.endAt - Date.now()) / 1000));
+    const p = document.querySelector('#app .card .pill');
+    if (p) p.textContent = 'Раунд ' + (rb.r + 1) + ' через ' + left + ' сек.';
+  }
+  if (crocRoom) {
+    const s = JSON.parse(crocRoom.state);
+    if (s.brk) {
+      const left = Math.max(1, Math.ceil(((s.brk.endAt || Date.now()) - Date.now()) / 1000));
+      const p = $('brkSecPill');
+      if (p) p.textContent = 'Следующий раунд (' + (s.brk.r + 1) + ') через ' + left + ' сек.';
+    }
+  }
+}, 250);
+</script>
+
