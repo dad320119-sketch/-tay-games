@@ -1895,3 +1895,43 @@ paintLobby = function(){
   }
 };
 </script>
+<script>
+// Постепенное наметание сугробов на кнопках: 40с (тонкий слой) -> 60с (средний) -> 120с (пышный, но всё видно!)
+const progSnowCss = document.createElement('style');
+progSnowCss.textContent = `
+.snow-cap{height:0px;opacity:0;transition:height 3.5s ease,opacity 2.5s ease!important;animation:none!important;z-index:2}
+.snow-cap.s40{height:4px;opacity:.75}
+.snow-cap.s60{height:8px;opacity:.92}
+.snow-cap.s120{height:13px;opacity:1;box-shadow:0 3px 8px rgba(255,255,255,.55)}
+`;
+document.head.appendChild(progSnowCss);
+
+let snowTimers = Array.of();
+scheduleSnowCaps = function(){
+  snowTimers.forEach(t => clearTimeout(t));
+  snowTimers = Array.of();
+  document.querySelectorAll('.snow-cap').forEach(x => x.remove());
+  if (!globalSnow) return;
+
+  snowTimers.push(setTimeout(() => {
+    if (!globalSnow) return;
+    const targets = Array.from(document.querySelectorAll('#app .btn, #app .card, #app .b-tile')).filter(el => el.offsetParent !== null);
+    if (!targets.length) return;
+    const chosen = targets.sort(() => Math.random() - 0.5).slice(0, Math.min(3, targets.length));
+    chosen.forEach(el => {
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.insertAdjacentHTML('afterbegin', '<div class="snow-cap"></div>');
+    });
+    requestAnimationFrame(() => document.querySelectorAll('.snow-cap').forEach(c => c.classList.add('s40')));
+  }, 40000));
+
+  snowTimers.push(setTimeout(() => {
+    document.querySelectorAll('.snow-cap').forEach(c => { c.classList.remove('s40'); c.classList.add('s60'); });
+  }, 60000));
+
+  snowTimers.push(setTimeout(() => {
+    document.querySelectorAll('.snow-cap').forEach(c => { c.classList.remove('s60'); c.classList.add('s120'); });
+  }, 120000));
+};
+scheduleSnowCaps();
+</script>
