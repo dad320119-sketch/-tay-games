@@ -1042,3 +1042,90 @@ openDevPanel = function(){
   );
 };
 </script>
+<script>
+// Фикс +Бот в Мафии (ровно 2 бота добавляются без сбоя), фирменное окно Лимита (4-19) и старт Мафии 5-8 мин
+mafBot = async function(){
+  const s = JSON.parse(mafRoom.state);
+  const bots = (s.players || Array.of()).filter(p => p.isBot === true);
+  if (bots.length >= 2) return toast('Максимум 2 бота в комнате!');
+  if (s.players.length >= s.maxP) return toast('Достигнут лимит комнаты!');
+  const num = bots.length + 1;
+  s.players.push({id:'BOT_'+Date.now()+'_'+num, name:'Бот_'+num, role:'', alive:true, isBot:true, buffs:{}});
+  s.chat.push({sys:true, text:'🤖 Бот_'+num+' присоединился ('+s.players.length+'/'+s.maxP+')'});
+  await saveMaf(s, 'open');
+};
+
+mafLim = function(){
+  const s = JSON.parse(mafRoom.state);
+  openM('👥 Лимит игроков (4–19)',
+    '<input id="mafLimInp" type="number" value="'+(s.maxP||10)+'" min="4" max="19">' +
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">' +
+      '<button class="pill" onclick="$(\'mafLimInp\').value=4">4</button>' +
+      '<button class="pill" onclick="$(\'mafLimInp\').value=6">6</button>' +
+      '<button class="pill" onclick="$(\'mafLimInp\').value=10">10</button>' +
+      '<button class="pill" onclick="$(\'mafLimInp\').value=16">16</button>' +
+    '</div>' +
+    '<button class="btn b-green" onclick="applyMafLim()">Сохранить лимит</button>'
+  );
+};
+
+async function applyMafLim(){
+  const n = Math.floor(Number($('mafLimInp')?.value||0));
+  if (n < 4 || n > 19) return toast('Укажите число от 4 до 19!');
+  const s = JSON.parse(mafRoom.state);
+  if (n < s.players.length) return toast('В комнате уже ' + s.players.length + ' игроков!');
+  s.maxP = n; closeM(); await saveMaf(s, 'open');
+}
+
+const _origCreateMaf58 = createMafiaRoom;
+createMafiaRoom = async function(){
+  const mins = 5 + Math.floor(Math.random() * 4);
+  const id = 'MAF_' + Date.now();
+  const st = {phase:'wait', day:1, maxP:10, waitEnd:Date.now() + mins*60000, roles:Array.of('Дон','Мафия','Комиссар','Доктор','Любовница','Маньяк'), players:Array.of({id:me.id,name:me.display_name,role:'',alive:true,isBot:false,buffs:Object.assign({},uData.buffs)}), chat:Array.of({sys:true,text:'🎭 Комната Мафии создана ('+mins+' мин на сбор)!'}), votes:{}, night:{}};
+  const room = {id, game:'mafia', title:'Мафия • '+me.display_name, host_id:me.id, host_name:me.display_name, rounds_total:1, status:'open', state:JSON.stringify(st), updated_at:Date.now()};
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(room))});
+  openMafia(room);
+};
+</script>
+<script>
+// 100% надёжное облачное сохранение аккаунта @Developer (монеты, покупки, ники, бонусы) через DEV_PROFILE
+function loadDevStateFromRooms(){
+  const row = allRooms.find(x => x.id === 'DEV_PROFILE');
+  if (row && row.state) {
+    try {
+      const d = JSON.parse(row.state);
+      me.coins = Number(d.coins ?? 99999);
+      me.wins = Number(d.wins ?? 0);
+      me.losses = Number(d.losses ?? 0);
+      if (d.uData) Object.assign(uData, d.uData);
+      $('vCoins').textContent = me.coins;
+    } catch(e){}
+  }
+}
+
+syncMeToDb = async function(){
+  if (!me) return;
+  $('vCoins').textContent = me.coins;
+  if (isDev()) {
+    const stateStr = JSON.stringify({coins:Number(me.coins||0), wins:Number(me.wins||0), losses:Number(me.losses||0), uData});
+    localStorage.setItem('tay_dev_backup', stateStr);
+    await saveSys('DEV_PROFILE', 'sys', stateStr);
+    return;
+  }
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(me.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({display_name:me.display_name, coins:Number(me.coins||0), wins:Number(me.wins||0), losses:Number(me.losses||0), data:JSON.stringify(uData)})
+  });
+};
+
+const _origRefDevRoom = refreshCloud;
+refreshCloud = async function(){
+  await _origRefDevRoom();
+  if (isDev()) loadDevStateFromRooms();
+};
+
+if (isDev()) {
+  const bk = localStorage.getItem('tay_dev_backup');
+  if (bk) try { const d = JSON.parse(bk); me.coins = Number(d.coins??99999); Object.assign(uData, d.uData||{}); $('vCoins').textContent = me.coins; } catch(e){}
+  loadDevStateFromRooms();
+}
+</script>
