@@ -1384,3 +1384,20 @@ async function acceptRematch10s(){
 }
 paintLobby();
 </script>
+<script>
+// Обновляем окно справки ? — только правила игры и уровни сложности бота (без лишнего про время появления)
+openGameHelp = function(g){
+  const info = GAME_HELP[g] || GAME_HELP.checkers;
+  const hasBot = Array.of('checkers','chess','ttt').includes(g);
+  const bot = getBotInfo();
+  const botBlock = !hasBot
+    ? '🎭 В этом режиме игра идёт с живыми игроками или ботами, добавленными в комнату.'
+    : '🤖 <b>Сложности бота в режиме:</b><br>• <b>Лёгкая</b> (+20 🪙 за победу)<br>• <b>Средняя</b> (+25 🪙 за победу)<br>• <b>Высокая / Агрессивная</b> (+32 🪙 за победу)' +
+      (bot ? ('<br><div style="margin-top:5px;color:#fde047">Сейчас в сети: <b>'+bot.name+'</b> (сложность: <b>'+bot.diff.n+'</b>)</div>') : '');
+  openM(info.t,
+    '<div style="font-size:13px;line-height:1.45;color:#cbd5e1">'+info.d+'</div>' +
+    '<div style="padding:9px;background:#222631;border-radius:10px;font-size:12px;line-height:1.45">'+botBlock+'</div>' +
+    '<button class="btn b-blue" onclick="closeM()">Понятно</button>'
+  );
+};
+</script>
