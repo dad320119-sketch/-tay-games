@@ -1779,3 +1779,89 @@ paintMatch = function(){
     '</div>';
 };
 </script>
+<script>
+// Визуальные эффекты: 1) Салют при победе, 2) Неоновая рамка твоего хода, 3) Всплывающие +🪙, 4) Сугробы на кнопках при долгом ожидании
+const fxCss = document.createElement('style');
+fxCss.textContent = `
+@keyframes fxConf{0%{transform:translateY(-20px) rotate(0deg);opacity:1}100%{transform:translateY(105vh) rotate(540deg);opacity:0}}
+.fx-conf{position:fixed;top:-20px;font-size:16px;pointer-events:none;z-index:3200;animation:fxConf 2.4s cubic-bezier(.25,.6,.45,1) forwards}
+@keyframes myTurnGlow{0%,100%{box-shadow:0 0 12px rgba(16,185,129,.35)}50%{box-shadow:0 0 26px rgba(16,185,129,.85)}}
+.board-my-turn{animation:myTurnGlow 1.5s ease-in-out infinite;border-color:#10b981!important}
+@keyframes coinFly{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-26px) scale(1.25)}}
+.coin-fly{position:fixed;top:38px;left:95px;color:#4ade80;font-weight:900;font-size:14px;pointer-events:none;z-index:3300;text-shadow:0 2px 6px #000;animation:coinFly 1.3s ease-out forwards}
+@keyframes snowPile{0%{opacity:0;transform:scaleY(.2)}100%{opacity:1;transform:scaleY(1)}}
+.snow-cap{position:absolute;top:-5px;left:10%;right:10%;height:8px;background:linear-gradient(180deg,#ffffff,#cbd5e1);border-radius:99px;box-shadow:0 2px 6px rgba(255,255,255,.45);pointer-events:none;transform-origin:bottom;animation:snowPile 2.8s ease-out forwards}
+`;
+document.head.appendChild(fxCss);
+
+function launchVictoryConfetti(){
+  const icons = Array.of('🪙','✨','🎉','⭐','🔥');
+  for (let i = 0; i < 32; i++) {
+    const el = document.createElement('span');
+    el.className = 'fx-conf';
+    el.textContent = icons[i % icons.length];
+    el.style.left = (Math.random() * 96) + 'vw';
+    el.style.animationDelay = (Math.random() * 0.6) + 's';
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 3100);
+  }
+}
+
+function showCoinFly(diff){
+  if (diff <= 0) return;
+  const el = document.createElement('div');
+  el.className = 'coin-fly';
+  el.textContent = '+' + diff + ' 🪙';
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 1350);
+}
+
+const _origSyncCoinFx = syncMeToDb;
+syncMeToDb = async function(){
+  const prevC = Number($('vCoins')?.textContent || 0);
+  await _origSyncCoinFx();
+  const nextC = Number(me?.coins || 0);
+  if (nextC > prevC && prevC > 0) showCoinFly(nextC - prevC);
+};
+
+// Неоновая рамка хода + салют победы в матчах
+let lastConfettiMatch = '';
+const _origPaintFx = paintMatch;
+paintMatch = function(){
+  _origPaintFx();
+  if (!match || !match.st) return;
+  if (match.st.over && match.st.over.win === match.side && lastConfettiMatch !== match.room.id + '_' + match.st.curRound) {
+    lastConfettiMatch = match.room.id + '_' + match.st.curRound;
+    launchVictoryConfetti();
+  }
+  if (!match.st.over && !match.st.roundBreak && match.st.turn === match.side && (match.isBot || match.room.status === 'playing')) {
+    const bd = document.querySelector('#app .board');
+    if (bd) bd.classList.add('board-my-turn');
+  }
+};
+
+// Оседание снега на случайных кнопках/карточках при долгом нахождении на одном экране
+let snowPileTimer = null;
+function scheduleSnowCaps(){
+  clearTimeout(snowPileTimer);
+  document.querySelectorAll('.snow-cap').forEach(x => x.remove());
+  if (!globalSnow) return;
+  snowPileTimer = setTimeout(() => {
+    if (!globalSnow) return;
+    const targets = Array.from(document.querySelectorAll('#app .btn, #app .card, #app .b-tile')).filter(el => el.offsetParent !== null);
+    if (!targets.length) return;
+    const shuffled = targets.sort(() => Math.random() - 0.5).slice(0, Math.min(3, targets.length));
+    shuffled.forEach(el => {
+      if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+      el.insertAdjacentHTML('afterbegin', '<div class="snow-cap"></div>');
+    });
+  }, 5500);
+}
+
+const _origGoNavSnow = goNav;
+goNav = function(tab){
+  _origGoNavSnow(tab);
+  scheduleSnowCaps();
+};
+scheduleSnowCaps();
+</script>
