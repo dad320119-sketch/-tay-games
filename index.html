@@ -1816,3 +1816,54 @@ paintProfile = function(){
   _origProf3Nicks();
 };
 </script>
+<script>
+// Единый цветовой код кнопок (Жёлтый=купить, Синий=надеть, Зелёный=надето) + сетка 2 в ряд для Ников и Мафии
+const MAFIA_SHORT_DESC = {
+  docs: 'Показывает «Мирный» при ночной проверке (1 раз).',
+  shield: 'Спасает от 1 ночного убийства автоматически.',
+  active: 'Гарантирует активную роль на следующую игру.',
+  alibi: 'Даёт 2 голоса на дневном голосовании.',
+  detector: 'Разовая ночная проверка любого игрока на мафию.'
+};
+
+const _origFinalShop = paintShop;
+paintShop = function(){
+  _origFinalShop();
+  const app = $('app'); if (!app) return;
+
+  // 1. Перестраиваем карточки ников в аккуратную сетку 2 в ряд
+  if (shopTab === 'all' || shopTab === 'nick') {
+    const owned = uData.ownedNicks || (uData.ownedRainbowNick ? Array.of('royal') : Array.of());
+    const curSt = uData.nickStyle || (uData.rainbowNick === true ? 'royal' : (uData.rainbowNick || ''));
+    const nCards = NICK_STYLES.map(ns => {
+      const has = owned.includes(ns.id), act = curSt === ns.id;
+      const btn = act ? '<button class="btn b-green" style="padding:7px;font-size:12px" onclick="buyOrEquipNick(\''+ns.id+'\','+ns.price+')">✓ Надет</button>'
+        : ('<button class="btn '+(has?'b-blue':'b-gold')+'" style="padding:7px;font-size:12px" onclick="buyOrEquipNick(\''+ns.id+'\','+ns.price+')">'+(has?'Надеть':(ns.price+' 🪙'))+'</button>');
+      return '<div class="s-card '+(act?'equipped':'')+'"><div><div style="font-size:11px;color:#94a3b8">'+ns.n+'</div><div style="font-size:17px;margin:8px 0">'+fmtNickHtml(me.display_name, ns.id)+'</div></div>'+btn+'</div>';
+    }).join('');
+
+    app.querySelectorAll('.card').forEach(c => { if (c.innerHTML.includes('vip-nick')) c.remove(); });
+    const target = app.querySelector('.shop-grid');
+    if (shopTab === 'nick') app.insertAdjacentHTML('beforeend', '<div class="shop-grid">'+nCards+'</div>');
+    else if (target) {
+      const grids = app.querySelectorAll('.shop-grid');
+      grids[grids.length - 1].insertAdjacentHTML('afterend', '<div style="font-size:13px;font-weight:800;color:#94a3b8;margin:8px 0 6px">✨ Оформление ника</div><div class="shop-grid">'+nCards+'</div>');
+    }
+  }
+
+  // 2. Перестраиваем способности Мафии в сетку 2 в ряд с жёлтыми кнопками покупки
+  if (shopTab === 'all' || shopTab === 'mafia') {
+    const mafCard = Array.from(app.querySelectorAll('.card')).find(c => c.innerHTML.includes('Способности для Мафии'));
+    if (mafCard) {
+      const mCards = MAFIA_BUFFS.map(bf => {
+        const cnt = Number((uData.buffs||{})[bf.id]||0);
+        return '<div class="s-card"><div><div style="font-size:24px">'+bf.ico+'</div><b style="font-size:13px">'+bf.n+'</b> <span class="t-badge">'+cnt+' шт.</span>' +
+          '<div style="font-size:11px;color:#94a3b8;margin:6px 0 8px;line-height:1.35">'+(MAFIA_SHORT_DESC[bf.id]||bf.desc)+'</div></div>' +
+          '<button class="btn b-gold" style="padding:7px;font-size:12px" onclick="buyMafiaBuff(\''+bf.id+'\','+bf.price+')">'+bf.price+' 🪙</button></div>';
+      }).join('');
+      mafCard.outerHTML = '<div style="font-size:13px;font-weight:800;color:#94a3b8;margin:8px 0 6px">🎭 Способности для Мафии</div><div class="shop-grid">'+mCards+'</div>';
+    }
+  }
+};
+if (curNav === 'shop') paintShop();
+</script>
