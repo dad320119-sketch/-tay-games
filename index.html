@@ -1431,3 +1431,33 @@ paintTop = function(){
   $('app').innerHTML = tabs + pod + '<div class="card">'+(rest||'Остальных мест нет')+'</div>' + (rk?'<div class="card" style="position:sticky;bottom:64px;border-color:#3b82f6"><div class="row-sb"><b>Твоё место: #'+rk+' • '+esc(me.display_name)+'</b><b>🪙 '+me.coins+'</b></div></div>':'');
 };
 </script>
+<script>
+// Красная надпись "Аккаунт удалён" в Топе в первые 24 часа после вечного бана
+paintTop = function(){
+  const now = Date.now();
+  const list = allUsers.filter(u => {
+    if (u.role === 'admin') return false;
+    const b = Number(u.banned_at || 0);
+    if (b > 0 && b < 9000000000000 && now - b >= 86400000) return false;
+    return true;
+  }).sort((a,b) => topSort==='coins' ? (b.coins-a.coins) : (b.wins-a.wins));
+
+  const renderName = u => {
+    const b = Number(u.banned_at || 0);
+    if (b > 0 && b < 9000000000000) return '<span style="color:#ef4444;font-weight:800">Аккаунт удалён</span>';
+    let d = {}; try { d = JSON.parse(u.data||'{}'); } catch(e){}
+    return fmtNick(u.display_name, d.nickStyle);
+  };
+
+  const tabs = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
+    '<button class="btn '+(topSort==='coins'?'b-gold':'b-gray')+'" onclick="topSort=\'coins\';paintTop()">🪙 По монетам</button>' +
+    '<button class="btn '+(topSort==='wins'?'b-blue':'b-gray')+'" onclick="topSort=\'wins\';paintTop()">🏆 По победам</button></div>';
+  const pod = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:8px">' +
+    Array.of(1,0,2).map(i => { const u = list[i]; if (!u) return '<div class="stat-box"></div>';
+      return '<div class="stat-box"><div style="font-size:20px">'+Array.of('🥇','🥈','🥉')[i]+'</div><div style="font-size:12px">'+renderName(u)+'</div><b style="font-size:12px;color:#fde047">'+(topSort==='coins'?('🪙 '+u.coins):(u.wins+' побед'))+'</b></div>';
+    }).join('') + '</div>';
+  const rest = list.slice(3).map((u, i) => '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a"><span>#'+(i+4)+' '+renderName(u)+'</span><b>'+(topSort==='coins'?('🪙 '+u.coins):(u.wins+' побед'))+'</b></div>').join('');
+  const rk = list.findIndex(x => x.id === me.id) + 1;
+  $('app').innerHTML = tabs + pod + '<div class="card">'+(rest||'Остальных мест нет')+'</div>' + (rk?'<div class="card" style="position:sticky;bottom:64px;border-color:#3b82f6"><div class="row-sb"><b>Твоё место: #'+rk+' • '+esc(me.display_name)+'</b><b>🪙 '+me.coins+'</b></div></div>':'');
+};
+</script>
