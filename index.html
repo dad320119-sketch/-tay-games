@@ -1414,3 +1414,19 @@ exitMatchNoReward = async function(){
   await _origExitBot();
 };
 </script>
+<script>
+// Жёстко прячем и удаляем любые зависшие комнаты (старше 35 сек без пульса хоста), включая старую "Мафия • Жорик"
+const _origLobbyNoDead = paintLobby;
+paintLobby = function(){
+  const now = Date.now();
+  const dead = allRooms.filter(r => r.status === 'open' && (now - Number(r.updated_at||0) > 35000));
+  if (dead.length) {
+    allRooms = allRooms.filter(r => !dead.some(d => d.id === r.id));
+    dead.forEach(d => {
+      fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.' + encodeURIComponent(d.id), {method:'DELETE', headers:H_SB});
+    });
+  }
+  _origLobbyNoDead();
+};
+paintLobby();
+</script>
