@@ -989,3 +989,73 @@ startRoomSession = function(room, side, isBot){
   }, 1000);
 };
 </script>
+<script>
+// 1. Жёсткая сетка доски 8x8 (клетки больше никогда не разъедутся и не съедят фигуры)
+const fixCss = document.createElement('style');
+fixCss.textContent = '.board{grid-template-rows:repeat(8,1fr)!important}.cell{overflow:hidden!important;aspect-ratio:1/1;line-height:1!important}.cell span{font-size:min(7.5vw,30px)!important;display:flex;align-items:center;justify-content:center}';
+document.head.appendChild(fixCss);
+
+// 2. Оптимизированный опрос комнаты (без мигания доски, скачков времени и сброса клавиатуры)
+let lastSyncVer = 0, lastMafSnap = '', isMovingNow = false;
+
+const _cleanApplyMove = applyBoardMove;
+applyBoardMove = async function(mv){
+  if (isMovingNow) return;
+  isMovingNow = true;
+  try {
+    if (match && match.st) {
+      match.st.ver = Number(match.st.ver||0) + 1;
+      lastSyncVer = match.st.ver;
+      match.lastTurn = mv ? (match.st.turn === 'w' ? 'b' : 'w') : match.lastTurn;
+    }
+    await _cleanApplyMove(mv);
+  } finally { isMovingNow = false; }
+};
+
+const _cleanStartSession = startRoomSession;
+startRoomSession = function(room, side, isBot){
+  _cleanStartSession(room, side, isBot);
+  lastSyncVer = Number(match.st.ver||0);
+  match.lastTurn = match.st.turn;
+  clearInterval(pollTimer);
+  if (!isBot) {
+    pollTimer = setInterval(async ()=>{
+      if (!match || isMovingNow) return;
+      const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id), {headers:H_SB});
+      const rows = r.ok ? await r.json() : Array.of();
+      if (!rows[0]) return;
+      const prevStatus = match.room.status;
+      match.room = rows[0];
+      const nextSt = JSON.parse(rows[0].state);
+      const nextVer = Number(nextSt.ver||0);
+      if (nextVer < lastSyncVer && !nextSt.over && !nextSt.abortedBy) return;
+      const justStarted = prevStatus === 'open' && rows[0].status === 'playing';
+      const changed = justStarted || nextVer > lastSyncVer || nextSt.over || nextSt.abortedBy || nextSt.wEmote !== match.st.wEmote || nextSt.bEmote !== match.st.bEmote;
+      if (!changed) return;
+      lastSyncVer = nextVer;
+      const turnedToMe = nextSt.turn === match.side && match.lastTurn !== match.side && rows[0].status === 'playing' && !nextSt.over;
+      match.st = nextSt;
+      match.lastTurn = nextSt.turn;
+      if (turnedToMe) showYourTurnBanner();
+      paintMatchScreen();
+    }, 2000);
+  }
+};
+
+// 3. Защита клавиатуры в Мафии (не перерисовываем экран, пока печатаешь сообщение или если ничего не изменилось)
+openMafiaSession = function(room){
+  clearInterval(mafPoll); mafRoom = room; lastMafSnap = ''; paintMafia();
+  mafPoll = setInterval(async ()=>{
+    if (!mafRoom) return;
+    const inp = $('mChatInp');
+    if (inp && (document.activeElement === inp || inp.value.trim().length > 0)) return;
+    const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(mafRoom.id), {headers:H_SB});
+    const rows = r.ok ? await r.json() : Array.of();
+    if (rows[0] && rows[0].state !== lastMafSnap) {
+      lastMafSnap = rows[0].state;
+      mafRoom = rows[0];
+      paintMafia();
+    }
+  }, 2200);
+};
+</script>
