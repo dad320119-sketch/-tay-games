@@ -1059,3 +1059,91 @@ openMafiaSession = function(room){
   }, 2200);
 };
 </script>
+<script>
+// Обновлённая Админ-панель @Developer: произвольная выдача монет + Бан навсегда / Бан на часы
+openDevPanel = function(){
+  if (!isDev()) return;
+  const rows = allUsers.filter(u => u.id !== '@developer').map(u => {
+    const bVal = Number(u.banned_at||0);
+    const isPerm = bVal > 0 && bVal < 9000000000000;
+    const isTemp = bVal >= 9000000000000 && (bVal - 9000000000000) > Date.now();
+    const stTxt = isPerm ? '<span style="color:#ef4444">БАН НАВСЕГДА</span>' : (isTemp ? '<span style="color:#f59e0b">БАН ДО '+new Date(bVal-9000000000000).toLocaleString('ru-RU')+'</span>' : 'Активен');
+    return '<div style="padding:8px 0;border-bottom:1px solid #282d3a;font-size:12px">' +
+      '<div><b>'+esc(u.display_name)+'</b> ('+esc(u.username)+') • Пароль: <b style="color:#f59e0b">'+esc(u.pass_hash)+'</b></div>' +
+      '<div>🪙 '+u.coins+' • Побед: '+u.wins+' • '+stTxt+'</div>' +
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:5px">' +
+        '<button class="btn b-green" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'coins\')">🪙 Монеты</button>' +
+        '<button class="btn b-blue" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'name\')">✏️ Ник</button>' +
+        '<button class="btn b-gold" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'tempban\')">⏳ На время</button>' +
+        '<button class="btn b-red" style="padding:4px;font-size:11px" onclick="admAct(\''+u.id+'\',\'permban\')">🚫 Навсегда</button>' +
+      '</div></div>';
+  }).join('') || '<div>Игроков пока нет</div>';
+  openM('🛠️ Админ-панель @Developer', rows);
+};
+
+admAct = async function(uid, act){
+  const u = allUsers.find(x => x.id === uid); if (!u) return;
+  const patch = {};
+  if (act === 'coins') {
+    const val = prompt('Сколько монет начислить (или -число чтобы списать)?', '1000');
+    if (val === null) return;
+    patch.coins = Math.max(0, Number(u.coins||0) + (Number(val)||0));
+  } else if (act === 'name') {
+    const nn = prompt('Новое имя игрока:', u.display_name);
+    if (!nn) return;
+    patch.display_name = nn.trim();
+  } else if (act === 'tempban') {
+    const hrs = prompt('На сколько часов заблокировать игрока (0 — снять бан)?', '24');
+    if (hrs === null) return;
+    const hNum = Number(hrs)||0;
+    patch.banned_at = hNum > 0 ? (9000000000000 + Date.now() + hNum * 3600000) : 0;
+  } else if (act === 'permban') {
+    const isPerm = Number(u.banned_at||0) > 0 && Number(u.banned_at||0) < 9000000000000;
+    patch.banned_at = isPerm ? 0 : Date.now();
+  }
+  await fetch(SB_URL + '/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(uid), {method:'PATCH', headers:H_SB, body:JSON.stringify(patch)});
+  await refreshCloud(); openDevPanel(); toast('✅ Выполнено');
+};
+
+// Проверка бана при входе и в онлайне (вечный бан удаляет из топа через 24ч, временный не удаляет)
+const _origRefreshBan = refreshCloud;
+refreshCloud = async function(){
+  await _origRefreshBan();
+  const now = Date.now();
+  for (const u of allUsers) {
+    const b = Number(u.banned_at||0);
+    if (b > 0 && b < 9000000000000 && now - b >= 86400000) {
+      fetch(SB_URL + '/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id), {method:'DELETE', headers:H_SB});
+    }
+  }
+  if (me && me.id !== '@developer') {
+    const fresh = allUsers.find(x => x.id === me.id);
+    const b = Number(fresh?.banned_at||0);
+    if (b > 0 && b < 9000000000000) {
+      localStorage.removeItem('tay_games_uid'); me = null; paintAuth();
+      toast('🚫 Ваш аккаунт заблокирован навсегда');
+    } else if (b >= 9000000000000 && (b - 9000000000000) > now) {
+      localStorage.removeItem('tay_games_uid'); me = null; paintAuth();
+      toast('⏳ Временный бан до ' + new Date(b - 9000000000000).toLocaleString('ru-RU'));
+    }
+  }
+};
+</script>
+<script>
+// Кнопка 🔄 принудительного обновления сервера в шапке
+(function addSyncBtn(){
+  const prof = $('profBtn');
+  if (prof && !$('syncSrvBtn')) {
+    prof.insertAdjacentHTML('beforebegin', '<button class="pill" id="syncSrvBtn" style="cursor:pointer" onclick="forceSyncServer()">🔄</button>');
+  }
+})();
+
+async function forceSyncServer(){
+  toast('🔄 Обновление...');
+  await refreshCloud();
+  if (match && !match.isBot) paintMatchScreen();
+  else if (mafRoom) paintMafia();
+  else goNav(curNav);
+  toast('✅ Сервер обновлён');
+}
+</script>
