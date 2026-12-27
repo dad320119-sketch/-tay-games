@@ -1603,3 +1603,105 @@ paintLobby = function(){
 };
 paintLobby();
 </script>
+<script>
+// Витрина Магазина 2 в ряд с превью досок/фигур + Переливающийся анимированный ник (7500 🪙)
+const shopV2Css = document.createElement('style');
+shopV2Css.textContent = `
+@keyframes vipRainbow{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.vip-nick{background:linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6,#06b6d4,#10b981,#f59e0b);background-size:300% 300%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;font-weight:900;animation:vipRainbow 3.5s ease infinite}
+.shop-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:10px}
+.s-card{background:#181b22;border:1.5px solid #282d3a;border-radius:15px;padding:11px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;text-align:center}
+.s-card.equipped{border-color:#10b981;box-shadow:0 0 14px rgba(16,185,129,.22)}
+.mini-board{width:54px;height:54px;border-radius:10px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;border:2px solid #000;margin-bottom:7px;box-shadow:0 4px 10px rgba(0,0,0,.5)}
+.mini-pieces{display:flex;align-items:center;justify-content:center;height:54px;margin-bottom:7px}
+.m-disc{width:34px;height:34px;border-radius:50%;border:2.5px solid #000;box-shadow:inset 0 3px 5px rgba(255,255,255,.35),0 4px 8px rgba(0,0,0,.6)}
+`;
+document.head.appendChild(shopV2Css);
+
+let shopTab = 'all';
+function fmtNickHtml(name, isVip){ return isVip ? ('<span class="vip-nick">'+esc(name)+'</span>') : esc(name); }
+
+paintShop = function(){
+  const tabs = Array.of(Array.of('all','Все'),Array.of('boards','Доски'),Array.of('pieces','Фигуры'),Array.of('nick','Ник'),Array.of('mafia','Мафия'));
+  const tabBar = '<div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:8px;margin-bottom:8px">' +
+    tabs.map(([id, lbl]) => '<button class="pill" style="cursor:pointer;padding:6px 12px;'+(shopTab===id?'background:#ef4444;color:#fff;border-color:#ef4444':'')+'" onclick="shopTab=\''+id+'\';paintShop()">'+lbl+'</button>').join('') + '</div>';
+
+  let out = tabBar;
+
+  if (shopTab === 'all' || shopTab === 'boards') {
+    const cards = BOARD_SKINS.map(s => {
+      const own = (uData.ownedBoards||Array.of('classic')).includes(s.id), act = uData.boardSkin === s.id;
+      const prev = '<div class="mini-board"><div style="background:'+s.l+'"></div><div style="background:'+s.d+'"></div><div style="background:'+s.d+'"></div><div style="background:'+s.l+'"></div></div>';
+      const btn = act ? '<div class="pill" style="color:#10b981;border-color:#10b981;width:100%">✓ Выбрано</div>'
+        : ('<button class="btn '+(own?'b-blue':'b-gold')+'" style="padding:7px;font-size:12px" onclick="buyOrEquipBoard(\''+s.id+'\','+s.price+')">'+(own?'Надеть':(s.price+' 🪙'))+'</button>');
+      return '<div class="s-card '+(act?'equipped':'')+'"><div>'+prev+'<b style="font-size:13px;display:block;margin-bottom:8px">'+s.n+'</b></div>'+btn+'</div>';
+    }).join('');
+    out += '<div style="font-size:13px;font-weight:800;color:#94a3b8;margin-bottom:6px">🎨 Доски (Шашки и Шахматы)</div><div class="shop-grid">'+cards+'</div>';
+  }
+
+  if (shopTab === 'all' || shopTab === 'pieces') {
+    const cards = PIECE_SKINS.map(s => {
+      const own = (uData.ownedPieces||Array.of('classic')).includes(s.id), act = uData.pieceSkin === s.id;
+      const prev = '<div class="mini-pieces"><div class="m-disc" style="background:'+s.w+'"></div><div class="m-disc" style="background:'+s.b+';margin-left:-10px"></div></div>';
+      const btn = act ? '<div class="pill" style="color:#10b981;border-color:#10b981;width:100%">✓ Выбрано</div>'
+        : ('<button class="btn '+(own?'b-blue':'b-gold')+'" style="padding:7px;font-size:12px" onclick="buyOrEquipPiece(\''+s.id+'\','+s.price+')">'+(own?'Надеть':(s.price+' 🪙'))+'</button>');
+      return '<div class="s-card '+(act?'equipped':'')+'"><div>'+prev+'<b style="font-size:13px;display:block;margin-bottom:8px">'+s.n+'</b></div>'+btn+'</div>';
+    }).join('');
+    out += '<div style="font-size:13px;font-weight:800;color:#94a3b8;margin-bottom:6px">♟️ Цвета шашек и фигур</div><div class="shop-grid">'+cards+'</div>';
+  }
+
+  if (shopTab === 'all' || shopTab === 'nick') {
+    const hasVip = !!uData.ownedRainbowNick, onVip = !!uData.rainbowNick;
+    const btn = !hasVip ? '<button class="btn b-gold" style="padding:8px;font-size:13px" onclick="buyRainbowNick()">7500 🪙</button>'
+      : ('<button class="btn '+(onVip?'b-green':'b-gray')+'" style="padding:8px;font-size:13px" onclick="uData.rainbowNick=!uData.rainbowNick;syncMeToDb();paintShop()">'+(onVip?'✓ Включено':'Включить')+'</button>');
+    out += '<div style="font-size:13px;font-weight:800;color:#94a3b8;margin-bottom:6px">✨ Оформление ника</div>' +
+      '<div class="card" style="text-align:center;border-color:'+(onVip?'#ec4899':'#282d3a')+'">' +
+        '<div style="font-size:20px;margin:6px 0">'+fmtNickHtml(me.display_name, true)+'</div>' +
+        '<div style="font-size:12px;color:#94a3b8;margin-bottom:10px">Переливающийся анимированный градиент ника в Топе, за столами и в Профиле</div>' + btn +
+      '</div>';
+  }
+
+  if (shopTab === 'all' || shopTab === 'mafia') {
+    const mHtml = MAFIA_BUFFS.map(bf => {
+      const cnt = Number((uData.buffs||{})[bf.id]||0);
+      return '<div style="padding:9px 0;border-bottom:1px solid #282d3a"><div class="row-sb"><b>'+bf.ico+' '+bf.n+' <span class="t-badge">'+cnt+' шт.</span></b><button class="btn b-red" style="width:auto;padding:5px 12px" onclick="buyMafiaBuff(\''+bf.id+'\','+bf.price+')">'+bf.price+' 🪙</button></div>' +
+        '<div style="font-size:12px;color:#94a3b8;margin-top:4px;line-height:1.4">'+bf.desc+'</div></div>';
+    }).join('');
+    out += '<div class="card"><h3 style="margin-bottom:6px">🎭 Способности для Мафии</h3>'+mHtml+'</div>';
+  }
+
+  $('app').innerHTML = out;
+};
+
+async function buyRainbowNick(){
+  if (me.coins < 7500) return toast('Нужно 7500 🪙 для переливающегося ника!');
+  me.coins -= 7500; uData.ownedRainbowNick = true; uData.rainbowNick = true;
+  await syncMeToDb(); toast('🌈 Переливающийся ник куплен!'); paintShop();
+}
+
+const _origTopVip = paintTop;
+paintTop = function(){
+  _origTopVip();
+  document.querySelectorAll('#app .row-sb span').forEach(sp => {
+    const raw = sp.textContent;
+    allUsers.forEach(u => {
+      let d = {}; try { d = JSON.parse(u.data||'{}'); } catch(e){}
+      if (d.rainbowNick && raw.includes(u.display_name)) {
+        sp.innerHTML = sp.innerHTML.replace(esc(u.display_name), fmtNickHtml(u.display_name, true));
+      }
+    });
+  });
+};
+
+const _origProfSettings = paintProfile;
+paintProfile = function(){
+  _origProfSettings();
+  const app = $('app'); if (!app) return;
+  const h3 = app.querySelector('h3');
+  if (h3 && uData.rainbowNick) h3.innerHTML = fmtNickHtml(me.display_name, true);
+  app.insertAdjacentHTML('afterbegin',
+    '<div class="card"><div class="row-sb"><div><b>👁️ Видеть кастомные цвета соперников</b><div style="font-size:11px;color:#94a3b8">Если выключено — фигуры соперников классические</div></div>' +
+    '<button class="btn '+(uData.showEnemySkins!==false?'b-green':'b-gray')+'" style="width:auto;padding:6px 12px" onclick="uData.showEnemySkins=!(uData.showEnemySkins!==false);syncMeToDb();paintProfile()">'+(uData.showEnemySkins!==false?'ВКЛ':'ВЫКЛ')+'</button></div></div>'
+  );
+};
+</script>
