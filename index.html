@@ -1935,3 +1935,124 @@ scheduleSnowCaps = function(){
 };
 scheduleSnowCaps();
 </script>
+<script>
+// Фикс Крокодила: 1) Старт минимум от 2 игроков + список вошедших, 2) Палитра цветов + 🧽 Ластик + 🗑️ Очистить холст
+let crocBrushW = 4;
+crocCol = '#ffffff';
+
+startCroc = async function(){
+  const s = JSON.parse(crocRoom.state);
+  if ((s.players || Array.of()).length < 2) {
+    return toast('⚠️ Для старта нужно минимум 2 игрока в комнате!');
+  }
+  s.phase = 'play';
+  s.chat.push({sys:true, text:'🎨 Игра началась! Художник рисует слово.'});
+  crocRoom.state = JSON.stringify(s);
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state, status:'playing', updated_at:Date.now()})
+  });
+  paintCroc();
+};
+
+async function clearCrocAll(){
+  const s = JSON.parse(crocRoom.state);
+  s.strokes = Array.of();
+  crocLen = 0;
+  const c = $('cCvs'); if (c) c.getContext('2d').clearRect(0, 0, 320, 220);
+  crocRoom.state = JSON.stringify(s);
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state, updated_at:Date.now()})
+  });
+  toast('🗑️ Холст очищен');
+}
+
+paintCroc = function(){
+  const s = JSON.parse(crocRoom.state), host = crocRoom.host_id === me.id, drw = s.drawer === me.id;
+  if (s.over) {
+    setInGame(false);
+    const list = s.players.slice().sort((a,b) => b.pts - a.pts);
+    $('app').innerHTML = '<div class="card"><h2 style="text-align:center;color:#f97316">🐊 Итоги Крокодила</h2>' +
+      list.map((p,i) => '<div class="stat-box" style="margin:6px 0"><div class="row-sb"><b>'+esc(p.name)+'</b><span>Очки: '+p.pts+'</span></div><div id="ca_'+i+'" style="color:#fde047;font-weight:800">Подсчёт: 0 🪙</div></div>').join('') +
+      '<button class="btn b-green" onclick="clearInterval(crocPoll);crocRoom=null;goNav(\'play\')">В меню</button></div>';
+    list.forEach((p,i) => {
+      const tot = 40 + p.pts * 35;
+      if (p.id === me.id) { me.coins += tot; me.wins++; syncMeToDb(); }
+      let cur = 0;
+      const iv = setInterval(() => {
+        cur = Math.min(tot, cur + Math.ceil(tot/20));
+        const el = $('ca_'+i);
+        if (el) el.textContent = cur < tot ? ('Подсчёт: '+cur+' 🪙') : (p.name+' получил: +'+tot+' 🪙');
+        if (cur >= tot) clearInterval(iv);
+      }, 55);
+    });
+    return;
+  }
+  if (s.brk) {
+    $('app').innerHTML = '<div class="card" style="text-align:center;padding:24px"><h2 style="color:#fde047">🎉 Раунд '+s.brk.r+' завершён!</h2><div>Угадал: <b>'+esc(s.brk.w)+'</b> (+1 очко)</div></div>';
+    return;
+  }
+
+  const pCount = (s.players || Array.of()).length;
+  const pNames = (s.players || Array.of()).map(p => '🟢 ' + esc(p.name)).join(' • ');
+  const cols = Array.of('#ffffff','#ef4444','#facc15','#10b981','#3b82f6','#ec4899','#f97316');
+  const toolsHtml = (s.phase === 'play' && drw) ? (
+    '<div style="display:flex;gap:5px;align-items:center;margin-top:7px;flex-wrap:wrap">' +
+      cols.map(c => '<div onclick="crocCol=\''+c+'\';crocBrushW=4;paintCroc()" style="width:24px;height:24px;border-radius:50%;background:'+c+';border:'+(crocCol===c&&crocBrushW===4?'2.5px solid #38bdf8':'1.5px solid #475569')+';cursor:pointer"></div>').join('') +
+      '<button class="pill" style="margin-left:auto;'+(crocCol==='#111318'?'background:#38bdf8;color:#111':'')+'" onclick="crocCol=\'#111318\';crocBrushW=18;paintCroc()">🧽 Ластик</button>' +
+      '<button class="pill" style="color:#ef4444" onclick="clearCrocAll()">🗑️ Очистить</button>' +
+    '</div>'
+  ) : '';
+
+  const chat = s.chat.slice(-12).map(m => '<div style="font-size:12px">'+(m.sys?'<b style="color:#f59e0b">'+esc(m.text)+'</b>':'<b>'+esc(m.u)+':</b> '+esc(m.text))+'</div>').join('');
+
+  $('app').innerHTML =
+    '<div class="card" style="padding:10px">' +
+      '<div class="row-sb" style="margin-bottom:6px"><b>🐊 Раунд '+s.round+'/'+s.maxR+'</b>' +
+        '<div style="display:flex;gap:4px"><span id="cNet" class="pill" onclick="syncCroc(true)">🟢 Сеть</span><button class="pill" onclick="syncCroc(true)">🔄</button><button class="btn b-gray" style="width:auto;padding:4px 9px" onclick="clearInterval(crocPoll);crocRoom=null;setInGame(false);goNav(\'play\')">Выйти</button></div></div>' +
+      (s.phase === 'wait'
+        ? '<div style="padding:8px;background:#222631;border-radius:10px;margin-bottom:8px;font-size:12px"><b>Игроки в комнате ('+pCount+'/8, мин. 2):</b><div style="margin-top:4px;color:#cbd5e1">'+pNames+'</div></div>' +
+          (host ? '<button class="btn '+(pCount>=2?'b-green':'b-gray')+'" onclick="startCroc()">'+(pCount>=2?'▶️ Начать игру':'⏳ Ждём хотя бы 2-го игрока...')+'</button>'
+                : '<div style="padding:10px;text-align:center;color:#f59e0b">⏳ Ожидание старта хоста...</div>')
+        : '<div style="text-align:center;padding:5px;background:#222631;border-radius:8px;margin-bottom:6px">'+(drw?('Рисуйте: <b style="color:#fde047;font-size:15px">'+esc(s.word)+'</b>'):'Угадайте слово в чате! 🎨')+'</div>' +
+          '<canvas id="cCvs" width="320" height="220" style="width:100%;background:#111318;border:1.5px solid #334155;border-radius:10px;touch-action:none;display:block"></canvas>' + toolsHtml) +
+    '</div>' +
+    '<div class="card" style="padding:10px"><div style="max-height:105px;overflow-y:auto;margin-bottom:5px">'+chat+'</div>' +
+      '<div style="display:flex;gap:5px"><input id="cChat" style="margin:0" placeholder="Слово или чат..."><button class="btn b-gold" style="width:auto;padding:0 12px" onclick="sendCroc()">➤</button></div></div>';
+
+  if (s.phase === 'play') {
+    const c = $('cCvs'); if (c) c.getContext('2d').clearRect(0, 0, 320, 220);
+    crocLen = 0; drawCroc(s.strokes || Array.of());
+    if (drw) bindCroc();
+  }
+};
+
+drawCroc = function(st){
+  const c = $('cCvs'); if (!c) return;
+  const ctx = c.getContext('2d'); ctx.lineCap = 'round';
+  for (let i = crocLen; i < st.length; i++) {
+    ctx.strokeStyle = st[i].c || '#ffffff';
+    ctx.lineWidth = st[i].w || 4;
+    ctx.beginPath(); ctx.moveTo(st[i].x1, st[i].y1); ctx.lineTo(st[i].x2, st[i].y2); ctx.stroke();
+  }
+  crocLen = st.length;
+};
+
+bindCroc = function(){
+  const c = $('cCvs'); if (!c) return;
+  let dr = false, lx = 0, ly = 0, buf = Array.of();
+  const pos = e => { const r = c.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; return Array.of(Math.round((t.clientX - r.left)*(320/r.width)), Math.round((t.clientY - r.top)*(220/r.height))); };
+  c.onpointerdown = e => { dr = true; const p = pos(e); lx = p[0]; ly = p[1]; };
+  c.onpointermove = e => {
+    if (!dr) return;
+    const p = pos(e), seg = {x1:lx, y1:ly, x2:p[0], y2:p[1], c:crocCol, w:crocBrushW};
+    buf.push(seg); drawCroc(Array.of(seg)); lx = p[0]; ly = p[1];
+  };
+  c.onpointerup = async () => {
+    if (!dr) return; dr = false;
+    if (!buf.length) return;
+    const s = JSON.parse(crocRoom.state); s.strokes = (s.strokes||Array.of()).concat(buf); buf = Array.of();
+    crocRoom.state = JSON.stringify(s);
+    await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state, updated_at:Date.now()})});
+  };
+};
+</script>
