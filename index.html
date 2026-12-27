@@ -1515,3 +1515,19 @@ enterPortal = async function(){
   }
 };
 </script>
+<script>
+// Жёсткая защита входа: пока игрок не авторизован (me === null), всегда показываем только окно Входа/Регистрации
+const _origGoNavAuth = goNav;
+goNav = function(tab){
+  if (!me) return paintAuth();
+  _origGoNavAuth(tab);
+};
+
+const _origPaintLobbyAuth = paintLobby;
+paintLobby = function(){
+  if (!me) return paintAuth();
+  _origPaintLobbyAuth();
+};
+
+if (!me) paintAuth();
+</script>
