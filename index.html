@@ -2448,6 +2448,143 @@ async function devCreatePromo(){
 const _origRefNewsBadge = refreshCloud;
 refreshCloud = async function(){ await _origRefNewsBadge(); updateNewsBadge(); if (curNav === 'play' && !match && !mafRoom && !crocRoom) paintLobby(); };
 updateNewsBadge();
+<script>
+// ЧАСТЬ A: Чистое рисование в Крокодиле + 5 игр в Bento-сетке + Общий чат + Фразы и Промокоды в Магазине
+bindCrocDraw = function(){
+  const cvs = $('crocCvs'); if (!cvs) return;
+  let drawing = false, lx = 0, ly = 0, buf = Array.of();
+  const pos = e => { const r = cvs.getBoundingClientRect(), t = e.touches?e.touches[0]:e; return Array.of((t.clientX-r.left)*(320/r.width), (t.clientY-r.top)*(230/r.height)); };
+  const start = e => { drawing = true; const p = pos(e); lx = p[0]; ly = p[1]; };
+  const move = e => {
+    if (!drawing) return; e.preventDefault();
+    const p = pos(e), nx = p[0], ny = p[1];
+    const seg = {x1:Math.round(lx), y1:Math.round(ly), x2:Math.round(nx), y2:Math.round(ny), c:crocColor};
+    buf.push(seg); drawNewCrocStrokes(Array.of(seg)); lx = nx; ly = ny;
+  };
+  const end = async () => {
+    if (!drawing) return; drawing = false;
+    if (!buf.length) return;
+    const s = JSON.parse(crocRoom.state); s.strokes = (s.strokes||Array.of()).concat(buf); buf = Array.of();
+    crocRoom.state = JSON.stringify(s);
+    await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state, updated_at:Date.now()})});
+  };
+  cvs.onmousedown = start; cvs.onmousemove = move; window.onmouseup = end;
+  cvs.ontouchstart = start; cvs.ontouchmove = move; cvs.ontouchend = end;
+};
+
+let topSort = 'coins', chatFolded = true;
+const AVATARS = Array.of('🦁','🐺','🦊','🐉','👑','🤖','🥷','🔥');
+
+paintLobby = function(){
+  const now = Date.now();
+  allRooms = allRooms.filter(r => !(r.status === 'open' && (now - Number(r.updated_at||0) > 35000)));
+  const bot = getOnlineBotInfo();
+  const lockRoom = allRooms.find(r => r.id === 'BOT_GLOBAL_LOCK' && r.status === 'busy' && (now - Number(r.updated_at||0) < 2700000));
+  const rndRounds = (Math.floor(now / 300000) % 3) + 1;
+  const openList = allRooms.filter(r => r.status === 'open' && r.game !== 'sys' && r.game !== 'news' && r.game !== 'chat');
+  const gIco = {checkers:'⚫⚪', chess:'♟️', ttt:'❌⭕', croc:'🐊', mafia:'🎭'};
+  let actRows = openList.map(r => {
+    const fn = r.game==='mafia' ? ('joinMafiaRoom(\''+r.id+'\')') : (r.game==='croc' ? ('joinCrocRoom(\''+r.id+'\')') : ('joinOnlineRoom(\''+r.id+'\')'));
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a"><div>'+(gIco[r.game]||'🎮')+' <b>'+esc(r.host_name)+'</b> <span class="t-badge">'+r.rounds_total+'р</span></div><button class="btn b-green" style="width:auto;padding:5px 12px" onclick="'+fn+'">Войти</button></div>';
+  }).join('');
+  if (!lockRoom && bot) {
+    actRows += '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a"><div>🟢 <b>'+bot.name+'</b> <span class="t-badge">'+rndRounds+'р • ⏱️ '+bot.leftSec+'с</span></div><div style="display:flex;gap:4px">' +
+      '<button class="btn b-green" style="width:auto;padding:5px 8px" onclick="claimGlobalBot(\'checkers\',\''+bot.name+'\','+rndRounds+')">⚫⚪</button>' +
+      '<button class="btn b-blue" style="width:auto;padding:5px 8px" onclick="claimGlobalBot(\'chess\',\''+bot.name+'\','+rndRounds+')">♟️</button>' +
+      '<button class="btn b-gold" style="width:auto;padding:5px 8px" onclick="claimGlobalBot(\'ttt\',\''+bot.name+'\','+rndRounds+')">❌⭕</button></div></div>';
+  }
+  const cRow = allRooms.find(r => r.id === 'GLOBAL_CHAT');
+  const cMsgs = cRow && cRow.state ? JSON.parse(cRow.state) : Array.of();
+  const cHtml = cMsgs.slice(-6).map(m => '<div style="font-size:12px;padding:2px 0">'+fmtNickHtml(m.u, m.st)+': '+esc(m.t)+'</div>').join('') || '<div style="font-size:11px;color:#64748b">Напишите первым в общий чат...</div>';
+
+  $('app').innerHTML =
+    '<div class="bento-top">' +
+      '<div class="b-tile b-chk"><div><div style="font-size:20px">⚫⚪</div><b style="font-size:15px">Шашки</b><div style="font-size:11px;color:#94a3b8">Дамка • Ставки</div></div><button class="btn b-green" onclick="openCreateRoom(\'checkers\')">+ Стол</button></div>' +
+      '<div class="b-tile b-chs"><div><div style="font-size:20px">♟️</div><b style="font-size:15px">Шахматы</b><div style="font-size:11px;color:#94a3b8">35–40м • Ставки</div></div><button class="btn b-blue" onclick="openCreateRoom(\'chess\')">+ Стол</button></div>' +
+    '</div>' +
+    '<div class="bento-top">' +
+      '<div class="b-tile" style="background:linear-gradient(145deg,#231635,#181b22);border-color:rgba(139,92,246,.4)"><div><div style="font-size:20px">❌⭕</div><b style="font-size:15px">Крестики-нолики</b><div style="font-size:11px;color:#94a3b8">Поле 3×3 • Быстро</div></div><button class="btn" style="background:#8b5cf6" onclick="openCreateRoom(\'ttt\')">+ Стол</button></div>' +
+      '<div class="b-tile" style="background:linear-gradient(145deg,#2c1a10,#181b22);border-color:rgba(249,115,22,.4)"><div><div style="font-size:20px">🐊</div><b style="font-size:15px">Крокодил</b><div style="font-size:11px;color:#94a3b8">Рисуй и угадывай</div></div><button class="btn" style="background:#f97316" onclick="createCrocRoom()">+ Комната</button></div>' +
+    '</div>' +
+    '<div class="b-maf"><div class="row-sb"><div><b style="font-size:16px">🎭 Мафия</b><div style="font-size:11px;color:#94a3b8">4–19 игроков • День / Ночь • Способности • Боты</div></div><button class="btn b-red" style="width:auto;padding:8px 14px" onclick="createMafiaRoom()">+ Комната</button></div></div>' +
+    '<div class="act-box"><div class="row-sb" style="cursor:pointer" onclick="chatFolded=!chatFolded;paintLobby()"><b>💬 Общий чат лобби ('+cMsgs.length+')</b><span class="t-badge">'+(chatFolded?'Развернуть':'Свернуть')+'</span></div>' +
+      (!chatFolded ? '<div style="margin-top:6px">'+cHtml+'<div style="display:flex;gap:5px;margin-top:6px"><input id="gChatInp" style="margin:0" placeholder="Позвать в игру..."><button class="btn b-blue" style="width:auto;padding:0 12px" onclick="sendGlobalChat()">➤</button></div></div>' : '') + '</div>' +
+    '<div class="act-box"><b style="font-size:13px;color:#94a3b8;display:block;margin-bottom:4px">⚡ Активные игры и столы</b>'+(actRows||'<div style="font-size:12px;color:#64748b">Открытых столов сейчас нет</div>')+'</div>';
+};
+</script>
+<script>
+// ЧАСТЬ B: Вкладка "👥 Друзья" в нижнем меню + Фразы и Промокод в Магазине + Топ-3 подиум
+(function addFriendsTab(){
+  const nav = document.querySelector('.nav');
+  if (nav && !$('navFriends')) {
+    nav.style.gridTemplateColumns = 'repeat(5, 1fr)';
+    const topBtn = nav.children[2];
+    if (topBtn) topBtn.insertAdjacentHTML('beforebegin', '<button class="n-btn" id="navFriends" onclick="goNav(\'friends\')"><span>👥</span>Друзья</button>');
+  }
+})();
+
+const _origGoNavFr = goNav;
+goNav = function(tab){
+  if (tab === 'friends') {
+    curNav = 'friends';
+    document.querySelectorAll('.n-btn').forEach(b => b.classList.remove('act'));
+    if ($('navFriends')) $('navFriends').classList.add('act');
+    return paintFriends();
+  }
+  _origGoNavFr(tab);
+};
+
+function paintFriends(){
+  const myId = getMyShortId(), frIds = uData.friends || Array.of();
+  const rows = frIds.map(fid => {
+    const u = allUsers.find(x => x.id === fid); if (!u) return '';
+    return '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><span>🟢 <b>'+esc(u.display_name)+'</b></span><span class="t-badge">🪙 '+u.coins+'</span></div>';
+  }).join('') || '<div style="font-size:12px;color:#64748b;padding:8px 0">Список друзей пуст — добавьте друга по его ID!</div>';
+  $('app').innerHTML =
+    '<div class="card"><div class="row-sb"><b>👥 Мои друзья ('+frIds.length+')</b><span class="t-badge">Ваш ID: '+myId+'</span></div>' +
+    '<div style="display:flex;gap:6px;margin-top:8px"><input id="frIdInp" style="margin:0" placeholder="Введите ID друга (#TAY-...)"><button class="btn b-blue" style="width:auto;padding:0 14px" onclick="addFriendById()">Добавить</button></div></div>' +
+    '<div class="card">'+rows+'</div>';
+}
+
+const _origShopB = paintShop;
+paintShop = function(){
+  _origShopB();
+  const app = $('app'); if (!app) return;
+  const ownedP = uData.ownedPacks || Array.of();
+  const packHtml = PHRASE_PACKS.map(pk => {
+    const has = ownedP.includes(pk.id);
+    return '<div class="s-card"><div><b style="font-size:13px">'+pk.n+'</b><div style="font-size:11px;color:#94a3b8;margin:5px 0">'+pk.list.join(' • ')+'</div></div>' +
+      '<button class="btn '+(has?'b-green':'b-gold')+'" style="padding:7px;font-size:12px" onclick="buyPhrasePack(\''+pk.id+'\','+pk.price+')">'+(has?'✓ Куплено':(pk.price+' 🪙'))+'</button></div>';
+  }).join('');
+  app.insertAdjacentHTML('beforeend',
+    '<div style="font-size:13px;font-weight:800;color:#94a3b8;margin:8px 0 6px">💬 Наборы фраз и своя фраза</div><div class="shop-grid">'+packHtml+'</div>' +
+    '<div class="card"><div style="display:flex;gap:6px"><input id="myPhraseInp" style="margin:0" placeholder="Своя фраза в чат игры..."><button class="btn b-gold" style="width:auto;padding:0 12px" onclick="buyCustomPhrase()">100 🪙</button></div></div>' +
+    '<div class="card"><b>🎟️ Активировать промокод</b><div style="display:flex;gap:6px;margin-top:6px"><input id="promoInp" style="margin:0" placeholder="Введите секретный код..."><button class="btn b-green" style="width:auto;padding:0 14px" onclick="redeemPromo()">Ввод</button></div></div>'
+  );
+};
+
+async function buyPhrasePack(id, price){ uData.ownedPacks=uData.ownedPacks||Array.of(); if(uData.ownedPacks.includes(id))return; if(me.coins<price)return toast('Не хватает монет 🪙!'); me.coins-=price; uData.ownedPacks.push(id); playSfx('coin'); await syncMeToDb(); paintShop(); }
+async function buyCustomPhrase(){ const tx=($('myPhraseInp')?.value||'').trim().slice(0,26); if(tx.length<2)return toast('Введите текст'); if(me.coins<100)return toast('Нужно 100 🪙!'); me.coins-=100; uData.customPhrases=(uData.customPhrases||Array.of()).concat(tx); playSfx('coin'); await syncMeToDb(); toast('✅ Фраза добавлена!'); paintShop(); }
+
+paintTop = function(){
+  const now = Date.now();
+  const list = allUsers.filter(u => u.role !== 'admin' && (!Number(u.banned_at||0) || now - Number(u.banned_at) < 86400000))
+    .sort((a,b) => topSort==='coins' ? (Number(b.coins||0)-Number(a.coins||0)) : (Number(b.wins||0)-Number(a.wins||0)));
+  const tabs = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">' +
+    '<button class="btn '+(topSort==='coins'?'b-gold':'b-gray')+'" onclick="topSort=\'coins\';paintTop()">🪙 По монетам</button>' +
+    '<button class="btn '+(topSort==='wins'?'b-blue':'b-gray')+'" onclick="topSort=\'wins\';paintTop()">🏆 По победам</button></div>';
+  const podium = '<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:10px">' +
+    Array.of(1,0,2).map(idx => { const u = list[idx]; if (!u) return '<div class="stat-box"></div>'; const med = Array.of('🥇','🥈','🥉')[idx]; let d={}; try{d=JSON.parse(u.data||'{}');}catch(e){}
+      return '<div class="stat-box" style="border-color:'+(idx===0?'#f59e0b':'#334155')+'"><div style="font-size:22px">'+med+'</div><div style="font-size:12px;margin:3px 0">'+fmtNickHtml(u.display_name, d.nickStyle||d.rainbowNick)+'</div><b style="font-size:12px;color:#fde047">'+(topSort==='coins'?('🪙 '+u.coins):(u.wins+' побед'))+'</b></div>';
+    }).join('') + '</div>';
+  const rest = list.slice(3).map((u, i) => { let d={}; try{d=JSON.parse(u.data||'{}');}catch(e){} return '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><span><b>#'+(i+4)+'</b> '+fmtNickHtml(u.display_name, d.nickStyle||d.rainbowNick)+'</span><b>'+(topSort==='coins'?('🪙 '+u.coins):(u.wins+' побед'))+'</b></div>'; }).join('');
+  const myRank = list.findIndex(x => x.id === me.id) + 1;
+  const stickyMe = myRank > 0 ? '<div class="card" style="position:sticky;bottom:64px;border-color:#3b82f6;background:#131c2e;margin-top:8px"><div class="row-sb"><b>Твоё место: #'+myRank+' • '+esc(me.display_name)+'</b><b>🪙 '+me.coins+'</b></div></div>' : '';
+  $('app').innerHTML = tabs + podium + '<div class="card">'+(rest||'<div style="font-size:12px;color:#94a3b8">Остальных мест пока нет</div>')+'</div>' + stickyMe;
+};
+
+const _origProfNoFr = paintProfile;
+paintProfile = function(){ _origProfNoFr(); Array.from(document.querySelectorAll('#app .card')).forEach(c => { if (c.innerHTML.includes('id="frIdInp"')) c.remove(); }); };
 if (curNav === 'play' && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
 </body>
