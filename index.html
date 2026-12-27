@@ -764,3 +764,46 @@ async function devSnow(){ globalSnow=!globalSnow; renderSnow(); await saveSys('S
 </script>
 </body>
 </html>
+<script>
+// Возвращаем богатый дизайн карточек со 2-го скриншота (SVG-фон, неоновое свечение, бейдж игрока в шапке)
+const glowCss = document.createElement('style');
+glowCss.textContent = `
+.b-tile,.b-maf{position:relative;overflow:hidden}
+.b-chk{box-shadow:0 4px 20px rgba(16,185,129,.14)}
+.b-chs{box-shadow:0 4px 20px rgba(59,130,246,.14)}
+.b-ttt{box-shadow:0 4px 20px rgba(139,92,246,.14)}
+.b-crc{box-shadow:0 4px 20px rgba(249,115,22,.14)}
+.b-maf{box-shadow:0 4px 20px rgba(239,68,68,.14)}
+.b-tile .btn{font-size:14px;padding:9px}
+.b-svg{position:absolute;right:-6px;bottom:-6px;opacity:.14;pointer-events:none}
+`;
+document.head.appendChild(glowCss);
+
+const _origEnterBadge = enterPortal;
+enterPortal = async function(){
+  await _origEnterBadge();
+  const hdrBtns = $('topHdr')?.querySelector('div:last-child');
+  if (hdrBtns && !$('hdrNickPill')) {
+    hdrBtns.insertAdjacentHTML('beforeend', '<span id="hdrNickPill" class="pill" style="cursor:pointer" onclick="goNav(\'prof\')">👤 '+esc(me.display_name)+'</span>');
+  }
+};
+if (me && !$('hdrNickPill')) {
+  const hdrBtns = $('topHdr')?.querySelector('div:last-child');
+  if (hdrBtns) hdrBtns.insertAdjacentHTML('beforeend', '<span id="hdrNickPill" class="pill" style="cursor:pointer" onclick="goNav(\'prof\')">👤 '+esc(me.display_name)+'</span>');
+}
+
+const _origLobbyArt = paintLobby;
+paintLobby = function(){
+  _origLobbyArt();
+  const arts = Array.of(
+    '<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><circle cx="24" cy="26" r="14" fill="#10b981"/><circle cx="40" cy="40" r="14" fill="#fff"/></svg>',
+    '<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="10" y="54" font-size="56" fill="#3b82f6">♞</text></svg>',
+    '<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="6" y="52" font-size="48" fill="#8b5cf6">#</text></svg>',
+    '<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="8" y="52" font-size="50" fill="#f97316">🎨</text></svg>'
+  );
+  document.querySelectorAll('#app .b-tile').forEach((el, i) => { if (arts[i]) el.insertAdjacentHTML('afterbegin', arts[i]); });
+  const maf = document.querySelector('#app .b-maf');
+  if (maf) maf.insertAdjacentHTML('afterbegin', '<svg class="b-svg" width="96" height="96" viewBox="0 0 64 64"><text x="8" y="54" font-size="54" fill="#ef4444">🎭</text></svg>');
+};
+paintLobby();
+</script>
