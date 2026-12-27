@@ -815,3 +815,8 @@ async function devSnow(){ globalSnow=!globalSnow; renderSnow(); await saveSys('S
 </script>
 </body>
 </html>
+<script>
+window.onerror = function(msg, url, line, col){
+  document.body.innerHTML = '<div style="padding:20px;color:#ef4444;font-family:monospace;font-size:14px"><b>⚠️ Ошибка JS:</b><br>' + msg + '<br><b>Строка:</b> ' + line + ', колонка: ' + col + '</div>';
+};
+</script>
