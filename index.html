@@ -1705,3 +1705,114 @@ paintProfile = function(){
   );
 };
 </script>
+<script>
+// Финальная полировка Магазина (контраст вкладок + 3D-блики на досках и шашках) + Стилизованный Топ и Профиль
+const ultraPolCss = document.createElement('style');
+ultraPolCss.textContent = `
+#app .pill{color:#a0a5b1!important;background:#1d212b!important;border-color:#323848!important}
+.mini-board{box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.22),0 6px 14px rgba(0,0,0,.75)!important;border:2px solid #090b10!important}
+.m-disc{position:relative;box-shadow:inset 0 4px 6px rgba(255,255,255,.45),inset 0 -4px 6px rgba(0,0,0,.45),0 5px 10px rgba(0,0,0,.75)!important}
+.m-disc::after{content:'';position:absolute;top:4px;left:6px;width:11px;height:6px;border-radius:50%;background:rgba(255,255,255,.45);transform:rotate(-25deg)}
+.top-1{background:linear-gradient(90deg,rgba(245,158,11,.16),transparent);border-left:3px solid #f59e0b;padding-left:8px!important}
+.top-2{background:linear-gradient(90deg,rgba(148,163,184,.14),transparent);border-left:3px solid #cbd5e1;padding-left:8px!important}
+.top-3{background:linear-gradient(90deg,rgba(180,83,9,.15),transparent);border-left:3px solid #d97706;padding-left:8px!important}
+.stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.stat-box{background:#12141a;border:1px solid #282d3a;border-radius:10px;padding:8px;text-align:center}
+`;
+document.head.appendChild(ultraPolCss);
+
+paintTop = function(){
+  const now = Date.now();
+  const visible = allUsers.filter(u => u.role !== 'admin' && (!Number(u.banned_at||0) || now - Number(u.banned_at) < 86400000))
+    .sort((a,b) => (Number(b.coins||0) - Number(a.coins||0)) || (Number(b.wins||0) - Number(a.wins||0)));
+  const medals = Array.of('🥇','🥈','🥉');
+  const rows = visible.map((u, i) => {
+    const banned = Number(u.banned_at||0) > 0;
+    let d = {}; try { d = JSON.parse(u.data||'{}'); } catch(e){}
+    const cls = i < 3 ? ('top-'+(i+1)) : '';
+    const rankTxt = i < 3 ? medals[i] : ('#'+(i+1));
+    const nmHtml = banned ? '<span style="color:#ef4444">Аккаунт удалён</span>' : fmtNickHtml(u.display_name, !!d.rainbowNick);
+    return '<div class="row-sb '+cls+'" style="padding:9px 4px;border-bottom:1px solid #282d3a;border-radius:8px;margin-bottom:3px">' +
+      '<span><b style="margin-right:6px">'+rankTxt+'</b> '+nmHtml+' <span style="font-size:11px;color:#94a3b8">('+u.wins+' побед)</span></span>' +
+      '<b style="color:#fde047">🪙 '+u.coins+'</b></div>';
+  }).join('') || '<div style="color:#94a3b8">Список игроков пуст</div>';
+  $('app').innerHTML = '<div class="card"><h3 style="margin-bottom:8px">🏆 Топ игроков TAYTEAM</h3>'+rows+'</div>';
+};
+
+paintProfile = function(){
+  const nmHtml = fmtNickHtml(me.display_name, !!uData.rainbowNick);
+  $('app').innerHTML =
+    '<div class="card">' +
+      '<div class="row-sb"><div><h3 style="font-size:18px">'+nmHtml+'</h3><div style="font-size:12px;color:#94a3b8">Логин: '+esc(me.username)+'</div></div>' +
+      '<span class="t-badge">'+(isDev()?'ADMIN':'ИГРОК')+'</span></div>' +
+      '<div class="stat-grid">' +
+        '<div class="stat-box"><div style="font-size:11px;color:#94a3b8">Монеты</div><b style="color:#fde047">🪙 '+me.coins+'</b></div>' +
+        '<div class="stat-box"><div style="font-size:11px;color:#94a3b8">Побед</div><b style="color:#10b981">'+me.wins+'</b></div>' +
+        '<div class="stat-box"><div style="font-size:11px;color:#94a3b8">Поражений</div><b style="color:#ef4444">'+me.losses+'</b></div>' +
+      '</div>' +
+      '<div style="display:flex;gap:6px"><input id="newDispInp" style="margin:0" placeholder="Новое имя в игре"><button class="btn b-gold" style="width:auto;padding:0 14px" onclick="changeMyName()">50 🪙</button></div>' +
+    '</div>' +
+    '<div class="card"><div class="row-sb"><div><b>👁️ Видеть кастомные цвета соперников</b><div style="font-size:11px;color:#94a3b8">Если выключено — фигуры соперников классические</div></div>' +
+      '<button class="btn '+(uData.showEnemySkins!==false?'b-green':'b-gray')+'" style="width:auto;padding:6px 12px" onclick="uData.showEnemySkins=!(uData.showEnemySkins!==false);syncMeToDb();paintProfile()">'+(uData.showEnemySkins!==false?'ВКЛ':'ВЫКЛ')+'</button></div></div>' +
+    (isDev() ? '<div class="card"><button class="btn b-gold" onclick="openDevPanel()">🛠️ Открыть Админ-панель @Developer</button></div>' : '') +
+    '<div class="card"><button class="btn b-red" onclick="me=null;localStorage.removeItem(\'tay_games_uid\');paintAuth()">🚪 Выйти из аккаунта</button></div>';
+};
+</script>
+<script>
+// 3 премиальных переливающихся стиля для игрового Имени (видно всем в Топе, за столами и в Профиле)
+const NICK_STYLES = Array.of(
+  {id:'fire', n:'🔥 Огненная лава', price:9000, grad:'linear-gradient(90deg,#fde047,#f97316,#ef4444,#f97316,#fde047)'},
+  {id:'cyber', n:'⚡ Кибер-неон', price:12500, grad:'linear-gradient(90deg,#22d3ee,#3b82f6,#a855f7,#3b82f6,#22d3ee)'},
+  {id:'royal', n:'👑 Императорский радужный', price:16000, grad:'linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6,#06b6d4,#10b981,#f59e0b)'}
+);
+
+fmtNickHtml = function(name, styleId){
+  if (!styleId) return esc(name);
+  const id = styleId === true ? 'royal' : styleId;
+  const st = NICK_STYLES.find(x => x.id === id) || NICK_STYLES[2];
+  return '<span class="vip-nick" style="background:'+st.grad+';background-size:300% 300%">'+esc(name)+'</span>';
+};
+
+async function buyOrEquipNick(id, price){
+  uData.ownedNicks = uData.ownedNicks || (uData.ownedRainbowNick ? Array.of('royal') : Array.of());
+  if (!uData.ownedNicks.includes(id)) {
+    if (me.coins < price) return toast('Нужно ' + price + ' 🪙!');
+    me.coins -= price;
+    uData.ownedNicks.push(id);
+    toast('✨ Стиль ника куплен!');
+  }
+  uData.nickStyle = (uData.nickStyle === id) ? '' : id;
+  uData.rainbowNick = uData.nickStyle;
+  await syncMeToDb();
+  paintShop();
+}
+
+const _origShop3Nicks = paintShop;
+paintShop = function(){
+  _origShop3Nicks();
+  if (shopTab !== 'all' && shopTab !== 'nick') return;
+  const owned = uData.ownedNicks || (uData.ownedRainbowNick ? Array.of('royal') : Array.of());
+  const curSt = uData.nickStyle || (uData.rainbowNick === true ? 'royal' : (uData.rainbowNick || ''));
+  const cards = NICK_STYLES.map(ns => {
+    const has = owned.includes(ns.id), act = curSt === ns.id;
+    const btn = act ? '<button class="btn b-green" style="padding:7px;font-size:12px" onclick="buyOrEquipNick(\''+ns.id+'\','+ns.price+')">✓ Надет (снять)</button>'
+      : ('<button class="btn '+(has?'b-blue':'b-gold')+'" style="padding:7px;font-size:12px" onclick="buyOrEquipNick(\''+ns.id+'\','+ns.price+')">'+(has?'Надеть':(ns.price+' 🪙'))+'</button>');
+    return '<div class="card" style="text-align:center;margin-bottom:8px;border-color:'+(act?'#10b981':'#282d3a')+'">' +
+      '<div style="font-size:12px;color:#94a3b8">'+ns.n+'</div>' +
+      '<div style="font-size:19px;margin:6px 0">'+fmtNickHtml(me.display_name, ns.id)+'</div>' + btn +
+    '</div>';
+  }).join('');
+
+  const app = $('app');
+  const oldVipCard = Array.from(app.querySelectorAll('.card')).find(c => c.innerHTML.includes('Оформление ника') || c.innerHTML.includes('Переливающийся анимированный'));
+  if (oldVipCard) oldVipCard.outerHTML = cards;
+  else if (shopTab === 'nick') app.insertAdjacentHTML('beforeend', cards);
+};
+
+const _origProf3Nicks = paintProfile;
+paintProfile = function(){
+  const curSt = uData.nickStyle || (uData.rainbowNick === true ? 'royal' : (uData.rainbowNick || ''));
+  uData.rainbowNick = curSt;
+  _origProf3Nicks();
+};
+</script>
