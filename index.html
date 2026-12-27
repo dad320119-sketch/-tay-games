@@ -2323,4 +2323,46 @@ setInterval(() => {
   }
 }, 250);
 </script>
+<script>
+// Локальное время публикации новости по часам устройства каждого игрока (🕒 ДД.ММ, ЧЧ:ММ)
+const _origPubPostTs = pubNewPost;
+pubNewPost = async function(popup){
+  const title = ($('nwTitle')?.value||'').trim(), text = ($('nwBody')?.value||'').trim();
+  if (!title || !text) return toast('Заполните заголовок и текст!');
+  const list = getNews();
+  list.unshift({id:'NW_'+Date.now(), title, text, popup:!!popup, ts:Date.now(), date:new Date().toLocaleDateString('ru-RU'), reacts:{fire:0,heart:0,like:0}});
+  await saveSys('NEWS_FEED', 'news', JSON.stringify(list.slice(0, 20)));
+  await refreshCloud(); closeM(); toast('📢 Новость опубликована!');
+};
+
+openNewsModal = async function(){
+  openM('📢 Новости TAYTEAM', '<div style="text-align:center;color:#94a3b8;padding:16px">⏳ Загрузка новостей...</div>');
+  const rows = await sb('tay_games_rooms?id=eq.NEWS_FEED');
+  let list = Array.of();
+  if (rows[0] && rows[0].state) {
+    try { list = JSON.parse(rows[0].state); } catch(e){}
+    const idx = allRooms.findIndex(r => r.id === 'NEWS_FEED');
+    if (idx >= 0) allRooms[idx] = rows[0]; else allRooms.push(rows[0]);
+  }
+  if (me?.id) {
+    localStorage.setItem('tay_seen_' + me.id, JSON.stringify(list.map(n => n.id)));
+    updateNewsBadge();
+  }
+  const h = list.map(n => {
+    const r = n.reacts || {fire:0, heart:0, like:0};
+    const localTime = n.ts
+      ? new Date(Number(n.ts)).toLocaleString([], {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'})
+      : esc(n.date || '');
+    return '<div style="padding:9px;background:#222631;border-radius:11px;margin-bottom:8px">' +
+      '<div class="row-sb"><b>'+esc(n.title)+'</b><span class="pill" style="font-size:10px;padding:2px 7px">🕒 '+localTime+'</span></div>' +
+      '<div style="font-size:12px;color:#cbd5e1;margin:5px 0;line-height:1.4">'+esc(n.text)+'</div>' +
+      '<div style="display:flex;gap:6px">' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'fire\')">🔥 '+(r.fire||0)+'</button>' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'heart\')">❤️ '+(r.heart||0)+'</button>' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'like\')">👍 '+(r.like||0)+'</button>' +
+      '</div></div>';
+  }).join('') || '<div style="color:#94a3b8;text-align:center">Новостей пока нет</div>';
+  openM('📢 Новости TAYTEAM', h);
+};
+</script>
 
