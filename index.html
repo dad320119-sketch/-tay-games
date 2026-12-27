@@ -2056,3 +2056,130 @@ bindCroc = function(){
   };
 };
 </script>
+<script>
+// Крокодил: рандом 4 или 5 раундов, таймер каждого раунда 1-2 мин, отдельное поле ответа у угадывающих и защита от слива слова художником
+let crocTick = null;
+
+createCrocRoom = async function(){
+  const id = 'CROC_' + Date.now();
+  const maxR = Math.random() < 0.5 ? 4 : 5;
+  const rSec = 60 + Math.floor(Math.random() * 61);
+  const st = {
+    phase:'wait', round:1, maxR, roundDur:rSec, roundEnd:0,
+    drawer:me.id, word:WORDS[Math.floor(Math.random()*WORDS.length)],
+    strokes:Array.of(), players:Array.of({id:me.id, name:me.display_name, pts:0}),
+    chat:Array.of({sys:true, text:'🐊 Комната Крокодила ('+maxR+' раундов по '+Math.floor(rSec/60)+'–2 мин)'}),
+    brk:null, over:false
+  };
+  const r = {id, game:'croc', title:'Крокодил • '+me.display_name, host_id:me.id, host_name:me.display_name, rounds_total:maxR, status:'open', state:JSON.stringify(st), updated_at:Date.now()};
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(r))});
+  openCroc(r);
+};
+
+startCroc = async function(){
+  const s = JSON.parse(crocRoom.state);
+  if ((s.players || Array.of()).length < 2) return toast('⚠️ Для старта нужно минимум 2 игрока в комнате!');
+  s.phase = 'play';
+  s.roundEnd = Date.now() + (s.roundDur || 90) * 1000;
+  s.chat.push({sys:true, text:'🎨 Раунд 1 начался! У вас '+fmtClock(s.roundDur||90)+' на угадывание.'});
+  crocRoom.state = JSON.stringify(s);
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state, status:'playing', updated_at:Date.now()})});
+  paintCroc();
+};
+
+const _origOpenCrocTimer = openCroc;
+openCroc = function(r){
+  _origOpenCrocTimer(r);
+  clearInterval(crocTick);
+  crocTick = setInterval(async () => {
+    if (!crocRoom) return clearInterval(crocTick);
+    const s = JSON.parse(crocRoom.state);
+    if (s.phase !== 'play' || s.brk || s.over) return;
+    const left = Math.max(0, Math.ceil((Number(s.roundEnd||0) - Date.now()) / 1000));
+    const el = $('cRoundClk');
+    if (el) el.textContent = '⏳ ' + fmtClock(left);
+    if (left === 0 && crocRoom.host_id === me.id) {
+      await finishCrocRound(s, null);
+    }
+  }, 1000);
+};
+
+async function finishCrocRound(s, winnerObj){
+  if (winnerObj) winnerObj.pts = Number(winnerObj.pts||0) + 1;
+  if (s.round >= s.maxR) {
+    s.over = true;
+    crocRoom.state = JSON.stringify(s);
+    await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state, status:'closed'})});
+    return paintCroc();
+  }
+  s.brk = {r:s.round, w:winnerObj ? winnerObj.name : ('Никто (слово: '+s.word+')')};
+  crocRoom.state = JSON.stringify(s);
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state})});
+  paintCroc();
+  setTimeout(async () => {
+    if (!crocRoom) return;
+    const st2 = JSON.parse(crocRoom.state); if (!st2.brk) return;
+    st2.brk = null; st2.round++; st2.strokes = Array.of();
+    const idx = st2.players.findIndex(p => p.id === st2.drawer);
+    st2.drawer = st2.players[(idx + 1) % st2.players.length].id;
+    st2.word = WORDS[Math.floor(Math.random() * WORDS.length)];
+    const rSec = 60 + Math.floor(Math.random() * 61);
+    st2.roundDur = rSec; st2.roundEnd = Date.now() + rSec * 1000;
+    crocRoom.state = JSON.stringify(st2);
+    await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state})});
+    paintCroc();
+  }, 6000);
+}
+
+async function submitCrocGuess(){
+  const inp = $('cGuessInp'), tx = (inp?.value||'').trim();
+  if (!tx) return toast('Введите ваш вариант слова!');
+  inp.value = '';
+  const s = JSON.parse(crocRoom.state);
+  if (s.phase !== 'play' || s.drawer === me.id || s.brk || s.over) return;
+  if (tx.toLowerCase() === String(s.word||'').toLowerCase()) {
+    playSfx('win');
+    const pm = s.players.find(p => p.id === me.id);
+    await finishCrocRound(s, pm);
+  } else {
+    toast('❌ Неверно! Попробуйте другое слово');
+    s.chat.push({u:me.display_name, text:'🎯 ' + tx});
+    crocRoom.state = JSON.stringify(s);
+    await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state})});
+    paintCroc();
+  }
+}
+
+sendCroc = async function(){
+  const inp = $('cChat'), tx = (inp?.value||'').trim(); if (!tx) return; inp.value = '';
+  const s = JSON.parse(crocRoom.state);
+  if (s.drawer === me.id && tx.toLowerCase().includes(String(s.word||'').toLowerCase())) {
+    return toast('🤫 Нельзя писать загаданное слово в чат!');
+  }
+  s.chat.push({u:me.display_name, text:tx});
+  crocRoom.state = JSON.stringify(s);
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:crocRoom.state})});
+  paintCroc();
+};
+
+const _origPaintCrocUI = paintCroc;
+paintCroc = function(){
+  _origPaintCrocUI();
+  if (!crocRoom) return;
+  const s = JSON.parse(crocRoom.state), drw = s.drawer === me.id;
+  const hdrTitle = document.querySelector('#app .card .row-sb b');
+  if (hdrTitle && s.phase === 'play' && !s.brk && !s.over) {
+    const left = Math.max(0, Math.ceil((Number(s.roundEnd||Date.now()) - Date.now()) / 1000));
+    hdrTitle.innerHTML = '🐊 '+s.round+'/'+s.maxR+' <span id="cRoundClk" class="pill" style="color:#fde047;margin-left:4px">⏳ '+fmtClock(left)+'</span>';
+  }
+  const chatCard = document.querySelectorAll('#app .card')[1];
+  if (chatCard && s.phase === 'play' && !drw && !s.brk && !s.over && !$('cGuessInp')) {
+    chatCard.insertAdjacentHTML('afterbegin',
+      '<div style="display:flex;gap:6px;margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid #282d3a">' +
+        '<input id="cGuessInp" style="margin:0;border-color:#10b981" placeholder="🎯 Введите ответ (слово)...">' +
+        '<button class="btn b-green" style="width:auto;padding:0 12px" onclick="submitCrocGuess()">Ответить</button>' +
+      '</div>'
+    );
+  }
+};
+</script>
