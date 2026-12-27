@@ -1531,3 +1531,174 @@ paintLobby = function(){
 
 if (!me) paintAuth();
 </script>
+<script>
+// Карточка игрока по клику в Топе/Друзьях + Входящие заявки в друзья + "Возможные друзья" после совместных каток (как в Brawl Stars)
+function rememberRecentPlayers(ids){
+  if (!me || !Array.isArray(ids)) return;
+  const clean = ids.filter(id => id && id !== me.id && id !== 'BOT' && id !== '@developer' && !String(id).startsWith('BOT_'));
+  if (!clean.length) return;
+  uData.recentPlayers = Array.from(new Set(clean.concat(uData.recentPlayers || Array.of()))).slice(0, 12);
+  syncMeToDb();
+}
+
+const _origFinishRecent = finishRound;
+finishRound = async function(winSide){
+  await _origFinishRecent(winSide);
+  if (match && !match.isBot && match.room) {
+    rememberRecentPlayers(Array.of(match.room.host_id, match.room.guest_id));
+  }
+};
+
+const _origMafPhaseRecent = mafPhase;
+mafPhase = async function(){
+  const s = mafRoom ? JSON.parse(mafRoom.state) : null;
+  await _origMafPhaseRecent();
+  if (s && s.players) rememberRecentPlayers(s.players.map(p => p.id));
+};
+
+const _origSyncCrocRecent = syncCroc;
+syncCroc = async function(man){
+  await _origSyncCrocRecent(man);
+  if (crocRoom) {
+    const s = JSON.parse(crocRoom.state);
+    if (s && s.over && s.players) rememberRecentPlayers(s.players.map(p => p.id));
+  }
+};
+
+function getFriendReqs(){
+  const row = allRooms.find(r => r.id === 'FRIEND_REQS');
+  if (!row || !row.state) return Array.of();
+  try { return JSON.parse(row.state); } catch(e){ return Array.of(); }
+}
+
+async function sendFriendReq(targetId){
+  if (!targetId || targetId === me.id) return;
+  if ((uData.friends || Array.of()).includes(targetId)) return toast('Уже в друзьях!');
+  const list = getFriendReqs();
+  if (list.some(r => r.from === me.id && r.to === targetId)) return toast('⏳ Заявка уже отправлена!');
+  list.push({from: me.id, to: targetId, ts: Date.now()});
+  await saveSys('FRIEND_REQS', 'sys', JSON.stringify(list.slice(-80)));
+  toast('📨 Заявка в друзья отправлена!');
+  closeM();
+}
+
+async function acceptFriendReq(fromId){
+  const list = getFriendReqs().filter(r => !(r.from === fromId && r.to === me.id) && !(r.from === me.id && r.to === fromId));
+  await saveSys('FRIEND_REQS', 'sys', JSON.stringify(list));
+  uData.friends = Array.from(new Set((uData.friends || Array.of()).concat(fromId)));
+  await syncMeToDb();
+  const other = allUsers.find(x => x.id === fromId);
+  if (other) {
+    let od = {}; try { od = JSON.parse(other.data || '{}'); } catch(e){}
+    od.friends = Array.from(new Set((od.friends || Array.of()).concat(me.id)));
+    await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(fromId), {method:'PATCH', headers:H_SB, body:JSON.stringify({data:JSON.stringify(od)})});
+  }
+  await refreshCloud(); toast('✅ Добавлен в друзья!'); paintFriends();
+}
+
+async function declineFriendReq(fromId){
+  const list = getFriendReqs().filter(r => !(r.from === fromId && r.to === me.id));
+  await saveSys('FRIEND_REQS', 'sys', JSON.stringify(list));
+  await refreshCloud(); paintFriends();
+}
+
+function openUserCard(uid){
+  const u = allUsers.find(x => x.id === uid);
+  if (!u) return;
+  const b = Number(u.banned_at || 0);
+  if (b > 0 && b < 9000000000000) return toast('Аккаунт удалён');
+  let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+  const av = d.avatar || '🦁', wins = Number(u.wins || 0), lvl = Math.floor(wins / 5) + 1;
+  const shortId = getShortId(u.id);
+  const isFr = (uData.friends || Array.of()).includes(u.id);
+  const actBtn = u.id === me.id ? ''
+    : (isFr ? '<button class="btn b-green" disabled>✓ Уже в друзьях</button>'
+            : '<button class="btn b-blue" onclick="sendFriendReq(\''+u.id+'\')">➕ Кинуть заявку в друзья</button>');
+
+  openM('👤 Профиль игрока',
+    '<div style="display:flex;align-items:center;gap:10px">' +
+      '<div style="width:48px;height:48px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:26px">'+av+'</div>' +
+      '<div><div style="font-size:17px">'+fmtNick(u.display_name, d.nickStyle)+(d.streak>=2?' 🔥'+d.streak:'')+'</div>' +
+      '<div style="font-size:11px;color:#94a3b8">ID: <b>'+shortId+'</b> • Уровень '+lvl+'</div></div>' +
+    '</div>' +
+    '<div class="stat-grid">' +
+      '<div class="stat-box"><div style="font-size:10px;color:#94a3b8">Монеты</div><b style="color:#fde047">🪙 '+u.coins+'</b></div>' +
+      '<div class="stat-box"><div style="font-size:10px;color:#94a3b8">Побед</div><b style="color:#10b981">'+wins+'</b></div>' +
+      '<div class="stat-box"><div style="font-size:10px;color:#94a3b8">Поражений</div><b style="color:#ef4444">'+u.losses+'</b></div>' +
+    '</div>' + actBtn
+  );
+}
+
+// Кликабельные карточки в Топе (кроме удалённых аккаунтов)
+const _origTopClickable = paintTop;
+paintTop = function(){
+  _origTopClickable();
+  const now = Date.now();
+  const list = allUsers.filter(u => {
+    if (u.role === 'admin') return false;
+    const b = Number(u.banned_at || 0);
+    if (b > 0 && b < 9000000000000 && now - b >= 86400000) return false;
+    return true;
+  }).sort((a,b) => topSort==='coins' ? (b.coins-a.coins) : (b.wins-a.wins));
+
+  const podOrder = Array.of(1,0,2);
+  document.querySelectorAll('#app .stat-box').forEach((box, idx) => {
+    const u = list[podOrder[idx]];
+    if (u && !(Number(u.banned_at||0) > 0 && Number(u.banned_at) < 9000000000000)) {
+      box.style.cursor = 'pointer';
+      box.setAttribute('onclick', 'openUserCard(\''+u.id+'\')');
+    }
+  });
+  const restCard = document.querySelectorAll('#app .card')[0];
+  if (restCard) {
+    restCard.querySelectorAll('.row-sb').forEach((row, idx) => {
+      const u = list[idx + 3];
+      if (u && !(Number(u.banned_at||0) > 0 && Number(u.banned_at) < 9000000000000)) {
+        row.style.cursor = 'pointer';
+        row.setAttribute('onclick', 'openUserCard(\''+u.id+'\')');
+      }
+    });
+  }
+};
+
+// Прокачанная вкладка "👥 Друзья": Поиск по ID + Входящие заявки + Список друзей + "Возможные друзья" из прошлых каток
+paintFriends = function(){
+  const myId = getShortId(me.id), fids = uData.friends || Array.of();
+  const incReqs = getFriendReqs().filter(r => r.to === me.id);
+  const recentIds = (uData.recentPlayers || Array.of()).filter(id => !fids.includes(id) && id !== me.id);
+
+  const reqHtml = incReqs.map(r => {
+    const u = allUsers.find(x => x.id === r.from); if (!u) return '';
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a"><span>📩 <b>'+esc(u.display_name)+'</b></span>' +
+      '<div style="display:flex;gap:4px"><button class="btn b-green" style="width:auto;padding:4px 10px" onclick="acceptFriendReq(\''+u.id+'\')">✓</button>' +
+      '<button class="btn b-red" style="width:auto;padding:4px 10px" onclick="declineFriendReq(\''+u.id+'\')">✕</button></div></div>';
+  }).join('');
+
+  const frHtml = fids.map(fid => {
+    const u = allUsers.find(x => x.id === fid); if (!u) return '';
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a;cursor:pointer" onclick="openUserCard(\''+u.id+'\')">' +
+      '<span>🟢 <b>'+esc(u.display_name)+'</b></span><span class="pill">🪙 '+u.coins+'</span></div>';
+  }).join('') || '<div style="font-size:12px;color:#64748b;padding:6px 0">Список друзей пока пуст</div>';
+
+  const recHtml = recentIds.map(rid => {
+    const u = allUsers.find(x => x.id === rid); if (!u) return '';
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a">' +
+      '<span style="cursor:pointer" onclick="openUserCard(\''+u.id+'\')">🎮 <b>'+esc(u.display_name)+'</b> <span style="font-size:11px;color:#94a3b8">(играли вместе)</span></span>' +
+      '<button class="btn b-blue" style="width:auto;padding:4px 10px;font-size:11px" onclick="sendFriendReq(\''+u.id+'\')">+ В друзья</button></div>';
+  }).join('') || '<div style="font-size:12px;color:#64748b;padding:4px 0">Сыграйте партию, чтобы здесь появились недавние игроки</div>';
+
+  $('app').innerHTML =
+    '<div class="card"><div class="row-sb"><b>👥 Добавить по ID</b><span class="pill">Ваш ID: '+myId+'</span></div>' +
+      '<div style="display:flex;gap:6px;margin-top:8px"><input id="frInp" style="margin:0" placeholder="#TAY-0000"><button class="btn b-blue" style="width:auto;padding:0 12px" onclick="addFrByReq()">Найти</button></div></div>' +
+    (reqHtml ? '<div class="card" style="border-color:#f59e0b"><b style="color:#fde047">📩 Заявки в друзья ('+incReqs.length+')</b>'+reqHtml+'</div>' : '') +
+    '<div class="card"><b>🟢 Мои друзья ('+fids.length+')</b>'+frHtml+'</div>' +
+    '<div class="card"><b>✨ Возможные друзья (из недавних каток)</b>'+recHtml+'</div>';
+};
+
+async function addFrByReq(){
+  const c = ($('frInp')?.value||'').trim().toUpperCase();
+  const hit = allUsers.find(u => u.id !== me.id && getShortId(u.id) === c);
+  if (!hit) return toast('Игрок с таким ID не найден');
+  openUserCard(hit.id);
+}
+</script>
