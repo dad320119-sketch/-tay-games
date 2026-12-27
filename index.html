@@ -1865,3 +1865,33 @@ goNav = function(tab){
 };
 scheduleSnowCaps();
 </script>
+<script>
+// Стабильное отображение глобального бота в лобби с живым 1-секундным таймером (не исчезает при обновлении)
+setInterval(() => {
+  if (!me || curNav !== 'play' || match || mafRoom || crocRoom) return;
+  const bot = getBotInfo();
+  const lock = allRooms.find(r => r.id === 'BOT_GLOBAL_LOCK' && r.status === 'busy' && (Date.now() - Number(r.updated_at||0) < 2700000));
+  const clk = $('botLiveSec');
+  if (bot && !lock) {
+    if (clk) {
+      clk.textContent = bot.rounds + 'р • ⏱️ ' + bot.leftSec + 'с';
+    } else {
+      paintLobby();
+    }
+  } else if (clk) {
+    paintLobby();
+  }
+}, 1000);
+
+const _origLobbyBotFix = paintLobby;
+paintLobby = function(){
+  _origLobbyBotFix();
+  const bot = getBotInfo();
+  const lock = allRooms.find(r => r.id === 'BOT_GLOBAL_LOCK' && r.status === 'busy' && (Date.now() - Number(r.updated_at||0) < 2700000));
+  if (bot && !lock) {
+    document.querySelectorAll('#app .card .pill').forEach(p => {
+      if (p.textContent.includes('р • ⏱️')) p.id = 'botLiveSec';
+    });
+  }
+};
+</script>
