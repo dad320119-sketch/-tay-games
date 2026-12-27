@@ -120,57 +120,6 @@ function closeM(){ $('mModal').classList.add('hidden'); }
 function fmtClock(sec){ const s=Math.max(0,Math.floor(sec)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
 function getShortId(uid){ return '#TAY-' + String(Math.abs(String(uid).split('').reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0),0))%9000 + 1000); }
 function fmtNick(name, stId){ if(!stId)return esc(name); const st=NICK_STYLES.find(x=>x.id===stId)||NICK_STYLES[2]; return '<span class="vip-nick" style="background-image:'+st.grad+'">'+esc(name)+'</span>'; }
-<script>
-const SB_URL = 'https://' + 'psqyckmqtzspzqoqpzmf' + '.supabase.co';
-const SB_KEY = 'sb_publishable_xVz4crCzvH0vEXHH9YW_vg_5UTHQgjr';
-const H_SB = {'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
-const DEV_PASS = 'tay2026';
-
-const BOARD_SKINS = Array.of(
-  {id:'classic', n:'Классика', price:0, l:'#e2e8f0', d:'#475569'},
-  {id:'neon', n:'Неон Киберпанк', price:3500, l:'#1e1b4b', d:'#312e81'},
-  {id:'emerald', n:'Изумруд', price:4800, l:'#d1fae5', d:'#065f46'},
-  {id:'gold', n:'Золотой обсидиан', price:6400, l:'#fef3c7', d:'#78350f'}
-);
-const PIECE_SKINS = Array.of(
-  {id:'classic', n:'Классика', price:0, w:'#f8fafc', b:'#1e293b'},
-  {id:'cyber', n:'Циан / Розовый', price:3800, w:'#22d3ee', b:'#ec4899'},
-  {id:'ruby', n:'Рубин / Сапфир', price:5200, w:'#ef4444', b:'#3b82f6'},
-  {id:'royal', n:'Золото / Аметист', price:7000, w:'#facc15', b:'#a855f7'}
-);
-const NICK_STYLES = Array.of(
-  {id:'fire', n:'🔥 Огненная лава', price:9000, grad:'linear-gradient(90deg,#fde047,#f97316,#ef4444,#f97316,#fde047)'},
-  {id:'cyber', n:'⚡ Кибер-неон', price:12500, grad:'linear-gradient(90deg,#22d3ee,#3b82f6,#a855f7,#3b82f6,#22d3ee)'},
-  {id:'royal', n:'👑 Императорский', price:16000, grad:'linear-gradient(90deg,#f59e0b,#ec4899,#8b5cf6,#06b6d4,#10b981,#f59e0b)'}
-);
-const PHRASE_PACKS = Array.of(
-  {id:'bold', n:'🔥 Дерзкий набор', price:3000, list:Array.of('😈 Шах и мат близко!','💀 Попался!','🥱 Слишком легко','⚡ Молниеносно!')},
-  {id:'royal', n:'👑 Королевский', price:4500, list:Array.of('🎩 Блестяще!','🥂 Достойный соперник','🧠 Гениальный план','💎 Красивая партия!')}
-);
-const MAFIA_BUFFS = Array.of(
-  {id:'docs', ico:'📄', n:'Документы', price:2500, desc:'Показывает «Мирный» при ночной проверке (1 раз).'},
-  {id:'shield', ico:'🛡️', n:'Защита', price:2200, desc:'Спасает от 1 ночного убийства автоматически.'},
-  {id:'active', ico:'🎭', n:'Активная роль', price:3000, desc:'Гарантирует активную роль на следующую игру.'},
-  {id:'alibi', ico:'⚖️', n:'Алиби', price:2800, desc:'Даёт 2 голоса на дневном голосовании.'},
-  {id:'detector', ico:'🔍', n:'Детектор лжи', price:3400, desc:'Разовая ночная проверка любого игрока на мафию.'}
-);
-const QUICK_EMOTES = Array.of('👋 Привет!','😎 Удачи!','🔥 Хороший ход!','🤔 Думаю...','😱 Ой!','👏 Браво!','😂','🏆');
-const DAILY_REW = Array.of(100, 150, 250, 400, 600, 900, 0);
-const AVATARS = Array.of('🦁','🐺','🦊','🐉','👑','🤖','🥷','🔥');
-
-let me = null, uData = {boardSkin:'classic', pieceSkin:'classic', ownedBoards:Array.of('classic'), ownedPieces:Array.of('classic'), ownedNicks:Array.of(), nickStyle:'', ownedPacks:Array.of(), customPhrases:Array.of(), buffs:{}, friends:Array.of(), history:Array.of(), showEnemySkins:true, avatar:'🦁'};
-let allUsers = Array.of(), allRooms = Array.of(), curNav = 'play', topSort = 'coins', shopTab = 'all', chatFolded = true, globalSnow = false;
-let sfxOn = localStorage.getItem('tay_sfx') !== '0';
-
-const $ = id => document.getElementById(id);
-const esc = s => String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const isDev = () => me && me.id === '@developer';
-function toast(m){ const t=$('toast'); t.textContent=m; t.classList.remove('hidden'); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.add('hidden'),2500); }
-function openM(t, h){ $('mTitle').textContent=t; $('mBody').innerHTML=h; $('mModal').classList.remove('hidden'); }
-function closeM(){ $('mModal').classList.add('hidden'); }
-function fmtClock(sec){ const s=Math.max(0,Math.floor(sec)); return Math.floor(s/60)+':'+String(s%60).padStart(2,'0'); }
-function getShortId(uid){ return '#TAY-' + String(Math.abs(String(uid).split('').reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0),0))%9000 + 1000); }
-function fmtNick(name, stId){ if(!stId)return esc(name); const st=NICK_STYLES.find(x=>x.id===stId)||NICK_STYLES[2]; return '<span class="vip-nick" style="background-image:'+st.grad+'">'+esc(name)+'</span>'; }
 function playSfx(type){
   if (!sfxOn) return;
   try { if (navigator.vibrate) navigator.vibrate(type==='win'?Array.of(40,30,60):18); } catch(e){}
@@ -815,8 +764,3 @@ async function devSnow(){ globalSnow=!globalSnow; renderSnow(); await saveSys('S
 </script>
 </body>
 </html>
-<script>
-window.onerror = function(msg, url, line, col){
-  document.body.innerHTML = '<div style="padding:20px;color:#ef4444;font-family:monospace;font-size:14px"><b>⚠️ Ошибка JS:</b><br>' + msg + '<br><b>Строка:</b> ' + line + ', колонка: ' + col + '</div>';
-};
-</script>
