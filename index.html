@@ -1461,3 +1461,57 @@ paintTop = function(){
   $('app').innerHTML = tabs + pod + '<div class="card">'+(rest||'Остальных мест нет')+'</div>' + (rk?'<div class="card" style="position:sticky;bottom:64px;border-color:#3b82f6"><div class="row-sb"><b>Твоё место: #'+rk+' • '+esc(me.display_name)+'</b><b>🪙 '+me.coins+'</b></div></div>':'');
 };
 </script>
+<script>
+// Полный сброс локального профиля uData при выходе, регистрации и входе (чтобы покупки не перетекали между аккаунтами)
+function resetUData(){
+  uData = {
+    boardSkin:'classic', pieceSkin:'classic',
+    ownedBoards:Array.of('classic'), ownedPieces:Array.of('classic'),
+    ownedNicks:Array.of(), nickStyle:'',
+    ownedPacks:Array.of(), customPhrases:Array.of(),
+    buffs:{}, friends:Array.of(), history:Array.of(),
+    usedPromos:Array.of(), showEnemySkins:true, avatar:'🦁', streak:0
+  };
+}
+
+const _origAuthClean = doAuth;
+doAuth = async function(mode){
+  resetUData();
+  await _origAuthClean(mode);
+};
+
+const _origPaintAuthClean = paintAuth;
+paintAuth = function(){
+  resetUData();
+  _origPaintAuthClean();
+};
+</script>
+<script>
+// Привязка просмотренных новостей и всплывающего окна к конкретному аккаунту (me.id)
+updateNewsBadge = function(){
+  const list = getNews(), uid = me?.id || '';
+  const seen = JSON.parse(localStorage.getItem('tay_seen_' + uid) || '[]');
+  const cnt = list.filter(n => !seen.includes(n.id)).length, b = $('newsBadge');
+  if (b) { b.textContent = cnt; b.classList.toggle('hidden', cnt === 0); }
+};
+
+const _origOpenNewsUid = openNewsModal;
+openNewsModal = async function(){
+  await _origOpenNewsUid();
+  if (me?.id) {
+    localStorage.setItem('tay_seen_' + me.id, JSON.stringify(getNews().map(n => n.id)));
+    updateNewsBadge();
+  }
+};
+
+const _origEnterNewsUid = enterPortal;
+enterPortal = async function(){
+  await _origEnterNewsUid();
+  const topN = getNews()[0], uid = me?.id || '';
+  const seenPop = localStorage.getItem('tay_pop_' + uid);
+  if (topN && topN.popup && seenPop !== topN.id) {
+    localStorage.setItem('tay_pop_' + uid, topN.id);
+    openM('📢 ' + topN.title, '<div style="font-size:13px;line-height:1.5;color:#e2e8f0">'+esc(topN.text)+'</div><button class="btn b-green" onclick="closeM()">Понятно!</button>');
+  }
+};
+</script>
