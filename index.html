@@ -2366,8 +2366,13 @@ async function redeemPromo(){
   playSfx('coin'); await syncMeToDb(); $('vCoins').textContent = me.coins;
   toast('🎉 Промокод активирован: +' + hit.coins + ' 🪙!');
 }
-</script>
+paintProfile = function(){
+  const av = uData.avatar || '🦁', wins = Number(me.wins||0), lvl = Math.floor(wins/5) + 1;
+  const ranks = Array.of('Новичок','Любитель','Тактик','Мастер','Легенда TAYTEAM');
+  const rName = ranks[Math.min(ranks.length-1, lvl-1)], pct = (wins % 5) * 20;
+  const myId = getMyShortId(), bf = uData.buffs || {};
   const hist = (uData.history||Array.of()).slice(0,5).map(h =>
+
     '<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #282d3a">'+(h.won?'🟢 Победа':'🔴 Поражение')+' ('+h.g+') • <b>'+(h.d>0?'+':'')+h.d+' 🪙</b></div>'
   ).join('') || '<div style="font-size:12px;color:#64748b">Матчей пока нет</div>';
 
