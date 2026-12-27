@@ -807,3 +807,94 @@ paintLobby = function(){
 };
 paintLobby();
 </script>
+<script>
+// Фирменные внутренние окна для создания Промокодов (с лимитом и таймером) и Новостей (без системных prompt)
+devPromo = function(){
+  const row = allRooms.find(x => x.id === 'PROMO_LIST');
+  const list = row && row.state ? JSON.parse(row.state) : Array.of();
+  const activeHtml = list.map((p, idx) => {
+    const expTxt = p.exp ? ('до ' + new Date(p.exp).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})) : 'бессрочно';
+    const limTxt = p.max > 0 ? ((p.used||0) + '/' + p.max) : ((p.used||0) + '/∞');
+    return '<div class="row-sb" style="padding:6px 0;border-bottom:1px solid #282d3a;font-size:12px">' +
+      '<div><b style="color:#fde047">'+esc(p.code)+'</b> • +'+p.coins+' 🪙<div style="font-size:10px;color:#94a3b8">Активаций: '+limTxt+' • '+expTxt+'</div></div>' +
+      '<button class="pill" style="color:#ef4444" onclick="delPromo('+idx+')">✕</button></div>';
+  }).join('') || '<div style="font-size:11px;color:#64748b">Активных промокодов нет</div>';
+
+  openM('🎟️ Создать промокод',
+    '<input id="pmCode" placeholder="Секретное слово (например: TAY2027)">' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
+      '<input id="pmCoins" type="number" placeholder="Монеты (напр. 1000)">' +
+      '<input id="pmMax" type="number" placeholder="Лимит людей (0 = ∞)">' +
+    '</div>' +
+    '<div style="font-size:11px;color:#94a3b8">Срок действия промокода:</div>' +
+    '<select id="pmDur"><option value="0">Бессрочно</option><option value="1">1 час</option><option value="6">6 часов</option><option value="24">24 часа</option><option value="72">3 дня</option><option value="168">7 дней</option></select>' +
+    '<button class="btn b-gold" onclick="saveNewPromo()">Создать промокод</button>' +
+    '<div style="margin-top:8px"><b style="font-size:12px">Активные коды:</b>'+activeHtml+'</div>'
+  );
+};
+
+async function saveNewPromo(){
+  const code = ($('pmCode')?.value||'').trim().toUpperCase();
+  const coins = Number($('pmCoins')?.value||0);
+  const max = Math.max(0, Math.floor(Number($('pmMax')?.value||0)));
+  const hrs = Number($('pmDur')?.value||0);
+  if (code.length < 2 || coins <= 0) return toast('Введите код и сумму монет!');
+  const row = allRooms.find(x => x.id === 'PROMO_LIST');
+  const list = row && row.state ? JSON.parse(row.state) : Array.of();
+  list.unshift({code, coins, max, used:0, exp: hrs > 0 ? (Date.now() + hrs*3600000) : 0});
+  await saveSys('PROMO_LIST', 'promo', JSON.stringify(list));
+  await refreshCloud(); toast('🎟️ Промокод ' + code + ' создан!'); devPromo();
+}
+
+async function delPromo(idx){
+  const row = allRooms.find(x => x.id === 'PROMO_LIST');
+  const list = row && row.state ? JSON.parse(row.state) : Array.of();
+  list.splice(idx, 1);
+  await saveSys('PROMO_LIST', 'promo', JSON.stringify(list));
+  await refreshCloud(); devPromo();
+}
+
+usePromo = async function(){
+  const code = ($('prInp')?.value||'').trim().toUpperCase();
+  const row = allRooms.find(r => r.id === 'PROMO_LIST');
+  const list = row && row.state ? JSON.parse(row.state) : Array.of();
+  const hit = list.find(x => x.code === code);
+  if (!hit) return toast('❌ Промокод не найден');
+  if (hit.exp && Date.now() > Number(hit.exp)) return toast('⏳ Срок действия промокода истёк!');
+  if (hit.max > 0 && Number(hit.used||0) >= Number(hit.max)) return toast('⚠️ Лимит активаций исчерпан!');
+  uData.usedPromos = uData.usedPromos || Array.of();
+  if (uData.usedPromos.includes(code)) return toast('⚠️ Вы уже активировали этот код!');
+  uData.usedPromos.push(code); hit.used = Number(hit.used||0) + 1;
+  me.coins += Number(hit.coins||0); playSfx('coin');
+  await saveSys('PROMO_LIST', 'promo', JSON.stringify(list));
+  await syncMeToDb(); toast('🎉 Получено +' + hit.coins + ' 🪙!');
+};
+
+devNews = function(){
+  openM('📢 Новая публикация',
+    '<input id="nwTitle" placeholder="Заголовок новости...">' +
+    '<textarea id="nwBody" rows="4" style="width:100%;padding:9px;border:1px solid #323848;border-radius:10px;background:#111318;color:#fff;font:inherit;margin-bottom:8px" placeholder="Текст новости..."></textarea>' +
+    '<button class="btn b-red" style="margin-bottom:6px" onclick="pubNewPost(true)">📢 Опубликовать и показать экран всем</button>' +
+    '<button class="btn b-blue" onclick="pubNewPost(false)">📰 Тихо в ленту новостей</button>'
+  );
+};
+
+async function pubNewPost(popup){
+  const title = ($('nwTitle')?.value||'').trim(), text = ($('nwBody')?.value||'').trim();
+  if (!title || !text) return toast('Заполните заголовок и текст!');
+  const list = getNews();
+  list.unshift({id:'NW_'+Date.now(), title, text, popup:!!popup, date:new Date().toLocaleDateString('ru-RU'), reacts:{fire:0,heart:0,like:0}});
+  await saveSys('NEWS_FEED', 'news', JSON.stringify(list.slice(0, 20)));
+  await refreshCloud(); closeM(); toast('📢 Новость опубликована!');
+}
+
+const _origEnterPopup = enterPortal;
+enterPortal = async function(){
+  await _origEnterPopup();
+  const topN = getNews()[0], seenPop = localStorage.getItem('tay_last_pop');
+  if (topN && topN.popup && seenPop !== topN.id) {
+    localStorage.setItem('tay_last_pop', topN.id);
+    openM('📢 ' + topN.title, '<div style="font-size:13px;line-height:1.5;color:#e2e8f0">'+esc(topN.text)+'</div><button class="btn b-green" onclick="closeM()">Понятно!</button>');
+  }
+};
+</script>
