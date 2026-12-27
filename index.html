@@ -1147,3 +1147,203 @@ async function forceSyncServer(){
   toast('✅ Сервер обновлён');
 }
 </script>
+<script>
+// 1. Авто-очистка зависших комнат (старше 35 сек без хоста) + пульс жизни открытого стола
+const _origRefreshCleanRooms = refreshCloud;
+refreshCloud = async function(){
+  await _origRefreshCleanRooms();
+  const now = Date.now();
+  const dead = allRooms.filter(r => r.status === 'open' && (now - Number(r.updated_at||0) > 35000));
+  if (dead.length) {
+    allRooms = allRooms.filter(r => !dead.some(d => d.id === r.id));
+    dead.forEach(d => {
+      fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(d.id), {
+        method:'PATCH', headers:H_SB, body:JSON.stringify({status:'closed'})
+      });
+    });
+  }
+};
+
+// Пульс жизни каждые 10 сек, пока хост ждёт игроков в открытой комнате
+setInterval(()=>{
+  const openId = (match && !match.isBot && match.room.status === 'open' && match.side === 'w') ? match.room.id
+               : (mafRoom && mafRoom.status === 'open' && mafRoom.host_id === me?.id ? mafRoom.id : '');
+  if (openId) {
+    fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(openId), {
+      method:'PATCH', headers:H_SB, body:JSON.stringify({updated_at:Date.now()})
+    });
+  }
+}, 10000);
+
+// Закрываем пустую комнату при закрытии/сворачивании вкладки
+window.addEventListener('pagehide', ()=>{
+  const openId = (match && !match.isBot && match.room.status === 'open' && match.side === 'w') ? match.room.id
+               : (mafRoom && mafRoom.status === 'open' && mafRoom.host_id === me?.id ? mafRoom.id : '');
+  if (openId) {
+    fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(openId), {
+      method:'PATCH', headers:H_SB, body:JSON.stringify({status:'closed'}), keepalive:true
+    });
+  }
+});
+</script>
+<script>
+// Расширенная Мафия: таймер 5 мин (+2 мин хосту), лимит 4–19 игроков и новые роли (Любовница, Маньяк, Телохранитель, Камикадзе)
+const EXTRA_MAF_ROLES = Array.of('Любовница','Маньяк','Телохранитель','Камикадзе');
+const ALL_MAF_ROLES = Array.of('Дон','Мафия','Комиссар','Доктор','Любовница','Маньяк','Телохранитель','Камикадзе');
+
+createMafiaRoom = async function(){
+  const id = 'MAF_' + Date.now();
+  const st = {
+    phase:'wait', day:1, maxPlayers:10, waitEnd: Date.now() + 300000,
+    enabledRoles: Array.of('Дон','Мафия','Комиссар','Доктор','Любовница','Маньяк'),
+    players:Array.of({id:me.id, name:me.display_name, role:'', alive:true, isBot:false, buffs:Object.assign({}, uData.buffs)}),
+    chat:Array.of({sys:true, text:'🎭 Комната Мафии создана! Набор идёт 5 минут (лимит: 4–19 игроков).'}),
+    votes:{}, nightAct:{}, alibiUsed:{}
+  };
+  const room = {id, game:'mafia', title:'Мафия • ' + me.display_name, host_id:me.id, host_name:me.display_name, guest_id:'', guest_name:'', rounds_total:1, status:'open', state:JSON.stringify(st), updated_at:Date.now()};
+  await fetch(SB_URL + '/rest/v1/tay_games_rooms', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(room))});
+  openMafiaSession(room);
+};
+
+joinMafiaRoom = async function(id){
+  const r = await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {headers:H_SB});
+  const rows = r.ok ? await r.json() : Array.of();
+  const room = rows[0]; if (!room) return;
+  const st = JSON.parse(room.state);
+  const maxP = Math.max(4, Math.min(19, Number(st.maxPlayers||12)));
+  if (!st.players.find(p=>p.id===me.id) && st.phase === 'wait') {
+    if (st.players.length >= maxP) return toast('❌ Комната заполнена ('+maxP+'/'+maxP+')!');
+    st.players.push({id:me.id, name:me.display_name, role:'', alive:true, isBot:false, buffs:Object.assign({}, uData.buffs)});
+    st.chat.push({sys:true, text:'👋 '+me.display_name+' зашёл в комнату ('+st.players.length+'/'+maxP+')!'});
+    await fetch(SB_URL + '/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {method:'PATCH', headers:H_SB, body:JSON.stringify({state:JSON.stringify(st), updated_at:Date.now()})});
+  }
+  openMafiaSession(room);
+};
+
+paintMafia = function(){
+  const s = JSON.parse(mafRoom.state), isHost = mafRoom.host_id === me.id;
+  const maxP = Math.max(4, Math.min(19, Number(s.maxPlayers||10)));
+  const enRoles = s.enabledRoles || Array.of('Дон','Мафия','Комиссар','Доктор');
+  const pMe = s.players.find(p=>p.id===me.id);
+
+  if (s.phase === 'wait' && s.waitEnd && Date.now() >= Number(s.waitEnd)) {
+    if (isHost) saveMafState(s, 'closed');
+    clearInterval(mafPoll); mafRoom = null; toast('⏳ Время набора комнаты (5 мин) истекло'); return goNav('play');
+  }
+
+  const leftSec = s.waitEnd ? Math.max(0, Math.floor((Number(s.waitEnd) - Date.now())/1000)) : 300;
+  const roleChips = ALL_MAF_ROLES.map(rl => {
+    const on = enRoles.includes(rl);
+    return '<button class="pill" style="cursor:pointer;'+(on?'background:#ef4444;color:#fff;border-color:#ef4444':'opacity:.55')+'" onclick="'+(isHost?('toggleMafRole(\''+rl+'\')'):'')+'">'+(on?'✓ ':'')+rl+'</button>';
+  }).join('');
+
+  const pList = s.players.map(p =>
+    '<div class="row-sb" style="padding:5px 0;border-bottom:1px solid #282d3a;font-size:13px">' +
+      '<span>'+(p.alive?'🟢':'💀')+' <b>'+esc(p.name)+'</b>'+(p.id===me.id&&p.role?' <span class="pill" style="color:#ef4444">'+p.role+'</span>':'')+'</span>' +
+      (s.phase==='day'&&pMe&&pMe.alive&&p.alive&&p.id!==me.id ? '<button class="btn b-red" style="width:auto;padding:3px 9px;font-size:11px" onclick="mafVote(\''+p.id+'\')">Голос</button>' : '') +
+      (s.phase==='night'&&pMe&&pMe.alive&&p.alive&&p.id!==me.id&&pMe.role!=='Мирный'&&pMe.role!=='Камикадзе' ? '<button class="btn b-blue" style="width:auto;padding:3px 9px;font-size:11px" onclick="mafNightAct(\''+p.id+'\')">Выбрать</button>' : '') +
+    '</div>'
+  ).join('');
+
+  const chatHtml = s.chat.slice(-20).map(m => '<div style="font-size:12px;padding:3px 0">'+(m.sys?'<b style="color:#f59e0b">'+esc(m.text)+'</b>':'<b>'+esc(m.u)+':</b> '+esc(m.text))+'</div>').join('');
+  const alibiBtn = (s.phase==='day'&&pMe&&pMe.alive&&Number((uData.buffs||{}).alibi||0)>0&&!s.alibiUsed[me.id]) ? '<button class="btn b-gold" style="margin-top:6px" onclick="useMafAlibi()">⚖️ Использовать Двойной голос</button>' : '';
+
+  $('app').innerHTML =
+    '<div class="card"><div class="row-sb"><b>🎭 Мафия ('+(s.phase==='wait'?('Набор '+s.players.length+'/'+maxP+' • ⏳ '+fmtClock(leftSec)):(s.phase==='day'?'День '+s.day:'Ночь '+s.day))+')</b><button class="btn b-gray" style="width:auto;padding:4px 10px" onclick="clearInterval(mafPoll);mafRoom=null;goNav(\'play\')">Выйти</button></div>' +
+      (s.phase==='wait'&&isHost ? '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-top:8px"><button class="btn b-blue" style="padding:7px;font-size:12px" onclick="mafAddBot()">+ Бот</button><button class="btn b-gold" style="padding:7px;font-size:12px" onclick="mafAdd2Min()">⏳ +2 мин</button><button class="btn b-gray" style="padding:7px;font-size:12px" onclick="mafSetLimit()">👥 Лимит ('+maxP+')</button><button class="btn b-green" style="padding:7px;font-size:12px" onclick="mafStart()">▶️ Старт</button></div>' : '') +
+      (s.phase==='wait' ? '<div style="margin-top:8px"><div style="font-size:11px;color:#94a3b8;margin-bottom:4px">Роли в партии '+(isHost?'(нажмите чтобы убрать/добавить):':':')+'</div><div style="display:flex;flex-wrap:wrap;gap:4px">'+roleChips+'</div></div>' : '') +
+      (s.phase!=='wait'&&isHost ? '<button class="btn b-gold" style="margin-top:8px" onclick="mafNextPhase()">⏭️ Завершить фазу ('+(s.phase==='day'?'к Ночи':'к Дню')+')</button>' : '') +
+      alibiBtn + '<div style="margin-top:8px">'+pList+'</div></div>' +
+    '<div class="card"><div style="max-height:145px;overflow-y:auto;margin-bottom:6px">'+chatHtml+'</div>' +
+      '<div style="display:flex;gap:6px"><input id="mChatInp" style="margin:0" placeholder="Сообщение..."><button class="btn b-red" style="width:auto;padding:0 14px" onclick="sendMafChat()">➤</button></div></div>';
+};
+
+async function mafAdd2Min(){ const s=JSON.parse(mafRoom.state); s.waitEnd=Number(s.waitEnd||Date.now())+120000; s.chat.push({sys:true,text:'⏳ Хост добавил +2 минуты на ожидание игроков!'}); await saveMafState(s,'open'); }
+async function mafSetLimit(){ const s=JSON.parse(mafRoom.state); const v=prompt('Максимум игроков в комнате (строго от 4 до 19):', s.maxPlayers||10); if(v===null)return; const n=Math.floor(Number(v)||0); if(n<4||n>19)return toast('❌ Можно указать только от 4 до 19 игроков!'); s.maxPlayers=n; await saveMafState(s,'open'); }
+async function toggleMafRole(rl){ const s=JSON.parse(mafRoom.state); s.enabledRoles=s.enabledRoles||Array.of('Дон','Мафия','Комиссар','Доктор'); if(s.enabledRoles.includes(rl)){ if(rl==='Дон'||rl==='Мафия')return toast('Должна остаться хотя бы одна роль мафии!'); s.enabledRoles=s.enabledRoles.filter(x=>x!==rl); } else s.enabledRoles.push(rl); await saveMafState(s,'open'); }
+
+mafAddBot = async function(){
+  const s = JSON.parse(mafRoom.state), maxP = Math.max(4, Math.min(19, Number(s.maxPlayers||10)));
+  if (s.players.length >= maxP) return toast('Достигнут лимит комнаты ('+maxP+' игроков)');
+  const bn = 'Бот_' + (s.players.length + 1);
+  s.players.push({id:'BOT_'+Date.now(), name:bn, role:'', alive:true, isBot:true, buffs:{}});
+  s.chat.push({sys:true, text:'🤖 '+bn+' присоединился ('+s.players.length+'/'+maxP+')'}); await saveMafState(s, 'open');
+};
+
+mafStart = async function(){
+  const s = JSON.parse(mafRoom.state); if (s.players.length < 4) return toast('Нужно минимум 4 игрока (добавьте ботов)!');
+  const pool = (s.enabledRoles||Array.of('Дон','Мафия','Комиссар','Доктор')).slice(0, s.players.length - 1);
+  while (pool.length < s.players.length) pool.push('Мирный');
+  s.players.forEach(p => {
+    if (!p.isBot && Number((p.buffs||{}).active||0) > 0) {
+      const idx = pool.findIndex(r => r !== 'Мирный');
+      if (idx >= 0) { p.role = pool.splice(idx, 1)[0]; if(p.id===me.id){ uData.buffs.active--; syncMeToDb(); } }
+    }
+  });
+  pool.sort(()=>Math.random()-0.5);
+  s.players.forEach(p => { if (!p.role) p.role = pool.pop() || 'Мирный'; });
+  s.phase = 'night'; s.day = 1; s.votes = {}; s.nightAct = {};
+  s.chat.push({sys:true, text:'🌙 Наступила Ночь 1! Активные роли делают свой выбор.'});
+  await saveMafState(s, 'playing');
+};
+
+mafNextPhase = async function(){
+  const s = JSON.parse(mafRoom.state);
+  if (s.phase === 'night') {
+    const lovP = s.players.find(p => p.alive && p.role === 'Любовница');
+    const blockedId = lovP ? s.nightAct[lovP.id] : null;
+    const mafP = s.players.find(p => p.alive && (p.role==='Дон' || p.role==='Мафия') && p.id !== blockedId);
+    const manP = s.players.find(p => p.alive && p.role==='Маньяк' && p.id !== blockedId);
+    const docP = s.players.find(p => p.alive && p.role==='Доктор' && p.id !== blockedId);
+    const guardP = s.players.find(p => p.alive && p.role==='Телохранитель' && p.id !== blockedId);
+    const copP = s.players.find(p => p.alive && p.role==='Комиссар' && p.id !== blockedId);
+
+    if (blockedId) { const bp = s.players.find(p=>p.id===blockedId); if(bp) s.chat.push({sys:true, text:'💋 Любовница заглянула к '+bp.name+' — его ночной ход заблокирован!'}); }
+    if (copP && s.nightAct[copP.id]) {
+      const chk = s.players.find(p=>p.id===s.nightAct[copP.id]);
+      if (chk && copP.id === me.id) toast('🔍 Проверка '+chk.name+': ' + (Number((chk.buffs||{}).docs||0)>0 ? 'Мирный (Документы!)' : chk.role));
+    }
+    const targets = Array.of();
+    if (mafP) targets.push(s.nightAct[mafP.id] || (s.players.find(p=>p.alive&&p.role!=='Дон'&&p.role!=='Мафия')||{}).id);
+    if (manP && s.nightAct[manP.id]) targets.push(s.nightAct[manP.id]);
+    const healId = docP ? s.nightAct[docP.id] : null;
+    const guardTarget = guardP ? s.nightAct[guardP.id] : null;
+    let killedAny = false;
+    for (const tid of Array.from(new Set(targets.filter(Boolean)))) {
+      if (tid === healId) continue;
+      let vic = s.players.find(p=>p.id===tid);
+      if (vic && tid === guardTarget && guardP && guardP.alive) { vic = guardP; s.chat.push({sys:true, text:'🛡️ Телохранитель '+guardP.name+' закрыл собой цель!'}); }
+      if (vic && Number((vic.buffs||{}).shield||0) > 0) {
+        vic.buffs.shield--; if(vic.id===me.id){ uData.buffs.shield=vic.buffs.shield; syncMeToDb(); }
+        s.chat.push({sys:true, text:'🛡️ На '+vic.name+' покушались, но сработала Защита!'});
+      } else if (vic && vic.alive) { vic.alive = false; killedAny = true; s.chat.push({sys:true, text:'☀️ Утро! Ночью погиб '+vic.name+' ('+vic.role+').'}); }
+    }
+    if (!killedAny) s.chat.push({sys:true, text:'☀️ Утро! Ночью никто не погиб.'});
+    s.phase = 'day'; s.votes = {};
+  } else {
+    const tally = {};
+    Object.keys(s.votes).forEach(vid => { const t = s.votes[vid]; tally[t] = (tally[t]||0) + (s.alibiUsed[vid]?2:1); });
+    const outId = Object.keys(tally).sort((a,b)=>tally[b]-tally[a])[0];
+    if (outId) {
+      const vic = s.players.find(p=>p.id===outId);
+      if (vic) {
+        vic.alive = false; s.chat.push({sys:true, text:'⚖️ Город выгнал '+vic.name+' ('+vic.role+').'});
+        if (vic.role === 'Камикадзе' && s.votes[vic.id]) {
+          const rev = s.players.find(p=>p.id===s.votes[vic.id] && p.alive);
+          if (rev) { rev.alive = false; s.chat.push({sys:true, text:'💣 Камикадзе '+vic.name+' утащил за собой '+rev.name+' ('+rev.role+')!'}); }
+        }
+      }
+    }
+    s.phase = 'night'; s.day++; s.nightAct = {};
+  }
+  const aliveMaf = s.players.filter(p=>p.alive&&(p.role==='Дон'||p.role==='Мафия')).length;
+  const aliveMan = s.players.filter(p=>p.alive&&p.role==='Маньяк').length;
+  const aliveAll = s.players.filter(p=>p.alive).length;
+  if ((!aliveMaf && !aliveMan) || (aliveMaf >= aliveAll - aliveMaf) || (aliveMan === 1 && aliveAll <= 2)) {
+    const winLabel = aliveMan === 1 && aliveAll <= 2 ? 'МАНЬЯК' : (aliveMaf ? 'МАФИЯ' : 'МИРНЫЕ ЖИТЕЛИ');
+    s.chat.push({sys:true, text:'🏆 Игра окончена! Победили: ' + winLabel + ' (+120 🪙)'});
+    me.coins += 120; me.wins++; await syncMeToDb(); return saveMafState(s, 'closed');
+  }
+  await saveMafState(s, 'playing');
+};
+</script>
