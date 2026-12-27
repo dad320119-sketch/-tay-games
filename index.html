@@ -898,3 +898,60 @@ enterPortal = async function(){
   }
 };
 </script>
+<script>
+// Фирменные внутренние окна для выдачи/списания монет и временного бана в Админке @Developer
+admAct = async function(uid, a){
+  const u = allUsers.find(x => x.id === uid); if (!u) return;
+  if (a === 'c') {
+    openM('🪙 Монеты: ' + u.display_name,
+      '<div style="font-size:12px;color:#94a3b8">Текущий баланс: <b style="color:#fde047">🪙 '+u.coins+'</b></div>' +
+      '<input id="admCoinInp" type="number" value="1000" placeholder="Количество монет">' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px">' +
+        '<button class="pill" onclick="$(\'admCoinInp\').value=500">500</button>' +
+        '<button class="pill" onclick="$(\'admCoinInp\').value=2500">2500</button>' +
+        '<button class="pill" onclick="$(\'admCoinInp\').value=10000">10000</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">' +
+        '<button class="btn b-green" onclick="applyAdmCoins(\''+uid+'\',1)">+ Начислить</button>' +
+        '<button class="btn b-red" onclick="applyAdmCoins(\''+uid+'\',-1)">− Списать</button>' +
+      '</div>'
+    );
+    return;
+  }
+  if (a === 't') {
+    openM('⏳ Временный бан: ' + u.display_name,
+      '<input id="admBanHrs" type="number" value="24" placeholder="На сколько часов">' +
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px">' +
+        '<button class="pill" onclick="$(\'admBanHrs\').value=1">1ч</button>' +
+        '<button class="pill" onclick="$(\'admBanHrs\').value=6">6ч</button>' +
+        '<button class="pill" onclick="$(\'admBanHrs\').value=24">24ч</button>' +
+        '<button class="pill" onclick="$(\'admBanHrs\').value=168">7д</button>' +
+      '</div>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px">' +
+        '<button class="btn b-gold" onclick="applyAdmBan(\''+uid+'\',false)">Забанить</button>' +
+        '<button class="btn b-gray" onclick="applyAdmBan(\''+uid+'\',true)">Снять бан</button>' +
+      '</div>'
+    );
+    return;
+  }
+  const bVal = u.banned_at ? 0 : Date.now();
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(uid), {method:'PATCH', headers:H_SB, body:JSON.stringify({banned_at:bVal})});
+  await refreshCloud(); openDevPanel(); toast(bVal ? '🚫 Забанен навсегда' : '✅ Бан снят');
+};
+
+async function applyAdmCoins(uid, sign){
+  const u = allUsers.find(x => x.id === uid); if (!u) return;
+  const val = Math.abs(Number($('admCoinInp')?.value||0));
+  if (!val) return toast('Укажите сумму монет!');
+  const next = Math.max(0, Number(u.coins||0) + sign * val);
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(uid), {method:'PATCH', headers:H_SB, body:JSON.stringify({coins:next})});
+  await refreshCloud(); openDevPanel(); toast('✅ Баланс обновлён: ' + next + ' 🪙');
+}
+
+async function applyAdmBan(uid, clear){
+  const hrs = clear ? 0 : Math.max(1, Number($('admBanHrs')?.value||24));
+  const bVal = clear ? 0 : (9000000000000 + Date.now() + hrs * 3600000);
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(uid), {method:'PATCH', headers:H_SB, body:JSON.stringify({banned_at:bVal})});
+  await refreshCloud(); openDevPanel(); toast(clear ? '✅ Бан снят' : ('⏳ Бан на ' + hrs + ' ч.'));
+}
+</script>
