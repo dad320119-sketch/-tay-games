@@ -1235,3 +1235,152 @@ paintMatch = function(){
   }
 };
 </script>
+<script>
+// Умный бот (скрытая сложность) + кнопка ? на карточках + честный Реванш с 10-секундным таймером согласия соперника
+const remAnimCss = document.createElement('style');
+remAnimCss.textContent = '@keyframes pulseRem{0%,100%{transform:scale(1)}50%{transform:scale(1.04);box-shadow:0 0 16px rgba(16,185,129,.45)}}.btn-rematch{animation:pulseRem 1.6s ease-in-out infinite}';
+document.head.appendChild(remAnimCss);
+
+const _origGetBotInfo = getBotInfo;
+getBotInfo = function(){
+  const b = _origGetBotInfo(); if (!b) return null;
+  const diffs = Array.of({id:'easy', n:'Лёгкая', bonus:20}, {id:'mid', n:'Средняя', bonus:25}, {id:'hard', n:'Высокая (Агрессивная)', bonus:32});
+  b.diff = diffs[Math.floor(Date.now() / 300000) % 3];
+  return b;
+};
+
+const _origClaimBotDiff = claimBot;
+claimBot = async function(game, botName, rounds){
+  const b = getBotInfo(), diffId = b ? b.diff.id : 'mid';
+  await _origClaimBotDiff(game, botName, rounds);
+  if (match && match.st) match.st.botDiff = diffId;
+};
+
+botStep = function(){
+  if (!match || !match.isBot || match.st.over || match.st.turn !== 'b') return;
+  const s = match.st, diff = s.botDiff || 'mid';
+  if (s.game === 'ttt') {
+    const b = s.board, free = b.map((v,i)=>v?null:i).filter(v=>v!==null);
+    if (!free.length) return;
+    if (diff !== 'easy') {
+      const lines = Array.of(Array.of(0,1,2),Array.of(3,4,5),Array.of(6,7,8),Array.of(0,3,6),Array.of(1,4,7),Array.of(2,5,8),Array.of(0,4,8),Array.of(2,4,6));
+      for (const side of Array.of('b','w')) {
+        for (const [x,y,z] of lines) {
+          const arr = Array.of(b[x],b[y],b[z]);
+          if (arr.filter(v=>v===side).length===2 && arr.includes(null)) return tapTtt(Array.of(x,y,z)[arr.indexOf(null)], true);
+        }
+      }
+      if (diff === 'hard' && !b[4]) return tapTtt(4, true);
+    }
+    return tapTtt(free[Math.floor(Math.random()*free.length)], true);
+  }
+  const mvs = s.mustChain ? getMoves(s, s.mustChain[0], s.mustChain[1]).filter(x=>x.cap) : allSideMoves(s, 'b');
+  if (!mvs.length) return finishRound('w');
+  if (diff === 'easy') return applyMove(mvs[Math.floor(Math.random()*mvs.length)]);
+  const valMap = {Q:9, R:5, B:3, N:3, P:1, K:50};
+  const scored = mvs.map(m => {
+    let sc = Math.random() * (diff === 'hard' ? 1.5 : 4);
+    const target = s.board[m.tr]?.[m.tc];
+    if (m.cap) sc += 15;
+    if (target) sc += (valMap[target.t] || 3) * (diff === 'hard' ? 4 : 2);
+    if (m.tr === 7) sc += 6;
+    if (diff === 'hard' && (m.tr >= 2 && m.tr <= 5 && m.tc >= 2 && m.tc <= 5)) sc += 2.5;
+    return {m, sc};
+  }).sort((a,b) => b.sc - a.sc);
+  applyMove(scored[0].m);
+};
+
+const _origFinishBotBonus = finishRound;
+finishRound = async function(winSide){
+  const diff = match?.st?.botDiff || 'mid';
+  await _origFinishBotBonus(winSide);
+  if (match && match.isBot && match.st.over && match.st.over.win === 'w') {
+    const extra = diff === 'hard' ? 12 : (diff === 'mid' ? 5 : 0);
+    if (extra > 0) { match.st.over.delta += extra; me.coins += extra; await syncMeToDb(); paintMatch(); }
+  }
+};
+
+const GAME_HELP = {
+  checkers: {t:'⚫⚪ Правила: Шашки', d:'Ходите по диагонали вперёд. Бить шашку соперника обязательно (в том числе серией за один ход). Дойдя до края поля, шашка становится дамкой 👑 и ходит на любое число клеток.'},
+  chess: {t:'♟️ Правила: Шахматы', d:'Классические шахматы с таймером партии 35–40 минут. Пешки, кони, слоны, ладьи, ферзь и король ходят по стандартным правилам. За 3 пропуска хода подряд засчитывается поражение.'},
+  ttt: {t:'❌⭕ Правила: Крестики-нолики 3×3', d:'Поставьте 3 своих знака подряд по горизонтали, вертикали или диагонали быстрее соперника. На каждый ход даётся 25 секунд.'},
+  croc: {t:'🐊 Правила: Крокодил', d:'Один игрок рисует загаданное слово на холсте, остальные угадывают его в чате. В конце партии запускается анимированный подсчёт очков и награда в монетах.'},
+  mafia: {t:'🎭 Правила: Мафия', d:'Командная игра на 4–19 человек. Ночью активные роли делают свой выбор, днём город голосует и выгоняет подозреваемых. Доступны роли: Дон, Мафия, Комиссар, Доктор, Любовница, Маньяк, Телохранитель и Камикадзе.'}
+};
+
+function openGameHelp(g){
+  const info = GAME_HELP[g] || GAME_HELP.checkers, bot = getBotInfo(), hasBot = Array.of('checkers','chess','ttt').includes(g);
+  const botTxt = !hasBot ? 'В этом режиме игра идёт только с живыми игроками или ботами комнаты.'
+    : (bot ? ('🟢 Сейчас на сервере есть бот: <b>'+bot.name+'</b> • Сложность: <b style="color:#fde047">'+bot.diff.n+'</b> (исчезнет через '+bot.leftSec+'с)')
+           : '⚪ Сейчас свободного бота на сервере нет — он появится в течение пары минут.');
+  openM(info.t, '<div style="font-size:13px;line-height:1.45;color:#cbd5e1">'+info.d+'</div><div style="padding:8px;background:#222631;border-radius:10px;font-size:12px">'+botTxt+'</div><button class="btn b-blue" onclick="closeM()">Понятно</button>');
+}
+
+const _origLobbyHelp = paintLobby;
+paintLobby = function(){
+  _origLobbyHelp();
+  const gKeys = Array.of('checkers','chess','ttt','croc');
+  document.querySelectorAll('#app .b-tile').forEach((el, i) => {
+    const top = el.querySelector('div');
+    if (top && gKeys[i]) top.insertAdjacentHTML('afterbegin', '<button class="pill" style="float:right;padding:2px 8px;font-size:11px" onclick="openGameHelp(\''+gKeys[i]+'\')">?</button>');
+  });
+  const maf = document.querySelector('#app .b-maf .row-sb');
+  if (maf) maf.insertAdjacentHTML('beforeend', '<button class="pill" style="padding:6px 10px" onclick="openGameHelp(\'mafia\')">?</button>');
+};
+
+// Честный реванш с тем же соперником (10 секунд на согласие)
+let remIv = null;
+const _origPaintRematch = paintMatch;
+paintMatch = function(){
+  _origPaintRematch();
+  if (!match || !match.st || !match.st.over) return;
+  const s = match.st, box = document.querySelector('#app .card'), oldBtn = box ? box.querySelector('button') : null;
+  if (!oldBtn) return;
+
+  const rq = s.rematchReq;
+  let remBtnHtml = '<button class="btn b-green btn-rematch" onclick="requestRematch10s()">🔄 Играть снова</button>';
+  if (rq && Date.now() < rq.exp) {
+    const sec = Math.max(1, Math.ceil((rq.exp - Date.now()) / 1000));
+    if (rq.from === match.side) remBtnHtml = '<button class="btn b-gold" disabled>⏳ Ждём соперника ('+sec+'с)...</button>';
+    else remBtnHtml = '<button class="btn b-green btn-rematch" onclick="acceptRematch10s()">✅ Принять реванш ('+sec+'с)</button>';
+  }
+  oldBtn.outerHTML = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' + remBtnHtml + '<button class="btn b-gray" onclick="leaveMatch()">В меню</button></div>';
+};
+
+async function requestRematch10s(){
+  if (!match || !match.st.over) return;
+  const s = match.st;
+  if (s.bet > 0 && me.coins < s.bet) return toast('Не хватает монет на ставку реванша!');
+  s.rematchReq = {from: match.side, exp: Date.now() + 10000};
+  await pushMatch(); paintMatch();
+  clearInterval(remIv);
+  remIv = setInterval(async () => {
+    if (!match || !match.st.over || !match.st.rematchReq) return clearInterval(remIv);
+    if (Date.now() >= match.st.rematchReq.exp) {
+      clearInterval(remIv);
+      toast('⏳ Соперник не принял реванш за 10 сек.');
+      return leaveMatch();
+    }
+    paintMatch();
+  }, 1000);
+
+  if (match.isBot) {
+    setTimeout(() => {
+      if (!match || !match.st.over || !match.st.rematchReq) return;
+      if (Math.random() < 0.78) acceptRematch10s();
+      else { clearInterval(remIv); toast('🤖 Бот ушёл отдыхать'); leaveMatch(); }
+    }, 2500);
+  }
+}
+
+async function acceptRematch10s(){
+  if (!match) return;
+  clearInterval(remIv);
+  const s = match.st, fresh = initBoardSt(s.game, s.rounds, s.bet, match.isBot, s.botName || '');
+  fresh.hostSkin = s.hostSkin; fresh.guestSkin = s.guestSkin;
+  if (match.isBot) fresh.botDiff = Array.of('easy','mid','hard')[Math.floor(Math.random()*3)];
+  match.st = fresh; match.lastTurn = 'w';
+  setInGame(true); await pushMatch(); paintMatch();
+}
+paintLobby();
+</script>
