@@ -2446,5 +2446,9 @@ async function devCreatePromo(){
 }
 
 const _origRefNewsBadge = refreshCloud;
-refreshCloud = async function(){ await _origRefNewsBadge(); updateNewsBadge(); };
+refreshCloud = async function(){ await _origRefNewsBadge(); updateNewsBadge(); if (curNav === 'play' && !match && !mafRoom && !crocRoom) paintLobby(); };
+updateNewsBadge();
+if (curNav === 'play' && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+</body>
+</html>
