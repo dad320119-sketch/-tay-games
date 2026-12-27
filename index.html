@@ -1001,3 +1001,44 @@ claimDailyGift = async function(){
   closeM();
 };
 </script>
+<script>
+// Сохраняем баланс, покупки и прогресс @Developer в облаке Supabase (больше не сбрасывается на 99999 при перезаходе)
+syncMeToDb = async function(){
+  if (!me) return;
+  $('vCoins').textContent = me.coins;
+  const payload = {display_name:me.display_name, coins:Number(me.coins||0), wins:Number(me.wins||0), losses:Number(me.losses||0), data:JSON.stringify(uData)};
+  const r = await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(me.id), {method:'PATCH', headers:H_SB, body:JSON.stringify(payload)});
+  if (isDev() && (!r.ok || (await r.text()) === '[]')) {
+    await fetch(SB_URL+'/rest/v1/tay_games_users', {method:'POST', headers:H_SB, body:JSON.stringify(Array.of(Object.assign({id:'@developer', username:'@Developer', pass_hash:DEV_PASS, role:'admin', banned_at:0}, payload)))});
+  }
+};
+
+const _origRefreshDevSave = refreshCloud;
+refreshCloud = async function(){
+  await _origRefreshDevSave();
+  if (isDev()) {
+    const devRow = allUsers.find(x => x.id === '@developer');
+    if (devRow) {
+      me.coins = Number(devRow.coins||0);
+      me.wins = Number(devRow.wins||0);
+      me.losses = Number(devRow.losses||0);
+      if (devRow.data) try { Object.assign(uData, JSON.parse(devRow.data)); } catch(e){}
+      $('vCoins').textContent = me.coins;
+    } else {
+      await syncMeToDb();
+    }
+  }
+};
+
+const _origDevSelf = openDevPanel;
+openDevPanel = function(){
+  _origDevSelf();
+  const mb = $('mBody'); if (!mb) return;
+  mb.insertAdjacentHTML('afterbegin',
+    '<div class="row-sb" style="padding:7px;background:#222631;border-radius:10px">' +
+      '<span>👑 <b>Мой баланс (@Developer):</b> <b style="color:#fde047">🪙 '+me.coins+'</b></span>' +
+      '<button class="btn b-green" style="width:auto;padding:5px 10px" onclick="admAct(\'@developer\',\'c\')">🪙 Изменить</button>' +
+    '</div>'
+  );
+};
+</script>
