@@ -3989,3 +3989,221 @@ paintLobby = function(){
 };
 if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+<script>
+// БЛОК А (1/2): Фикс "Памяти" при отправке фраз + 3D-переворот карточек в реальном времени + падение кнопки "Играть снова" без авто-выхода
+const fixMemCss = document.createElement('style');
+fixMemCss.textContent = `
+@keyframes cardFlipIn{0%{transform:perspective(400px) rotateY(90deg) scale(.9)}100%{transform:perspective(400px) rotateY(0deg) scale(1)}}
+.mem-card-flip{animation:cardFlipIn .32s cubic-bezier(.22,1.2,.36,1)}
+@keyframes btnFallAway{0%{opacity:1;transform:translateY(0) rotate(0deg)}100%{opacity:0;transform:translateY(90px) rotate(14deg)}}
+.btn-fall-away{animation:btnFallAway 1.8s cubic-bezier(.55,.06,.68,.19) forwards;pointer-events:none}
+`;
+document.head.appendChild(fixMemCss);
+
+renderMemoryField = function(s, mySide){
+  const cards = (s.memDeck || Array.of()).map((c, idx) => {
+    const show = c.open || c.done;
+    const bg = c.done ? '#065f46' : (c.open ? '#312e81' : '#1e293b');
+    const brd = c.done ? '#10b981' : (c.open ? '#818cf8' : '#334155');
+    return '<div class="'+(show?'mem-card-flip':'')+'" onclick="tapMemCard('+idx+')" style="aspect-ratio:1/1;background:'+bg+';border:2px solid '+brd+';border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:background .2s">' +
+      (show ? c.ic : '❓') + '</div>';
+  }).join('');
+  return '<div style="text-align:center;font-size:12px;color:#fde047;margin-bottom:6px">Пары: Вы <b>'+(mySide==='w'?s.wPairs:s.bPairs)+'</b> — Соперник <b>'+(mySide==='w'?s.bPairs:s.wPairs)+'</b></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-width:300px;margin:0 auto">'+cards+'</div>';
+};
+
+// Единый стабильный paintMatch: никакая фраза/эмодзи больше не ломает поле Памяти/УНО/Бильярда + плавное падение кнопки реванша
+paintMatch = function(){
+  if (!match) return;
+  const s = match.st, mySide = match.side, wait = !match.isBot && match.room.status === 'open';
+  if (s.turn === mySide && match.lastTurn !== mySide && !s.over && !s.roundBreak && (match.isBot || match.room.status === 'playing')) {
+    showTurnPop();
+  }
+  match.lastTurn = s.turn;
+
+  if (s.over) {
+    setInGame(false);
+    const won = s.over.win === mySide, rq = s.rematchReq, oppLeft = !!s.oppLeftOver;
+    let remBtn = '<button class="btn b-green btn-rematch" onclick="requestRematch10s()">🔄 Играть снова</button>';
+    let subNote = '';
+    if (oppLeft || (rq && rq.expired)) {
+      remBtn = '<button class="btn b-gray btn-fall-away" disabled>🔄 Играть снова</button>';
+      subNote = '<div style="font-size:11px;color:#94a3b8;margin-top:4px">'+(oppLeft?'Соперник вышел из комнаты':'Время на реванш вышло')+'</div>';
+    } else if (rq && Date.now() < rq.exp) {
+      const sec = Math.max(1, Math.ceil((rq.exp - Date.now()) / 1000));
+      remBtn = rq.from === mySide
+        ? '<button class="btn b-gold" disabled>⏳ Ждём ('+sec+'с)...</button>'
+        : '<button class="btn b-green btn-rematch" onclick="acceptRematch10s()">✅ Принять ('+sec+'с)</button>';
+    }
+    $('app').innerHTML = '<div class="card" style="text-align:center;padding:24px"><h2>'+(won?'🏆 Победа!':'😔 Поражение')+'</h2>' +
+      '<div style="margin:8px 0;color:#fde047;font-weight:800">'+(won?'+':'')+s.over.delta+' 🪙</div>' + subNote +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+remBtn+'<button class="btn b-gray" onclick="leaveMatch()">В меню</button></div></div>';
+    return;
+  }
+
+  if (s.roundBreak) {
+    const rb = s.roundBreak, left = Math.max(1, Math.ceil((rb.endAt - Date.now()) / 1000));
+    $('app').innerHTML = '<div class="card" style="text-align:center;padding:24px"><h2 style="color:#fde047">⏳ Раунд '+rb.r+' завершён!</h2>' +
+      '<div style="margin:6px 0">Победил: <b>'+esc(rb.winName)+'</b> (+'+rb.coins+' 🪙)</div><div class="pill">Раунд '+(rb.r+1)+' через '+left+' сек.</div></div>';
+    return;
+  }
+
+  const opp = mySide==='w' ? (match.room.guest_name||'Ожидание...') : match.room.host_name;
+  const em = s.emote && (Date.now() - Number(s.emote.ts||0) < 6000) ? s.emote : null;
+  const oppEmHtml = (em && em.u !== me.display_name) ? ('<span class="nick-em">'+esc(em.t)+'</span>') : '';
+  const myEmHtml = (em && em.u === me.display_name) ? ('<span class="nick-em">'+esc(em.t)+'</span>') : '';
+
+  let fieldHtml = '';
+  if (wait) {
+    fieldHtml = '<div style="text-align:center;padding:26px 12px;color:#f59e0b"><div>⏳ Ожидание соперника...</div>' +
+      '<button class="btn b-purp" style="width:auto;padding:8px 16px;margin-top:12px" onclick="openRoomInviteModal()">👥 Позвать друга</button></div>';
+  } else if (s.game === 'mem') fieldHtml = renderMemoryField(s, mySide);
+  else if (s.game === 'uno') fieldHtml = renderUnoField(s, mySide);
+  else if (s.game === 'pool') fieldHtml = renderPoolField(s, mySide);
+  else if (s.game === 'sb') fieldHtml = renderSeaBattleField(s, mySide);
+  else if (s.game === 'ttt') {
+    fieldHtml = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:290px;margin:8px auto">' +
+      s.board.map((v,i)=>'<div onclick="tapTtt('+i+')" style="aspect-ratio:1/1;background:#1e293b;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;cursor:pointer;color:'+(v==='w'?'#a855f7':'#22d3ee')+'">'+(v==='w'?'✕':(v==='b'?'◯':''))+'</div>').join('') + '</div>';
+  } else {
+    const bSk = BOARD_SKINS.find(x=>x.id===uData.boardSkin)||BOARD_SKINS[0];
+    const wSk = PIECE_SKINS.find(x=>x.id===(uData.showEnemySkins!==false?s.hostSkin:uData.pieceSkin))||PIECE_SKINS[0];
+    const bPSk = PIECE_SKINS.find(x=>x.id===(uData.showEnemySkins!==false?s.guestSkin:uData.pieceSkin))||PIECE_SKINS[0];
+    const mvs = s.sel ? getMoves(s, s.sel[0], s.sel[1]) : Array.of();
+    let cells = '';
+    for (let i=0;i<64;i++) {
+      const r = mySide==='w'?Math.floor(i/8):(7-Math.floor(i/8)), c = mySide==='w'?(i%8):(7-(i%8));
+      const p = s.board[r][c], isSel = s.sel && s.sel[0]===r && s.sel[1]===c, isMv = mvs.some(m=>m.tr===r&&m.tc===c);
+      let pHtml = '';
+      if (p) {
+        if (s.game==='checkers') pHtml = '<div class="piece" style="background:'+(p.s==='w'?wSk.w:bPSk.b)+';color:'+(p.s==='w'?'#111':'#fff')+';border:2px solid #000">'+(p.k?'👑':'')+'</div>';
+        else pHtml = '<span style="font-size:min(7vw,28px);color:'+(p.s==='w'?wSk.w:bPSk.b)+';text-shadow:0 1px 3px #000">'+CHESS_GLYPH[p.s+p.t]+'</span>';
+      } else if (isMv) pHtml = '<div class="dot"></div>';
+      cells += '<div class="cell" onclick="tapCell('+r+','+c+')" style="background:'+((r+c)%2?bSk.d:bSk.l)+(isSel?';box-shadow:inset 0 0 0 3px #f59e0b':'')+'">'+pHtml+'</div>';
+    }
+    const glowCls = (!wait && s.turn === mySide && (match.isBot || match.room.status === 'playing')) ? ' board-my-turn' : '';
+    fieldHtml = '<div class="board'+glowCls+'">'+cells+'</div>';
+  }
+
+  const turnTxt = (match.isBot && s.turn==='b') ? '🤔 Бот думает (5с)...' : (s.turn===mySide ? 'Ваш ход' : 'Ход соперника');
+  const ems = QUICK_EMOTES.concat(uData.customPhrases||Array.of()).map(e=>'<button class="pill" style="white-space:nowrap" onclick="sendLiveEmote(\''+esc(e)+'\')">'+esc(e)+'</button>').join('');
+
+  $('app').innerHTML =
+    '<div class="card">' +
+      '<div class="row-sb" style="margin-bottom:6px"><div><b>👤 '+esc(opp)+' ('+(mySide==='w'?s.bScore:s.wScore)+')</b>'+oppEmHtml+'</div>' +
+      '<button class="btn '+(wait?'b-gray':'b-red')+'" style="width:auto;padding:4px 10px" onclick="confirmExitMatch('+(wait?1:0)+')">'+(wait?'Выйти':'Сдаться')+'</button></div>' +
+      '<div class="row-sb" style="font-size:11px;color:#94a3b8;margin-bottom:6px"><span>Раунд '+s.curRound+'/'+s.rounds+(s.bet?' • '+s.bet+' 🪙':'')+'</span><span id="mClk">'+fmtClock(s.bTime)+' | Ход: '+s.turnLeft+'с | '+fmtClock(s.wTime)+'</span></div>' +
+      fieldHtml +
+      '<div class="row-sb" style="margin-top:6px"><div><b>👤 '+esc(me.display_name)+' ('+(mySide==='w'?s.wScore:s.bScore)+')</b>'+myEmHtml+'</div><span class="pill">'+turnTxt+'</span></div>' +
+      '<div style="display:flex;gap:5px;overflow-x:auto;padding-top:6px;margin-top:6px;border-top:1px solid #282d3a">'+ems+'</div>' +
+    '</div>';
+  if (s.game === 'pool' && !wait) bindPoolCanvas();
+};
+</script>
+<script>
+// БЛОК Б (2/2): Кнопка "👥 Позвать друга" внутри всех комнат ожидания + убираем лишнюю кнопку в Друзьях + падение кнопки реванша + мелкий текст "2 играют"
+function openRoomInviteModal(){
+  const fids = uData.friends || Array.of();
+  if (!fids.length) {
+    return openM('👥 Позвать друга', '<div style="text-align:center;color:#94a3b8;padding:10px">У вас пока нет добавленных друзей. Добавьте друга по ID во вкладке «Друзья»!</div><button class="btn b-blue" onclick="closeM()">Понятно</button>');
+  }
+  const rows = fids.map(fid => {
+    const u = allUsers.find(x => x.id === fid); if (!u) return '';
+    let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+    const st = getFriendOnlineStatus(u);
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+      '<div style="display:flex;align-items:center;gap:8px">'+renderAvatarCircle(d, 34) +
+        '<div><b>'+fmtNick(u.display_name, d.nickStyle)+'</b><div style="font-size:10px;color:'+st.color+'">'+st.text+'</div></div></div>' +
+      '<button class="btn b-purp" style="width:auto;padding:6px 12px;font-size:11px" onclick="inviteFriendToGame(\''+u.id+'\');closeM()">Позвать</button>' +
+    '</div>';
+  }).join('');
+  openM('👥 Позвать друга в комнату', rows || '<div style="color:#94a3b8;text-align:center">Список друзей пуст</div>');
+}
+
+// Добавляем кнопку "👥 Позвать друга" также в комнаты ожидания Крокодила и Мафии
+const _origCrocInvBtn = paintCroc;
+paintCroc = function(){
+  _origCrocInvBtn();
+  if (!crocRoom) return;
+  const s = JSON.parse(crocRoom.state);
+  if (s.phase === 'wait' && crocRoom.host_id === me.id) {
+    const card = document.querySelector('#app .card');
+    if (card && !card.querySelector('[data-crinv]')) {
+      card.insertAdjacentHTML('beforeend', '<button data-crinv="1" class="btn b-purp" style="margin-top:6px" onclick="openRoomInviteModal()">👥 Позвать друга</button>');
+    }
+  }
+};
+
+const _origMafInvBtn = paintMafia;
+paintMafia = function(){
+  _origMafInvBtn();
+  if (!mafRoom) return;
+  const s = JSON.parse(mafRoom.state);
+  if (s.phase === 'wait' && mafRoom.host_id === me.id) {
+    const card = document.querySelector('#app .card');
+    if (card && !card.querySelector('[data-mfinv]')) {
+      card.insertAdjacentHTML('beforeend', '<button data-mfinv="1" class="btn b-purp" style="margin-top:6px" onclick="openRoomInviteModal()">👥 Позвать друга</button>');
+    }
+  }
+};
+
+// Убираем лишнюю кнопку "⚔️ Позвать" из вкладки Друзья
+const _origFriendsCleanBtn = paintFriends;
+paintFriends = function(){
+  _origFriendsCleanBtn();
+  document.querySelectorAll('#app .card button').forEach(btn => {
+    if (btn.textContent.includes('Позвать')) btn.remove();
+  });
+};
+
+// Плавное падение кнопки "Играть снова" вниз без авто-выкидывания в меню
+requestRematch10s = async function(){
+  if (!match || !match.st.over) return;
+  const s = match.st;
+  if (s.bet > 0 && me.coins < s.bet) return toast('Не хватает монет на ставку реванша!');
+  s.rematchReq = {from: match.side, exp: Date.now() + 10000, expired: false};
+  await pushMatch(); paintMatch();
+  clearInterval(remIv);
+  remIv = setInterval(async () => {
+    if (!match || !match.st.over || !match.st.rematchReq) return clearInterval(remIv);
+    if (Date.now() >= match.st.rematchReq.exp) {
+      clearInterval(remIv);
+      match.st.rematchReq.expired = true;
+      await pushMatch();
+      paintMatch();
+      return;
+    }
+    paintMatch();
+  }, 1000);
+
+  if (match.isBot) {
+    setTimeout(async () => {
+      if (!match || !match.st.over || !match.st.rematchReq) return;
+      if (Math.random() < 0.78) acceptRematch10s();
+      else {
+        clearInterval(remIv);
+        match.st.oppLeftOver = true;
+        paintMatch();
+      }
+    }, 2500);
+  }
+};
+
+const _origLeaveRemFall = leaveMatch;
+leaveMatch = async function(silent){
+  if (match && match.st && match.st.over && !silent) {
+    match.st.oppLeftOver = true;
+    await pushMatch();
+  }
+  await _origLeaveRemFall(silent);
+};
+
+// Уменьшаем размер текста "• 🟢 2 играют" на карточках игр
+const _origLobbySmallLive = paintLobby;
+paintLobby = function(){
+  _origLobbySmallLive();
+  document.querySelectorAll('#app .bento-top .g-glass span').forEach(sp => {
+    if (sp.textContent.includes('играют')) sp.style.fontSize = '9.5px';
+  });
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
