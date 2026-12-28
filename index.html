@@ -842,3 +842,62 @@ async function enterPortal(){
 </script>
 </body>
 </html>
+<script>
+// Возвращаем полноценный экран Входа и Регистрации с @username (юзом), ником и паролем
+let authMode = 'log';
+
+paintAuth = function(){
+  resetUData();
+  setInGame(true);
+  const isReg = authMode === 'reg';
+  $('app').innerHTML =
+    '<div class="card" style="margin-top:16px">' +
+      '<h2 style="text-align:center;margin-bottom:4px">🎮 TAYTEAM GAMES</h2>' +
+      '<p style="text-align:center;font-size:12px;color:#94a3b8;margin-bottom:12px">Игровой портал и мультиплеер</p>' +
+      '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px">' +
+        '<button class="btn ' + (!isReg ? 'b-blue' : 'b-gray') + '" onclick="authMode=\'log\';paintAuth()">🔑 Вход</button>' +
+        '<button class="btn ' + (isReg ? 'b-green' : 'b-gray') + '" onclick="authMode=\'reg\';paintAuth()">📝 Регистрация</button>' +
+      '</div>' +
+      (isReg ? '<input id="aNick" placeholder="Ваш игровой ник (видят все)">' : '') +
+      '<input id="aUser" placeholder="@username (логин для входа)">' +
+      '<input id="aPass" type="password" placeholder="Пароль">' +
+      '<button class="btn ' + (isReg ? 'b-green' : 'b-blue') + '" onclick="doAuth(\'' + authMode + '\')">' + (isReg ? 'Создать аккаунт (+300 🪙)' : 'Войти в аккаунт') + '</button>' +
+    '</div>';
+};
+
+doAuth = async function(mode){
+  resetUData();
+  const rawUser = ($('aUser')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+  const nick = mode === 'reg' ? ($('aNick')?.value || '').trim() : rawUser;
+  const pass = ($('aPass')?.value || '').trim();
+
+  if (!rawUser || rawUser.length < 2 || pass.length < 3) return toast('Введите @username (от 2 симв.) и пароль (от 3 симв.)!');
+  if (mode === 'reg' && nick.length < 2) return toast('Введите отображаемый ник (от 2 симв.)!');
+
+  if (rawUser === 'developer') {
+    if (pass !== DEV_PASS) return toast('Неверный секретный пароль разработчика!');
+    me = {id:'@developer', username:'@Developer', display_name:'@Developer', coins:99999, wins:0, losses:0, role:'admin'};
+    localStorage.setItem('tay_uid', '@developer');
+    return enterPortal();
+  }
+
+  const rows = await sb('tay_games_users?username=eq.' + encodeURIComponent(rawUser));
+  if (mode === 'reg') {
+    if (rows.length) return toast('Этот @username уже занят!');
+    const u = {id:'U_'+Date.now(), username:rawUser, display_name:nick, pass_hash:pass, coins:300, wins:0, losses:0, role:'player', banned_at:0, data:JSON.stringify(uData)};
+    await fetch(SB_URL + '/rest/v1/tay_games_users', {method:'POST', headers:H_SB, body:JSON.stringify([u])});
+    me = u; localStorage.setItem('tay_uid', u.id);
+    return enterPortal();
+  }
+
+  const u = rows[0];
+  if (!u || u.pass_hash !== pass) return toast('Неверный @username или пароль!');
+  if (u.banned_at && Date.now() < u.banned_at) return toast('🚫 Аккаунт заблокирован');
+  me = u;
+  if (u.data) try { Object.assign(uData, JSON.parse(u.data)); } catch(e){}
+  localStorage.setItem('tay_uid', u.id);
+  enterPortal();
+};
+
+if (!me) paintAuth();
+</script>
