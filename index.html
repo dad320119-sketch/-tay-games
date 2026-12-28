@@ -4207,3 +4207,40 @@ paintLobby = function(){
 };
 if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+<script>
+// Рокировка в шахматах (вправо и влево на 2 клетки, когда король и ладья не тронуты) + превращение пешки в ферзя
+const _origGetMovesCastle = getMoves;
+getMoves = function(st, r, c){
+  const res = _origGetMovesCastle(st, r, c);
+  if (st.game !== 'chess') return res;
+  const b = st.board, p = b[r]?.[c];
+  if (p && p.t === 'K' && !p.moved && c === 4 && (r === 7 || r === 0)) {
+    const rRight = b[r]?.[7];
+    if (rRight && rRight.t === 'R' && rRight.s === p.s && !rRight.moved && !b[r][5] && !b[r][6]) {
+      res.push({fr:r, fc:c, tr:r, tc:6, castle:'R'});
+    }
+    const rLeft = b[r]?.[0];
+    if (rLeft && rLeft.t === 'R' && rLeft.s === p.s && !rLeft.moved && !b[r][1] && !b[r][2] && !b[r][3]) {
+      res.push({fr:r, fc:c, tr:r, tc:2, castle:'L'});
+    }
+  }
+  return res;
+};
+
+const _origApplyMoveCastle = applyMove;
+applyMove = async function(mv){
+  if (match && match.st && match.st.game === 'chess') {
+    const b = match.st.board, p = b[mv.fr]?.[mv.fc];
+    if (p) {
+      p.moved = true;
+      if (p.t === 'P' && ((p.s === 'w' && mv.tr === 0) || (p.s === 'b' && mv.tr === 7))) p.t = 'Q';
+      if (mv.castle === 'R' && b[mv.fr]?.[7]) {
+        b[mv.fr][5] = b[mv.fr][7]; b[mv.fr][5].moved = true; b[mv.fr][7] = null;
+      } else if (mv.castle === 'L' && b[mv.fr]?.[0]) {
+        b[mv.fr][3] = b[mv.fr][0]; b[mv.fr][3].moved = true; b[mv.fr][0] = null;
+      }
+    }
+  }
+  await _origApplyMoveCastle(mv);
+};
+</script>
