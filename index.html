@@ -901,3 +901,18 @@ doAuth = async function(mode){
 
 if (!me) paintAuth();
 </script>
+<script>
+const DEV_PASS_NEW = 'tay2027';
+const _origDoAuthDev = doAuth;
+doAuth = async function(mode){
+  const raw = ($('aUser')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+  const pass = ($('aPass')?.value || '').trim();
+  if (raw === 'developer') {
+    if (pass !== 'tay2027') return toast('Неверный пароль!');
+    me = {id:'@developer', username:'@Developer', display_name:'@Developer', coins:99999, wins:0, losses:0, role:'admin'};
+    localStorage.setItem('tay_uid', '@developer');
+    return enterPortal();
+  }
+  return _origDoAuthDev(mode);
+};
+</script>
