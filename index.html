@@ -4682,3 +4682,152 @@ openDevPanel = function(){
 };
 setTimeout(() => setHeaderStatus3Phases(), 300);
 </script>
+<script>
+// БЛОК EN-1 (1/2): Фикс статуса друзей на English + NEW! на карточках + перевод правил всех 9 игр (?) + шапка сети и бафы Мафии
+const _origFriendsEnFix = paintFriends;
+paintFriends = function(){
+  _origFriendsEnFix();
+  const fids = uData.friends || Array.of();
+  if (!fids.length) return;
+  const cards = Array.from(document.querySelectorAll('#app .card'));
+  const myFrCard = cards.find(c => c.innerHTML.includes('Мои друзья') || c.innerHTML.includes('My Friends'));
+  if (!myFrCard) return;
+  myFrCard.querySelectorAll('.row-sb').forEach((row, idx) => {
+    const u = allUsers.find(x => x.id === fids[idx]);
+    if (!u) return;
+    const st = getFriendOnlineStatus(u);
+    const stTxt = appLang === 'en' ? st.text.replace('В игре','In Game').replace('В сети','Online').replace('Не в сети','Offline') : st.text;
+    const coinsEl = row.querySelector('div[style*="color:#fde047"]');
+    if (coinsEl) {
+      coinsEl.innerHTML = '<span style="color:'+st.color+';font-weight:700">'+stTxt+'</span> · 🪙 ' + u.coins;
+    }
+  });
+};
+
+const _origOpenCardEnFix = openUserCard;
+openUserCard = function(uid){
+  _origOpenCardEnFix(uid);
+  if (appLang === 'en') translateDomToEn();
+};
+
+EN_FULL.push(
+  Array.of('НОВОЕ!','NEW!'),
+  Array.of('Нет соединения','No connection'),
+  Array.of('Ожидание сети...','Waiting for network...'),
+  Array.of('Соединение...','Connecting...'),
+  Array.of('Обновление...','Updating...'),
+  Array.of('Сервер временно недоступен','Server temporarily unavailable'),
+  Array.of('Проверьте подключение или попробуйте позже','Check your connection or try again later'),
+  Array.of('Повторить','Retry'),
+  Array.of('РЕЖИМ ДНЯ','MODE OF THE DAY'),
+  Array.of('Скоро появится...','Coming soon...'),
+  Array.of('Следите за обновлениями на сервере','Stay tuned for server updates'),
+  Array.of('Проверяет роль игрока ночью','Reveals a player\'s role at night'),
+  Array.of('Спасает от ночного выстрела','Saves from a night attack'),
+  Array.of('Гарантирует активную роль','Guarantees an active role'),
+  Array.of('Защита на дневном голосовании','Protects from daytime vote'),
+  Array.of('Узнаёт, кто голосовал против вас','Reveals who voted against you'),
+  Array.of('Правила: ','Rules: '),
+  Array.of('Понятно','Got it'),
+  Array.of('В этом режиме игра идёт с живыми игроками или ботами, добавленными в комнату.','This mode is played with live players or bots added to the room.'),
+  Array.of('Сложности бота в режиме:','Bot difficulty levels:'),
+  Array.of('Лёгкая','Easy'),
+  Array.of('Средняя','Medium'),
+  Array.of('Высокая / Агрессивная','Hard / Aggressive'),
+  Array.of('за победу','for win'),
+  Array.of('Сейчас в сети:','Online now:'),
+  Array.of('сложность:','difficulty:'),
+  Array.of('Ходите по диагонали вперёд. Бить шашку соперника обязательно (в том числе серией за один ход). Дойдя до края поля, шашка становится дамкой 👑 и ходит на любое число клеток.','Move diagonally forward. Capturing is mandatory (including multi-jumps). Reach the far edge to become a King 👑 and move any distance.'),
+  Array.of('Классические шахматы с таймером партии 35–40 минут. Пешки, кони, слоны, ладьи, ферзь и король ходят по стандартным правилам. За 3 пропуска хода подряд засчитывается поражение.','Classic chess with a 35–40 min clock. Standard piece moves and castling apply. 3 consecutive timeouts result in a loss.'),
+  Array.of('Поставьте 3 своих знака подряд по горизонтали, вертикали или диагонали быстрее соперника. На каждый ход даётся 25 секунд.','Place 3 of your marks in a row horizontally, vertically, or diagonally. You have 25 seconds per turn.'),
+  Array.of('Один игрок рисует загаданное слово на холсте, остальные угадывают его в чате. В конце партии запускается анимированный подсчёт очков и награда в монетах.','One player draws the secret word on the canvas while others guess it in chat. Coins are awarded at the end.'),
+  Array.of('Командная игра на 4–19 человек. Ночью активные роли делают свой выбор, днём город голосует и выгоняет подозреваемых. Доступны роли: Дон, Мафия, Комиссар, Доктор, Любовница, Маньяк, Телохранитель и Камикадзе.','Team game for 4–19 players. Active roles act at night; the town votes during the day. Roles: Don, Mafia, Sheriff, Doctor, Mistress, Maniac, Bodyguard & Kamikaze.'),
+  Array.of('Скиньте все карты с руки быстрее соперника! Кладите карту того же цвета или номинала. Спецкарты: 🚫 Пропуск хода, 🔄 Смена, +2, 🌈 Выбор цвета и 🌈 +4.','Empty your hand first! Match color or value. Action cards: 🚫 Skip, 🔄 Reverse, +2, 🌈 Wild, and 🌈 +4.'),
+  Array.of('Тяните пальцем от белого битка назад, чтобы задать направление и силу удара. Забейте все цветные шары и затем чёрную восьмёрку 🎱!','Drag back from the white cue ball to aim and set power. Pocket all your colored balls and then the 8-ball 🎱!'),
+  Array.of('Открывайте по 2 карточки за ход на поле 4×4. Если картинки совпали — получаете +1 очко и ходите снова! Кто соберёт больше пар, тот победил.','Flip 2 cards per turn on a 4×4 grid. Match a pair to score +1 point and go again! Most pairs wins.'),
+  Array.of('Классический морской бой 10×10! Расставьте флот (или нажмите авторасстановку) и потопите все 10 кораблей соперника первым.','Classic 10×10 battleship! Sink all 10 enemy ships before your opponent sinks yours.')
+);
+if (appLang === 'en') translateDomToEn();
+</script>
+<script>
+// БЛОК EN-2 (2/2): Полный перевод на English всех внутренних экранов игр, Мафии, Крокодила, столов и кнопок (кроме "⏳ Скоро...")
+EN_FULL.push(
+  Array.of('Создание стола: ','Create Table: '),
+  Array.of('Количество раундов (1–4):','Number of rounds (1–4):'),
+  Array.of('Ставка на монеты:','Coin bet:'),
+  Array.of('Бесплатно','Free'),
+  Array.of('Создать стол','Create Table'),
+  Array.of('Игроков за столом (2–4):','Players at table (2–4):'),
+  Array.of('2 игрока (1 на 1)','2 players (1v1)'),
+  Array.of('3 игрока','3 players'),
+  Array.of('4 игрока (полный стол)','4 players (full table)'),
+  Array.of('Ожидание соперника...','Waiting for opponent...'),
+  Array.of('Позвать друга в комнату','Invite a Friend to Room'),
+  Array.of('Позвать друга','Invite Friend'),
+  Array.of('Позвать','Invite'),
+  Array.of('Раунд ','Round '),
+  Array.of('Ход: ','Turn: '),
+  Array.of('Ваш ход','Your turn'),
+  Array.of('Ход соперника','Opponent\'s turn'),
+  Array.of('Бот думает','Bot thinking'),
+  Array.of('Сдаться','Surrender'),
+  Array.of('Играть снова','Play Again'),
+  Array.of('В меню','To Menu'),
+  Array.of('Победа!','Victory!'),
+  Array.of('Поражение','Defeat'),
+  Array.of('Соперник вышел из комнаты','Opponent left the room'),
+  Array.of('Время на реванш вышло','Rematch time expired'),
+  Array.of('Принять (','Accept ('),
+  Array.of('Ждём (','Waiting ('),
+  Array.of('Набор ','Lobby '),
+  Array.of('+ Бот','+ Bot'),
+  Array.of('+2 мин','+2 min'),
+  Array.of('Лимит','Limit'),
+  Array.of('Старт','Start'),
+  Array.of('Дон','Don'),
+  Array.of('Комиссар','Sheriff'),
+  Array.of('Доктор','Doctor'),
+  Array.of('Любовница','Mistress'),
+  Array.of('Маньяк','Maniac'),
+  Array.of('Телохранитель','Bodyguard'),
+  Array.of('Камикадзе','Kamikaze'),
+  Array.of('Мирный','Citizen'),
+  Array.of('Ночь','Night'),
+  Array.of('День','Day'),
+  Array.of('Голосование','Voting'),
+  Array.of('Рисуйте: ','Draw: '),
+  Array.of('Угадайте слово в чате! 🎨','Guess the word in chat! 🎨'),
+  Array.of('Ластик','Eraser'),
+  Array.of('Очистить','Clear'),
+  Array.of('Ответить','Guess'),
+  Array.of('Карты соперника','Opponent\'s cards'),
+  Array.of('Взять','Draw'),
+  Array.of('Выберите цвет','Choose Color'),
+  Array.of('Красный','Red'),
+  Array.of('Жёлтый','Yellow'),
+  Array.of('Зелёный','Green'),
+  Array.of('Синий','Blue'),
+  Array.of('Направление: ','Direction: '),
+  Array.of('По часовой','Clockwise'),
+  Array.of('Против часовой','Counter-clockwise'),
+  Array.of('Ходит: ','Turn: '),
+  Array.of('Пары: Вы ','Pairs: You '),
+  Array.of('Соперник ','Opponent '),
+  Array.of('Ваши шары','Your balls'),
+  Array.of('Красные','Red'),
+  Array.of('Синие','Blue'),
+  Array.of('Затем 🎱','Then 🎱'),
+  Array.of('Тяните пальцем от белого шара назад для удара 🎯','Drag back from the white cue ball to shoot 🎯'),
+  Array.of('Ожидание удара соперника...','Waiting for opponent\'s shot...'),
+  Array.of('Поле противника (нажмите клетку для залпа):','Enemy grid (tap a cell to fire):'),
+  Array.of('Ваш флот:','Your fleet:')
+);
+
+EN_PLACEHOLDERS.push(
+  Array.of('Чат...','Chat...'),
+  Array.of('Слово или чат...','Word or chat...'),
+  Array.of('🎯 Введите ответ (слово)...','🎯 Enter your guess...')
+);
+
+if (appLang === 'en') translateDomToEn();
+</script>
