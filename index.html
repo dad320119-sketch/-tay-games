@@ -1093,3 +1093,83 @@ paintShop = function(){
 };
 if (me && curNav === 'play') paintLobby();
 </script>
+<script>
+// Полный перевод на English (карточки игр, NEW!, Админ, Чат, Пинг и Скорость снега в Настройках) — без трогания "⏳ Скоро..." на Морском бое
+EN_DICT.push(
+  ['Чат','Chat'],['Все','All'],['Ник','Nick'],['Мафия','Mafia'],['Фразы','Phrases'],
+  ['Фразы и промокоды','Phrases & Promos'],['Свои фразы в чат','Custom chat phrases'],
+  ['Куплено','Bought'],['Дерзкий набор','Sassy Pack'],['Королевский','Royal Pack'],
+  ['Огненная лава','Fire Lava'],['Кибер-неон','Cyber Neon'],['Императорский','Imperial'],
+  ['Неон Киберпанк','Neon Cyberpunk'],['Изумруд','Emerald'],['Золотой обсидиан','Golden Obsidian'],
+  ['Циан / Розовый','Cyan / Pink'],['Рубин / Сапфир','Ruby / Sapphire'],['Золото / Аметист','Gold / Amethyst'],
+  ['Документы','Documents'],['Защита','Shield'],['Активная роль','Active Role'],['Алиби','Alibi'],['Детектор лжи','Lie Detector'],
+  ['Проверяет роль игрока ночью','Reveals a player role at night'],['Спасает от ночного выстрела','Saves from a night attack'],
+  ['Гарантирует активную роль','Guarantees an active role'],['Защита на дневном голосовании','Protects from daytime vote'],
+  ['Узнаёт, кто голосовал против вас','Reveals who voted against you'],['Настройки','Settings'],
+  ['Светлая тема','Light Theme'],['Вибрация','Vibration'],['Звуки','Sounds'],['Пинг','Ping'],
+  ['Скорость снега','Snow Speed'],['Забрать награду','Claim Reward'],
+  ['Сегодняшняя награда уже получена! Возвращайтесь завтра.','Today reward already claimed! Come back tomorrow.'],
+  ['Новостей пока нет','No news yet'],['По типу УНО • 2–4','UNO Style • 2–4'],
+  ['Новое!','NEW!'],['НОВОЕ!','NEW!'],['Популярное!','POPULAR!']
+);
+
+tr = function(s){
+  if (appLang !== 'en' || !s) return s;
+  let r = String(s).replace(/⏳ Скоро\.\.\./g, '___SOON_LOCK___');
+  EN_DICT.forEach(([a, b]) => { if (r.includes(a)) r = r.split(a).join(b); });
+  return r.replace(/___SOON_LOCK___/g, '⏳ Скоро...');
+};
+
+const _origStaticFull = applyLangStatic;
+applyLangStatic = function(){
+  _origStaticFull();
+  if ($('n_chat')) $('n_chat').innerHTML = '<span>💬</span>' + (appLang==='en' ? 'Chat' : 'Чат');
+  if ($('devBtn')) $('devBtn').innerHTML = '🛠️ ' + (appLang==='en' ? 'Admin' : 'Админ');
+};
+
+openSettings = function(){
+  openM('⚙️ Настройки',
+    '<div class="row-sb"><span>🌗 Светлая тема</span><button class="tgl '+(appTheme==='light'?'on':'')+'" onclick="appTheme=appTheme===\'light\'?\'dark\':\'light\';localStorage.setItem(\'tay_theme\',appTheme);applyLangStatic();openSettings()"></button></div>'+
+    '<div class="row-sb"><span>📳 Вибрация</span><button class="tgl '+(appVibro?'on':'')+'" onclick="appVibro=!appVibro;localStorage.setItem(\'tay_vibro\',appVibro?\'1\':\'0\');openSettings()"></button></div>'+
+    '<div class="row-sb"><span>🔊 Звуки</span><button class="tgl '+(sfxOn?'on':'')+'" onclick="sfxOn=!sfxOn;localStorage.setItem(\'tay_sfx\',sfxOn?\'1\':\'0\');openSettings()"></button></div>'+
+    '<div class="row-sb"><span>🌐 Язык / Language</span><button class="pill" onclick="appLang=appLang===\'ru\'?\'en\':\'ru\';localStorage.setItem(\'tay_lang\',appLang);applyLangStatic();openSettings();goNav(curNav)">'+(appLang==='ru'?'🇷🇺 Русский':'🇬🇧 English')+'</button></div>'+
+    '<div class="row-sb"><span>📡 Пинг</span><span class="pill" id="pingVal" style="color:#4ade80">⏳ ...</span></div>'+
+    '<div class="fps-box" style="min-height:auto"><div class="row-sb"><b>❄️ Скорость снега: <span id="snSpdV">'+snowSpeedMul+'×</span></b><span style="font-size:10px;color:#94a3b8">0.4× — 2.5×</span></div><input type="range" min="0.4" max="2.5" step="0.1" value="'+snowSpeedMul+'" oninput="snowSpeedMul=Number(this.value);localStorage.setItem(\'tay_snow_spd\',snowSpeedMul);$(\'snSpdV\').textContent=snowSpeedMul+\'×\'"></div>'+
+    '<div class="fps-box"><div class="row-sb"><b>⚡ FPS: <span id="fpsV">'+appFps+'</span></b><span style="font-size:10px;color:#94a3b8">20 — 45 — 70</span></div><input type="range" min="20" max="70" value="'+appFps+'" oninput="appFps=Number(this.value);localStorage.setItem(\'tay_fps\',appFps);$(\'fpsV\').textContent=appFps"><canvas id="fpsBall" width="260" height="44" style="width:100%;height:44px"></canvas></div>'
+  );
+  const t0 = performance.now();
+  fetch(SB_URL+'/rest/v1/tay_games_users?select=id&limit=1',{method:'HEAD',headers:H_SB}).then(()=>{
+    const ms = Math.max(12, Math.round(performance.now()-t0));
+    if ($('pingVal')) $('pingVal').textContent = ms + (appLang==='en'?' ms':' мс');
+  }).catch(()=>{ if ($('pingVal')) $('pingVal').textContent = 'Offline'; });
+  let bx=20,vx=3.2;const anim=()=>{const c=$('fpsBall');if(!c||$('mWrap').classList.contains('hidden'))return;const ctx=c.getContext('2d');ctx.clearRect(0,0,260,44);bx+=vx;if(bx<12||bx>248)vx*=-1;ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(bx,22+Math.sin(bx*.08)*10,9,0,Math.PI*2);ctx.fill();requestAnimationFrame(anim);};requestAnimationFrame(anim);
+};
+
+applyLangStatic();
+if (me && curNav) goNav(curNav);
+</script>
+<script>
+// Морской бой: до 01.01.2027 15:00 ВЛД стоит в самом низу ("⏳ Скоро..."), а ровно в момент выхода перелетает на самый верх с плашкой "НОВОЕ! / NEW!"
+function sortGamesByRelease(){
+  const sbOpen = isSeaBattleOpen();
+  const ord = sbOpen
+    ? {sb:0, uno:1, pool:2, mem:3, mafia:4, checkers:5, chess:6, croc:7, ttt:8}
+    : {uno:1, pool:2, mem:3, mafia:4, checkers:5, chess:6, croc:7, ttt:8, sb:99};
+  GAMES_CAT.sort((a, b) => (ord[a.id] ?? 50) - (ord[b.id] ?? 50));
+}
+sortGamesByRelease();
+
+const _origLobbySbPos = paintLobby;
+paintLobby = function(){
+  sortGamesByRelease();
+  _origLobbySbPos();
+  if (isSeaBattleOpen()) {
+    const sbCard = Array.from(document.querySelectorAll('#app .g-glass')).find(c => c.innerHTML.includes('Морской бой') || c.innerHTML.includes('Sea Battle'));
+    if (sbCard && !sbCard.querySelector('.st-new')) {
+      const subDiv = sbCard.querySelector('div[style*="margin:8px"] div');
+      if (subDiv) subDiv.innerHTML = '<span class="g-sticker st-new">' + (appLang==='en' ? 'NEW!' : 'Новое!') + '</span>';
+    }
+  }
+};
+if (me && curNav === 'play' && !match && !crocRoom && !mafiaRoom) paintLobby();
+</script>
