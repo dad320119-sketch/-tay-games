@@ -2381,4 +2381,73 @@ openNewsModal = async function(){
   });
 };
 </script>
+<script>
+// Серверные стикеры на карточках игр: красный "НОВОЕ!" (2.5 дня на новых играх) и голубой "🔥 ПОПУЛЯРНОЕ!" (если > 12 игр)
+const badgeStickerCss = document.createElement('style');
+badgeStickerCss.textContent = `
+.b-tile{height:auto!important;min-height:148px}
+.g-sticker{display:inline-block;padding:2px 8px;border-radius:7px;font-size:10px;font-weight:900;letter-spacing:.3px;text-transform:uppercase;border:1.5px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.45);transform:rotate(-3deg);margin:5px 0 6px;align-self:flex-start}
+.st-new{background:linear-gradient(135deg,#ef4444,#dc2626);color:#fff}
+.st-pop{background:linear-gradient(135deg,#06b6d4,#0284c7);color:#fff}
+`;
+document.head.appendChild(badgeStickerCss);
+
+function getGameStats(){
+  const row = allRooms.find(r => r.id === 'GAME_STATS');
+  if (row && row.state) {
+    try { return JSON.parse(row.state); } catch(e){}
+  }
+  return {newUntil: Date.now() + 216000000, plays: {checkers:0, chess:0, ttt:0, croc:0, mafia:0}};
+}
+
+async function trackGamePlay(gameKey){
+  if (!gameKey) return;
+  const st = getGameStats();
+  if (!allRooms.some(r => r.id === 'GAME_STATS')) {
+    st.newUntil = Date.now() + 216000000;
+  }
+  st.plays = st.plays || {};
+  st.plays[gameKey] = Number(st.plays[gameKey] || 0) + 1;
+  await saveSys('GAME_STATS', 'sys', JSON.stringify(st));
+}
+
+const _origCreateBoardStat = createBoardRoom;
+createBoardRoom = async function(game){ await trackGamePlay(game); return _origCreateBoardStat(game); };
+const _origClaimBotStat = claimBot;
+claimBot = async function(game, botName, rounds){ await trackGamePlay(game); return _origClaimBotStat(game, botName, rounds); };
+const _origCreateCrocStat = createCrocRoom;
+createCrocRoom = async function(){ await trackGamePlay('croc'); return _origCreateCrocStat(); };
+const _origCreateMafStat = createMafiaRoom;
+createMafiaRoom = async function(){ await trackGamePlay('mafia'); return _origCreateMafStat(); };
+
+const _origLobbyStickers = paintLobby;
+paintLobby = function(){
+  _origLobbyStickers();
+  const st = getGameStats();
+  const isNewActive = Date.now() < Number(st.newUntil || 0);
+  const plays = st.plays || {};
+  let topGame = '', maxPlays = 12;
+  Object.keys(plays).forEach(k => {
+    if (Number(plays[k] || 0) > maxPlays) { maxPlays = Number(plays[k]); topGame = k; }
+  });
+
+  const gKeys = Array.of('checkers','chess','ttt','croc');
+  document.querySelectorAll('#app .b-tile').forEach((el, i) => {
+    const gk = gKeys[i]; if (!gk) return;
+    const btn = el.querySelector('.btn');
+    if (!btn) return;
+    if (topGame === gk) {
+      btn.insertAdjacentHTML('beforebegin', '<span class="g-sticker st-pop">🔥 Популярное!</span>');
+    } else if (isNewActive && (gk === 'ttt' || gk === 'croc')) {
+      btn.insertAdjacentHTML('beforebegin', '<span class="g-sticker st-new">Новое!</span>');
+    }
+  });
+
+  const mafInfo = document.querySelector('#app .b-maf .row-sb > div');
+  if (mafInfo && topGame === 'mafia') {
+    mafInfo.insertAdjacentHTML('beforeend', '<div><span class="g-sticker st-pop">🔥 Популярное!</span></div>');
+  }
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
 
