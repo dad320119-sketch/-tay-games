@@ -2671,3 +2671,66 @@ new MutationObserver(() => { if (appLang === 'en') translateDomToEn(); })
   .observe($('app'), {childList:true, subtree:true});
 translateDomToEn();
 </script>
+<script>
+// Физичный снег на Canvas с привязкой к FPS (20-70) + при выключении снежинки мягко долетают до самого низа экрана
+(function initFpsSnowEngine(){
+  const oldBox = $('snowBox');
+  if (oldBox) oldBox.innerHTML = '';
+  const cvs = document.createElement('canvas');
+  cvs.id = 'snowCvs';
+  cvs.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2500';
+  document.body.appendChild(cvs);
+
+  let flakes = Array.of(), lastT = performance.now();
+
+  function resize(){ cvs.width = window.innerWidth; cvs.height = window.innerHeight; }
+  resize(); window.addEventListener('resize', resize);
+
+  renderSnow = function(){
+    if (globalSnow && flakes.length === 0) {
+      for (let i = 0; i < 42; i++) {
+        flakes.push({
+          x: Math.random() * cvs.width,
+          y: -Math.random() * cvs.height,
+          r: 1.8 + Math.random() * 2.6,
+          vy: 38 + Math.random() * 48,
+          vx: -12 + Math.random() * 24,
+          star: i % 4 === 0
+        });
+      }
+    }
+  };
+
+  function step(now){
+    const dt = Math.min(0.1, (now - lastT) / 1000);
+    lastT = now;
+    const ctx = cvs.getContext('2d');
+    ctx.clearRect(0, 0, cvs.width, cvs.height);
+
+    if (globalSnow && flakes.length < 42 && Math.random() < 0.35) {
+      flakes.push({
+        x: Math.random() * cvs.width, y: -12,
+        r: 1.8 + Math.random() * 2.6, vy: 38 + Math.random() * 48,
+        vx: -12 + Math.random() * 24, star: Math.random() < 0.25
+      });
+    }
+
+    ctx.fillStyle = 'rgba(255,255,255,0.72)';
+    ctx.font = '12px sans-serif';
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const f = flakes[i];
+      f.y += f.vy * dt;
+      f.x += (f.vx + Math.sin(now / 900 + i) * 10) * dt;
+      if (f.y > cvs.height + 16) {
+        if (globalSnow) { f.y = -10; f.x = Math.random() * cvs.width; }
+        else { flakes.splice(i, 1); continue; }
+      }
+      if (f.star) ctx.fillText('❄', f.x, f.y);
+      else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
+    }
+    requestAnimationFrame(step);
+  }
+  renderSnow();
+  requestAnimationFrame(step);
+})();
+</script>
