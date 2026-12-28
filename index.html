@@ -2450,4 +2450,133 @@ paintLobby = function(){
 };
 if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+<script>
+// Экран "⚙️ Настройки" в Профиле: Светлая/Тёмная тема, Вибрация/Звук, Ползунок 20-45-70 FPS с прыгающим мячиком и Язык RU/EN
+let appTheme = localStorage.getItem('tay_theme') || 'dark';
+let appVibro = localStorage.getItem('tay_vibro') !== '0';
+let appFps = Math.max(20, Math.min(70, Number(localStorage.getItem('tay_fps') || 60)));
+let appLang = localStorage.getItem('tay_lang') || 'ru';
+let fpsBallRaf = null;
+
+const setCss = document.createElement('style');
+setCss.textContent = `
+body.light-theme{background:#f1f5f9!important;color:#0f172a!important}
+body.light-theme .hdr,body.light-theme .nav,body.light-theme .card,body.light-theme .s-card,body.light-theme .modal{background:#ffffff!important;border-color:#cbd5e1!important;color:#0f172a!important}
+body.light-theme .stat-box,body.light-theme input,body.light-theme select,body.light-theme textarea{background:#e2e8f0!important;color:#0f172a!important;border-color:#94a3b8!important}
+body.light-theme .pill{background:#e2e8f0!important;color:#1e293b!important;border-color:#94a3b8!important}
+body.light-theme .b-tile,body.light-theme .b-maf{color:#f8fafc!important}
+.fps-box{background:linear-gradient(145deg,#272038,#181b22);border:1.5px solid #8b5cf6;border-radius:14px;padding:10px;text-align:center;display:flex;flex-direction:column;justify-content:space-between;min-height:118px}
+body.light-theme .fps-box{background:linear-gradient(145deg,#ede9fe,#ddd6fe)!important;color:#1e1b4b!important}
+.tgl{width:46px;height:26px;border-radius:99px;border:none;cursor:pointer;position:relative;transition:.2s;background:#334155}
+.tgl.on{background:#8b5cf6}
+.tgl::after{content:'';position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:.2s}
+.tgl.on::after{left:23px}
+`;
+document.head.appendChild(setCss);
+
+function applyThemeAndLang(){
+  document.body.classList.toggle('light-theme', appTheme === 'light');
+  const dict = appLang === 'en'
+    ? {n_play:'Games', n_shop:'Shop', n_friends:'Friends', n_top:'Top', n_prof:'Profile'}
+    : {n_play:'Игры', n_shop:'Магазин', n_friends:'Друзья', n_top:'Топ', n_prof:'Профиль'};
+  const icons = {n_play:'🎮', n_shop:'🛒', n_friends:'👥', n_top:'🏆', n_prof:'👤'};
+  Object.keys(dict).forEach(k => {
+    const el = $(k);
+    if (el) el.innerHTML = '<span>'+icons[k]+'</span>' + dict[k];
+  });
+}
+applyThemeAndLang();
+
+const _origSfxVib = playSfx;
+playSfx = function(type){
+  if (appVibro) {
+    try { if (navigator.vibrate) navigator.vibrate(type==='win'?Array.of(40,30,60):18); } catch(e){}
+  }
+  if (!sfxOn) return;
+  try {
+    const ctx = window._aCtx || (window._aCtx = new (window.AudioContext || window.webkitAudioContext)());
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination);
+    o.frequency.setValueAtTime(type==='coin'?880:(type==='win'?660:(type==='move'?240:420)), ctx.currentTime);
+    g.gain.setValueAtTime(0.06, ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (type==='win'?0.28:0.09));
+    o.start(); o.stop(ctx.currentTime + (type==='win'?0.28:0.09));
+  } catch(e){}
+};
+
+function openSettingsPage(){
+  cancelAnimationFrame(fpsBallRaf);
+  const en = appLang === 'en';
+  $('app').innerHTML =
+    '<div class="card">' +
+      '<div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">' +
+        '<button class="pill" style="font-size:14px;padding:4px 11px" onclick="cancelAnimationFrame(fpsBallRaf);paintProfile()">‹</button>' +
+        '<h3 style="letter-spacing:.5px">'+(en?'SETTINGS':'НАСТРОЙКИ')+'</h3>' +
+      '</div>' +
+      '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><b>'+(en?'Dark Mode':'Тёмный режим')+'</b><button class="tgl '+(appTheme==='dark'?'on':'')+'" onclick="appTheme=appTheme===\'dark\'?\'light\':\'dark\';localStorage.setItem(\'tay_theme\',appTheme);applyThemeAndLang();openSettingsPage()"></button></div>' +
+      '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><b>'+(en?'Vibration':'Вибрация')+'</b><button class="tgl '+(appVibro?'on':'')+'" onclick="appVibro=!appVibro;localStorage.setItem(\'tay_vibro\',appVibro?\'1\':\'0\');if(appVibro)playSfx(\'move\');openSettingsPage()"></button></div>' +
+      '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><b>'+(en?'Sound Effects':'Звуковые эффекты')+'</b><button class="tgl '+(sfxOn?'on':'')+'" onclick="sfxOn=!sfxOn;localStorage.setItem(\'tay_sfx\',sfxOn?\'1\':\'0\');openSettingsPage()"></button></div>' +
+      '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid #282d3a"><b>'+(en?'Enemy Piece Colors':'Чужие цвета фигур')+'</b><button class="tgl '+(uData.showEnemySkins!==false?'on':'')+'" onclick="uData.showEnemySkins=!(uData.showEnemySkins!==false);syncMeToDb();openSettingsPage()"></button></div>' +
+      '<div style="display:grid;grid-template-columns:1.35fr 1fr;gap:10px;align-items:center;margin-top:12px">' +
+        '<div>' +
+          '<b style="font-size:13px">'+(en?'Max FPS':'Максимальный FPS')+'</b>' +
+          '<input id="fpsRng" type="range" min="20" max="70" step="1" value="'+appFps+'" style="accent-color:#8b5cf6;margin:8px 0 2px;padding:0" oninput="onFpsSlide(this.value)">' +
+          '<div class="row-sb" style="font-size:10px;color:#94a3b8"><span>20</span><span>45</span><span>70</span></div>' +
+          '<div style="margin-top:10px"><b style="font-size:13px;display:block;margin-bottom:5px">'+(en?'Language':'Язык')+'</b>' +
+          '<button class="btn b-purp" style="padding:7px 10px;font-size:12px" onclick="appLang=appLang===\'ru\'?\'en\':\'ru\';localStorage.setItem(\'tay_lang\',appLang);applyThemeAndLang();openSettingsPage()">🌐 '+(en?'English':'Русский')+'</button></div>' +
+        '</div>' +
+        '<div class="fps-box">' +
+          '<div><b id="fpsNumLbl" style="font-size:20px;color:#f59e0b">'+appFps+'</b><div style="font-size:10px;font-weight:800;opacity:.8">FPS</div></div>' +
+          '<canvas id="fpsCvs" width="90" height="68" style="width:100%;height:68px;display:block"></canvas>' +
+        '</div>' +
+      '</div>' +
+    '</div>';
+  startFpsBall();
+}
+
+function onFpsSlide(val){
+  appFps = Math.max(20, Math.min(70, Number(val || 60)));
+  localStorage.setItem('tay_fps', appFps);
+  const lbl = $('fpsNumLbl'); if (lbl) lbl.textContent = appFps;
+}
+
+function startFpsBall(){
+  let lastDraw = 0, t0 = performance.now();
+  function loop(now){
+    const cvs = $('fpsCvs');
+    if (!cvs) return;
+    const interval = 1000 / appFps;
+    if (now - lastDraw >= interval) {
+      lastDraw = now;
+      const ctx = cvs.getContext('2d');
+      ctx.clearRect(0, 0, 90, 68);
+      const sec = (now - t0) / 1000;
+      const bounce = Math.abs(Math.sin(sec * 4.2));
+      const y = 52 - bounce * 34;
+      const squash = bounce < 0.12 ? 1.22 : 1;
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(45, 60, 14 * (1.15 - bounce*0.4), 3.5, 0, 0, Math.PI*2); ctx.fill();
+      const grad = ctx.createRadialGradient(41, y - 4, 2, 45, y, 12);
+      grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#a855f7');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.ellipse(45, y, 11 * squash, 11 / squash, 0, 0, Math.PI*2); ctx.fill();
+    }
+    fpsBallRaf = requestAnimationFrame(loop);
+  }
+  fpsBallRaf = requestAnimationFrame(loop);
+}
+
+// Заменяем старую карточку переключателей в Профиле на кнопку "⚙️ Настройки"
+const _origProfSettings = paintProfile;
+paintProfile = function(){
+  cancelAnimationFrame(fpsBallRaf);
+  _origProfSettings();
+  const cards = Array.from(document.querySelectorAll('#app .card'));
+  const oldSetCard = cards.find(c => c.innerHTML.includes('Звуки и вибрация'));
+  const btnTxt = appLang === 'en' ? '⚙️ Settings (Theme, FPS, Language)' : '⚙️ Настройки (Тема, FPS, Язык)';
+  if (oldSetCard) {
+    oldSetCard.innerHTML = '<button class="btn b-purp" onclick="openSettingsPage()">'+btnTxt+'</button>';
+  }
+};
+</script>
 
