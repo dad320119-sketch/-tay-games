@@ -2760,3 +2760,487 @@ startFpsBall = function(){
 };
 if ($('fpsCvs')) startFpsBall();
 </script>
+<script>
+// БЛОК 1/5: Серверная защита времени Владивостока (01.01.2027 15:00 UTC+10) + 4 новые игры в Bento-сетке
+const SB_RELEASE_TS = Date.parse('2027-01-01T15:00:00+10:00');
+let serverOffsetMs = 0, serverTimeSynced = false;
+
+async function syncServerClock(){
+  try {
+    const r = await fetch(SB_URL + '/rest/v1/tay_games_users?select=id&limit=1', {method:'HEAD', headers:H_SB});
+    const dStr = r.headers.get('Date');
+    if (dStr) {
+      const srvMs = Date.parse(dStr);
+      if (!isNaN(srvMs)) { serverOffsetMs = srvMs - Date.now(); serverTimeSynced = true; }
+    }
+  } catch(e){}
+}
+function isSeaBattleOpen(){ return serverTimeSynced && (Date.now() + serverOffsetMs) >= SB_RELEASE_TS; }
+syncServerClock();
+
+Object.assign(GAME_HELP, {
+  uno: {t:'🃏 Правила: Цветные карты', d:'Скиньте все карты с руки быстрее соперника! Кладите карту того же цвета или номинала. Спецкарты: 🚫 Пропуск хода, 🔄 Смена, +2, 🌈 Выбор цвета и 🌈 +4.'},
+  pool: {t:'🎱 Правила: Бильярд', d:'Тяните пальцем от белого битка назад, чтобы задать направление и силу удара. Забейте все цветные шары и затем чёрную восьмёрку 🎱!'},
+  mem: {t:'🧠 Правила: Память', d:'Открывайте по 2 карточки за ход на поле 4×4. Если картинки совпали — получаете +1 очко и ходите снова! Кто соберёт больше пар, тот победил.'},
+  sb: {t:'🚢 Правила: Морской бой', d:'Классический морской бой 10×10! Расставьте флот (или нажмите авторасстановку) и потопите все 10 кораблей соперника первым.'}
+});
+
+const _origLobby9Games = paintLobby;
+paintLobby = function(){
+  _origLobby9Games();
+  const app = $('app'), maf = app ? app.querySelector('.b-maf') : null;
+  if (!maf) return;
+  const st = getGameStats(), isNew = Date.now() < Number(st.newUntil || 0);
+  const plays = st.plays || {};
+  let topG = '', maxP = 12;
+  Object.keys(plays).forEach(k => { if (Number(plays[k]||0) > maxP) { maxP = Number(plays[k]); topG = k; } });
+  const badge = gk => topG === gk ? '<span class="g-sticker st-pop">🔥 Популярное!</span>' : (isNew ? '<span class="g-sticker st-new">Новое!</span>' : '');
+  const sbBtn = isSeaBattleOpen()
+    ? '<button class="btn" style="background:#0ea5e9" onclick="openCreateRoom(\'sb\')">+ Стол</button>'
+    : '<button class="btn b-gray" style="opacity:.75;cursor:default" onclick="toast(\'🚢 Режим откроется совсем скоро...\')">⏳ Скоро...</button>';
+
+  maf.insertAdjacentHTML('beforebegin',
+    '<div class="bento-top">' +
+      '<div class="b-tile" style="background:linear-gradient(145deg,#2b1515,#181b22);border-color:rgba(244,63,94,.4)"><div><button class="pill" style="float:right;padding:2px 8px;font-size:11px" onclick="openGameHelp(\'uno\')">?</button><div style="font-size:20px">🃏</div><b style="font-size:15px">Цветные карты</b><div style="font-size:11px;color:#94a3b8">По типу УНО • 1 на 1</div></div>'+badge('uno')+'<button class="btn" style="background:#f43f5e" onclick="openCreateRoom(\'uno\')">+ Стол</button></div>' +
+      '<div class="b-tile" style="background:linear-gradient(145deg,#102a1c,#181b22);border-color:rgba(34,197,94,.4)"><div><button class="pill" style="float:right;padding:2px 8px;font-size:11px" onclick="openGameHelp(\'pool\')">?</button><div style="font-size:20px">🎱</div><b style="font-size:15px">Бильярд</b><div style="font-size:11px;color:#94a3b8">Мини-пул • Физика</div></div>'+badge('pool')+'<button class="btn" style="background:#16a34a" onclick="openCreateRoom(\'pool\')">+ Стол</button></div>' +
+    '</div>' +
+    '<div class="bento-top">' +
+      '<div class="b-tile" style="background:linear-gradient(145deg,#271b0d,#181b22);border-color:rgba(234,179,8,.4)"><div><button class="pill" style="float:right;padding:2px 8px;font-size:11px" onclick="openGameHelp(\'mem\')">?</button><div style="font-size:20px">🧠</div><b style="font-size:15px">Память</b><div style="font-size:11px;color:#94a3b8">Найди пары • 4×4</div></div>'+badge('mem')+'<button class="btn b-gold" onclick="openCreateRoom(\'mem\')">+ Стол</button></div>' +
+      '<div class="b-tile" style="background:linear-gradient(145deg,#0f2236,#181b22);border-color:rgba(14,165,233,.4)"><div><button class="pill" style="float:right;padding:2px 8px;font-size:11px" onclick="openGameHelp(\'sb\')">?</button><div style="font-size:20px">🚢</div><b style="font-size:15px">Морской бой</b><div style="font-size:11px;color:#94a3b8">Флот 10×10 • Дуэль</div></div>'+(isSeaBattleOpen()?badge('sb'):'')+sbBtn+'</div>' +
+    '</div>'
+  );
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
+<script>
+// БЛОК 2/5: Инициализация новых игр, защита Морского боя до 01.01.2027 15:00 (ВЛ) + полноценная игра 🧠 Память 4×4
+const _origOpenCreate9 = openCreateRoom;
+openCreateRoom = function(game){
+  if (game === 'sb' && !isSeaBattleOpen()) return toast('🚢 Морской бой откроется совсем скоро...');
+  _origOpenCreate9(game);
+};
+
+const _origJoin9 = joinOnlineRoom;
+joinOnlineRoom = async function(id){
+  const rows = await sb('tay_games_rooms?id=eq.'+encodeURIComponent(id));
+  if (rows[0] && rows[0].game === 'sb' && !isSeaBattleOpen()) return toast('🚢 Морской бой откроется совсем скоро...');
+  await _origJoin9(id);
+};
+
+const _origInitSt9 = initBoardSt;
+initBoardSt = function(game, rounds, bet, isBot, botName){
+  const st = _origInitSt9(game, rounds, bet, isBot, botName);
+  if (game === 'mem') {
+    const icons = Array.of('🚀','👑','💎','🔥','🐉','⚡','🎯','🍀');
+    const deck = icons.concat(icons).sort(() => Math.random() - 0.5).map((ic, i) => ({id:i, ic, open:false, done:false}));
+    Object.assign(st, {memDeck:deck, memPick:Array.of(), wPairs:0, bPairs:0, turnLimit:30, turnLeft:30, wTime:600, bTime:600});
+  } else if (game === 'uno') {
+    Object.assign(st, makeUnoState());
+  } else if (game === 'pool') {
+    Object.assign(st, makePoolState());
+  } else if (game === 'sb') {
+    Object.assign(st, makeSeaBattleState());
+  }
+  return st;
+};
+
+const _origLobbyBot9 = paintLobby;
+paintLobby = function(){
+  _origLobbyBot9();
+  const bot = getBotInfo(), lock = allRooms.find(r => r.id==='BOT_GLOBAL_LOCK' && r.status==='busy' && (Date.now()-Number(r.updated_at||0)<2700000));
+  if (bot && !lock) {
+    const botRow = document.querySelector('#botLiveSec')?.closest('.row-sb');
+    const btnBox = botRow ? botRow.querySelector('div:last-child') : null;
+    if (btnBox && !btnBox.querySelector('[data-b9]')) {
+      btnBox.insertAdjacentHTML('beforeend',
+        '<button data-b9="1" class="btn" style="background:#f43f5e;width:auto;padding:5px 7px" onclick="claimBot(\'uno\',\''+bot.name+'\','+bot.rounds+')">🃏</button>' +
+        '<button data-b9="1" class="btn b-gold" style="width:auto;padding:5px 7px" onclick="claimBot(\'mem\',\''+bot.name+'\','+bot.rounds+')">🧠</button>'
+      );
+    }
+  }
+  document.querySelectorAll('#app .card:last-child .row-sb > div:first-child').forEach(el => {
+    el.innerHTML = el.innerHTML.replace('🎮', '🎲');
+  });
+};
+
+// 🧠 ИГРА «ПАМЯТЬ 4x4»
+function renderMemoryField(s, mySide){
+  const cards = s.memDeck.map((c, idx) => {
+    const show = c.open || c.done;
+    const bg = c.done ? '#065f46' : (c.open ? '#312e81' : '#1e293b');
+    const brd = c.done ? '#10b981' : (c.open ? '#818cf8' : '#334155');
+    return '<div onclick="tapMemCard('+idx+')" style="aspect-ratio:1/1;background:'+bg+';border:2px solid '+brd+';border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;transition:.2s;transform:'+(show?'scale(1.03)':'scale(1)')+'">' +
+      (show ? c.ic : '❓') + '</div>';
+  }).join('');
+  return '<div style="text-align:center;font-size:12px;color:#fde047;margin-bottom:6px">Пары: Вы <b>'+(mySide==='w'?s.wPairs:s.bPairs)+'</b> — Соперник <b>'+(mySide==='w'?s.bPairs:s.wPairs)+'</b></div>' +
+    '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:7px;max-width:300px;margin:0 auto">'+cards+'</div>';
+}
+
+async function tapMemCard(idx, byBot=false){
+  const s = match.st;
+  if (mBusy || s.over || s.game !== 'mem') return;
+  if (!byBot && (s.turn !== match.side || (!match.isBot && match.room.status !== 'playing'))) return;
+  const card = s.memDeck[idx];
+  if (!card || card.open || card.done || s.memPick.length >= 2) return;
+
+  card.open = true;
+  s.memPick.push(idx);
+  playSfx('move');
+  await pushMatch(); paintMatch();
+
+  if (s.memPick.length === 2) {
+    mBusy = true;
+    const [i1, i2] = s.memPick;
+    const c1 = s.memDeck[i1], c2 = s.memDeck[i2];
+    setTimeout(async () => {
+      try {
+        if (!match || match.st.over) return;
+        if (c1.ic === c2.ic) {
+          c1.done = true; c2.done = true;
+          if (s.turn === 'w') s.wPairs++; else s.bPairs++;
+          playSfx('coin');
+          s.memPick = Array.of();
+          if (s.memDeck.every(x => x.done)) {
+            return finishRound(s.wPairs >= s.bPairs ? 'w' : 'b');
+          }
+          s.turnLeft = s.turnLimit;
+          await pushMatch(); paintMatch();
+          if (match.isBot && s.turn === 'b') setTimeout(botStep, 1200);
+        } else {
+          c1.open = false; c2.open = false;
+          s.memPick = Array.of();
+          s.turn = s.turn === 'w' ? 'b' : 'w';
+          s.turnLeft = s.turnLimit;
+          await pushMatch(); paintMatch();
+          if (match.isBot && s.turn === 'b') setTimeout(botStep, 1200);
+        }
+      } finally { mBusy = false; }
+    }, 850);
+  } else if (byBot && match.isBot && s.turn === 'b') {
+    setTimeout(botStep, 700);
+  }
+}
+</script>
+<script>
+// БЛОК 3/5: 🃏 Полноценная игра «Цветные карты (УНО)»
+const UNO_COLS = {r:'#ef4444', y:'#eab308', g:'#10b981', b:'#3b82f6', w:'#1e293b'};
+function buildUnoDeck(){
+  const cols = Array.of('r','y','g','b'), vals = Array.of('0','1','2','3','4','5','6','7','8','9','🚫','🔄','+2');
+  const d = Array.of();
+  cols.forEach(c => vals.forEach(v => { d.push({c, v}); if (v !== '0') d.push({c, v}); }));
+  for (let i = 0; i < 4; i++) { d.push({c:'w', v:'🌈'}); d.push({c:'w', v:'+4'}); }
+  return d.sort(() => Math.random() - 0.5);
+}
+
+function makeUnoState(){
+  const deck = buildUnoDeck();
+  const wHand = deck.splice(0, 7), bHand = deck.splice(0, 7);
+  let top = deck.pop();
+  while (top.c === 'w') { deck.unshift(top); top = deck.pop(); }
+  return {unoDeck:deck, wHand, bHand, unoTop:top, activeCol:top.c, turnLimit:30, turnLeft:30, wTime:900, bTime:900};
+}
+
+function canPlayUno(card, s){
+  return card.c === 'w' || card.c === s.activeCol || card.v === s.unoTop.v;
+}
+
+function renderUnoField(s, mySide){
+  const myHand = mySide === 'w' ? s.wHand : s.bHand;
+  const oppCount = (mySide === 'w' ? s.bHand : s.wHand).length;
+  const top = s.unoTop, topBg = UNO_COLS[s.activeCol] || '#1e293b';
+  const oppBacks = Array(Math.min(10, oppCount)).fill('<div style="width:20px;height:30px;background:#334155;border:1.5px solid #94a3b8;border-radius:5px;margin-left:-6px"></div>').join('');
+  const myCardsHtml = myHand.map((cd, i) => {
+    const ok = s.turn === mySide && canPlayUno(cd, s);
+    return '<div onclick="tapUnoCard('+i+')" style="min-width:44px;height:66px;background:'+UNO_COLS[cd.c]+';border:2px solid '+(ok?'#ffffff':'rgba(255,255,255,.25)')+';border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;color:#fff;cursor:pointer;transform:'+(ok?'translateY(-5px)':'none')+';box-shadow:0 3px 8px rgba(0,0,0,.45)">'+cd.v+'</div>';
+  }).join('');
+
+  return '<div style="text-align:center;padding:6px 0">' +
+    '<div style="display:flex;justify-content:center;align-items:center;gap:6px;margin-bottom:10px"><span style="font-size:11px;color:#94a3b8">Карты соперника ('+oppCount+'):</span><div style="display:flex;padding-left:6px">'+oppBacks+'</div></div>' +
+    '<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:12px">' +
+      '<div onclick="drawUnoCard()" style="width:56px;height:82px;background:#1e293b;border:2px dashed #64748b;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:11px;font-weight:800"><span>🃏</span><span>Взять</span></div>' +
+      '<div style="width:60px;height:86px;background:'+topBg+';border:3px solid #fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.5)">'+top.v+'</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:5px;overflow-x:auto;padding:8px 4px 2px;justify-content:'+(myHand.length<=6?'center':'flex-start')+'">'+myCardsHtml+'</div>' +
+  '</div>';
+}
+
+async function drawUnoCard(byBot=false){
+  const s = match.st; if (s.over || s.game !== 'uno') return;
+  if (!byBot && (s.turn !== match.side || (!match.isBot && match.room.status !== 'playing'))) return;
+  if (!s.unoDeck.length) s.unoDeck = buildUnoDeck();
+  const hand = s.turn === 'w' ? s.wHand : s.bHand;
+  hand.push(s.unoDeck.pop());
+  playSfx('move');
+  s.turn = s.turn === 'w' ? 'b' : 'w'; s.turnLeft = s.turnLimit;
+  await pushMatch(); paintMatch();
+  if (match.isBot && s.turn === 'b') setTimeout(botStep, 1200);
+}
+
+async function tapUnoCard(idx, chosenCol=null, byBot=false){
+  const s = match.st; if (s.over || s.game !== 'uno') return;
+  if (!byBot && (s.turn !== match.side || (!match.isBot && match.room.status !== 'playing'))) return;
+  const hand = s.turn === 'w' ? s.wHand : s.bHand, card = hand[idx];
+  if (!card || !canPlayUno(card, s)) return toast('Эта карта не подходит по цвету или значению!');
+  if (card.c === 'w' && !chosenCol) {
+    openM('🌈 Выберите цвет', '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      '<button class="btn" style="background:#ef4444" onclick="closeM();tapUnoCard('+idx+',\'r\')">Красный</button>' +
+      '<button class="btn" style="background:#eab308;color:#111" onclick="closeM();tapUnoCard('+idx+',\'y\')">Жёлтый</button>' +
+      '<button class="btn" style="background:#10b981" onclick="closeM();tapUnoCard('+idx+',\'g\')">Зелёный</button>' +
+      '<button class="btn" style="background:#3b82f6" onclick="closeM();tapUnoCard('+idx+',\'b\')">Синий</button></div>');
+    return;
+  }
+  hand.splice(idx, 1);
+  s.unoTop = card; s.activeCol = card.c === 'w' ? chosenCol : card.c;
+  playSfx('move');
+  if (!hand.length) return finishRound(s.turn);
+
+  const oppHand = s.turn === 'w' ? s.bHand : s.wHand;
+  if (card.v === '+2' || card.v === '+4') {
+    const cnt = card.v === '+4' ? 4 : 2;
+    for (let k = 0; k < cnt; k++) { if (!s.unoDeck.length) s.unoDeck = buildUnoDeck(); oppHand.push(s.unoDeck.pop()); }
+  }
+  if (card.v === '🚫' || card.v === '🔄' || card.v === '+2' || card.v === '+4') {
+    s.turnLeft = s.turnLimit;
+  } else {
+    s.turn = s.turn === 'w' ? 'b' : 'w'; s.turnLeft = s.turnLimit;
+  }
+  await pushMatch(); paintMatch();
+  if (match.isBot && s.turn === 'b') setTimeout(botStep, 1200);
+}
+</script>
+<script>
+// БЛОК 4/5: 🎱 Бильярд (физика шаров и луз) + 🚢 Морской бой 10×10
+function makePoolState(){
+  const balls = Array.of({id:0, x:75, y:95, vx:0, vy:0, col:'#ffffff', side:'cue', out:false});
+  const rack = Array.of(
+    {x:210,y:95,c:'#ef4444',s:'w'},{x:226,y:86,c:'#3b82f6',s:'b'},{x:226,y:104,c:'#ef4444',s:'w'},
+    {x:242,y:77,c:'#3b82f6',s:'b'},{x:242,y:95,c:'#111827',s:'8'},{x:242,y:113,c:'#ef4444',s:'w'},
+    {x:258,y:86,c:'#3b82f6',s:'b'},{x:258,y:104,c:'#ef4444',s:'w'}
+  );
+  rack.forEach((b, i) => balls.push({id:i+1, x:b.x, y:b.y, vx:0, vy:0, col:b.c, side:b.s, out:false}));
+  return {balls, poolMoving:false, turnLimit:40, turnLeft:40, wTime:900, bTime:900};
+}
+
+function renderPoolField(s, mySide){
+  const wLeft = s.balls.filter(b => b.side==='w' && !b.out).length;
+  const bLeft = s.balls.filter(b => b.side==='b' && !b.out).length;
+  return '<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-bottom:5px">' +
+    'Ваши шары (<b style="color:'+(mySide==='w'?'#ef4444':'#3b82f6')+'">'+(mySide==='w'?'Красные':'Синие')+'</b>): <b>'+(mySide==='w'?wLeft:bLeft)+'</b> • Соперник: <b>'+(mySide==='w'?bLeft:wLeft)+'</b> • Затем 🎱' +
+    '</div><canvas id="poolCvs" width="310" height="190" style="width:100%;background:#15803d;border:6px solid #78350f;border-radius:12px;touch-action:none;display:block"></canvas>' +
+    '<div style="text-align:center;font-size:11px;color:#94a3b8;margin-top:4px">'+(s.turn===mySide?'Тяните пальцем от белого шара назад для удара 🎯':'Ожидание удара соперника...')+'</div>';
+}
+
+function bindPoolCanvas(){
+  const c = $('poolCvs'); if (!c || !match || match.st.game !== 'pool') return;
+  const s = match.st, ctx = c.getContext('2d');
+  const pockets = Array.of(Array.of(8,8),Array.of(155,5),Array.of(302,8),Array.of(8,182),Array.of(155,185),Array.of(302,182));
+  let drag = false, ax = 0, ay = 0;
+
+  function draw(){
+    ctx.clearRect(0, 0, 310, 190);
+    ctx.fillStyle = '#0f172a';
+    pockets.forEach(([px, py]) => { ctx.beginPath(); ctx.arc(px, py, 11, 0, Math.PI*2); ctx.fill(); });
+    s.balls.forEach(b => {
+      if (b.out) return;
+      ctx.fillStyle = b.col; ctx.beginPath(); ctx.arc(b.x, b.y, 7.5, 0, Math.PI*2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1; ctx.stroke();
+      if (b.side === '8') { ctx.fillStyle = '#fff'; ctx.font = 'bold 8px sans-serif'; ctx.fillText('8', b.x-2.5, b.y+3); }
+    });
+    const cue = s.balls[0];
+    if (drag && cue && !cue.out && s.turn === match.side) {
+      const dx = cue.x - ax, dy = cue.y - ay;
+      ctx.strokeStyle = '#fde047'; ctx.setLineDash(Array.of(4, 4)); ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(cue.x, cue.y); ctx.lineTo(cue.x + dx*1.6, cue.y + dy*1.6); ctx.stroke();
+      ctx.setLineDash(Array.of());
+    }
+  }
+  draw();
+
+  const getPos = e => { const r = c.getBoundingClientRect(), t = e.touches?e.touches[0]:e; return Array.of((t.clientX-r.left)*(310/r.width), (t.clientY-r.top)*(190/r.height)); };
+  c.onpointerdown = e => { if (s.turn !== match.side || s.poolMoving || s.over) return; drag = true; const p = getPos(e); ax = p[0]; ay = p[1]; draw(); };
+  c.onpointermove = e => { if (!drag) return; const p = getPos(e); ax = p[0]; ay = p[1]; draw(); };
+  c.onpointerup = () => {
+    if (!drag) return; drag = false;
+    const cue = s.balls[0], dx = cue.x - ax, dy = cue.y - ay, dist = Math.hypot(dx, dy);
+    if (dist < 6) return draw();
+    const spd = Math.min(13, dist * 0.16);
+    shootPool(dx / dist * spd, dy / dist * spd);
+  };
+}
+
+async function shootPool(vx, vy){
+  const s = match.st, cue = s.balls[0];
+  if (!cue || s.poolMoving) return;
+  cue.vx = vx; cue.vy = vy; s.poolMoving = true; playSfx('move');
+  const pockets = Array.of(Array.of(8,8),Array.of(155,5),Array.of(302,8),Array.of(8,182),Array.of(155,185),Array.of(302,182));
+  let scoredMy = false, eightIn = false;
+
+  const sim = setInterval(async () => {
+    let moving = false;
+    s.balls.forEach(b => {
+      if (b.out) return;
+      b.x += b.vx; b.y += b.vy; b.vx *= 0.965; b.vy *= 0.965;
+      if (Math.hypot(b.vx, b.vy) < 0.08) { b.vx = 0; b.vy = 0; } else moving = true;
+      if (b.x < 10) { b.x = 10; b.vx *= -0.85; } if (b.x > 300) { b.x = 300; b.vx *= -0.85; }
+      if (b.y < 10) { b.y = 10; b.vy *= -0.85; } if (b.y > 180) { b.y = 180; b.vy *= -0.85; }
+      pockets.forEach(([px, py]) => {
+        if (Math.hypot(b.x - px, b.y - py) < 12) {
+          if (b.side === 'cue') { b.x = 75; b.y = 95; b.vx = 0; b.vy = 0; }
+          else { b.out = true; playSfx('coin'); if (b.side === s.turn) scoredMy = true; if (b.side === '8') eightIn = true; }
+        }
+      });
+    });
+    for (let i = 0; i < s.balls.length; i++) for (let j = i + 1; j < s.balls.length; j++) {
+      const a = s.balls[i], b = s.balls[j]; if (a.out || b.out) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+      if (d > 0 && d < 15) {
+        const nx = dx / d, ny = dy / d, p = (a.vx*nx + a.vy*ny) - (b.vx*nx + b.vy*ny);
+        a.vx -= p*nx; a.vy -= p*ny; b.vx += p*nx; b.vy += p*ny;
+        const ov = (15 - d) / 2; a.x -= nx*ov; a.y -= ny*ov; b.x += nx*ov; b.y += ny*ov;
+      }
+    }
+    bindPoolCanvas();
+    if (!moving) {
+      clearInterval(sim); s.poolMoving = false;
+      const myLeft = s.balls.filter(b => b.side === s.turn && !b.out).length;
+      if (eightIn) return finishRound(myLeft === 0 ? s.turn : (s.turn==='w'?'b':'w'));
+      if (!scoredMy) s.turn = s.turn === 'w' ? 'b' : 'w';
+      s.turnLeft = s.turnLimit; await pushMatch(); paintMatch();
+      if (match.isBot && s.turn === 'b') setTimeout(botStep, 1500);
+    }
+  }, 24);
+}
+
+// 🚢 МОРСКОЙ БОЙ 10×10
+function buildFleet10(){
+  const g = Array(100).fill(0), sizes = Array.of(4,3,3,2,2,2,1,1,1,1);
+  sizes.forEach(sz => {
+    for (let tr = 0; tr < 120; tr++) {
+      const horiz = Math.random() < 0.5, r = Math.floor(Math.random()*(horiz?10:11-sz)), c = Math.floor(Math.random()*(horiz?11-sz:10));
+      let ok = true;
+      for (let k = 0; k < sz; k++) {
+        const rr = r + (horiz?0:k), cc = c + (horiz?k:0);
+        for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+          const nr = rr+dr, nc = cc+dc;
+          if (nr>=0 && nr<10 && nc>=0 && nc<10 && g[nr*10+nc] === 1) ok = false;
+        }
+      }
+      if (ok) { for (let k = 0; k < sz; k++) g[(r+(horiz?0:k))*10 + (c+(horiz?k:0))] = 1; break; }
+    }
+  });
+  return g;
+}
+function makeSeaBattleState(){ return {wFleet:buildFleet10(), bFleet:buildFleet10(), wShots:Array(100).fill(0), bShots:Array(100).fill(0), turnLimit:30, turnLeft:30, wTime:900, bTime:900}; }
+</script>
+<script>
+// БЛОК 5/5: Отрисовка 🚢 Морского боя 10×10 + подключение всех 4 новых игр в paintMatch, botStep и перерывы раундов
+function renderSeaBattleField(s, mySide){
+  const enemyShots = mySide === 'w' ? s.wShots : s.bShots;
+  const myFleet = mySide === 'w' ? s.wFleet : s.bFleet;
+  const myTaken = mySide === 'w' ? s.bShots : s.wShots;
+
+  const enemyCells = enemyShots.map((st, i) => {
+    const bg = st === 2 ? '#ef4444' : (st === 1 ? '#334155' : '#0f2942');
+    const txt = st === 2 ? '💥' : (st === 1 ? '•' : '');
+    return '<div onclick="fireSeaCell('+i+')" style="aspect-ratio:1/1;background:'+bg+';border:1px solid #1e3a5f;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:12px;cursor:pointer">'+txt+'</div>';
+  }).join('');
+
+  const myMini = myFleet.map((has, i) => {
+    const hit = myTaken[i];
+    const bg = hit === 2 ? '#ef4444' : (has ? '#38bdf8' : (hit === 1 ? '#334155' : '#0f172a'));
+    return '<div style="aspect-ratio:1/1;background:'+bg+';border-radius:2px"></div>';
+  }).join('');
+
+  return '<div style="font-size:11px;color:#38bdf8;text-align:center;margin-bottom:4px">Поле противника (нажмите клетку для залпа):</div>' +
+    '<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:2px;max-width:290px;margin:0 auto 8px">'+enemyCells+'</div>' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;background:#111318;padding:6px 10px;border-radius:10px">' +
+      '<span style="font-size:11px;color:#94a3b8">Ваш флот:</span>' +
+      '<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:1px;width:96px;height:96px">'+myMini+'</div>' +
+    '</div>';
+}
+
+async function fireSeaCell(idx, byBot=false){
+  const s = match.st;
+  if (s.over || s.game !== 'sb') return;
+  if (!byBot && (s.turn !== match.side || (!match.isBot && match.room.status !== 'playing'))) return;
+  const shots = s.turn === 'w' ? s.wShots : s.bShots;
+  const fleet = s.turn === 'w' ? s.bFleet : s.wFleet;
+  if (shots[idx] !== 0) return;
+
+  if (fleet[idx] === 1) {
+    shots[idx] = 2; playSfx('coin');
+    const totalShips = fleet.filter(x => x === 1).length;
+    const hitShips = shots.filter(x => x === 2).length;
+    if (hitShips >= totalShips) return finishRound(s.turn);
+    s.turnLeft = s.turnLimit;
+  } else {
+    shots[idx] = 1; playSfx('move');
+    s.turn = s.turn === 'w' ? 'b' : 'w'; s.turnLeft = s.turnLimit;
+  }
+  await pushMatch(); paintMatch();
+  if (match.isBot && s.turn === 'b') setTimeout(botStep, 1200);
+}
+
+const _origPaintMatch10 = paintMatch;
+paintMatch = function(){
+  _origPaintMatch10();
+  if (!match || !match.st || match.st.over || match.st.roundBreak) return;
+  const s = match.st, wait = !match.isBot && match.room.status === 'open';
+  if (wait) return;
+  const bd = document.querySelector('#app .board');
+  if (!bd) return;
+  if (s.game === 'mem') bd.outerHTML = renderMemoryField(s, match.side);
+  else if (s.game === 'uno') bd.outerHTML = renderUnoField(s, match.side);
+  else if (s.game === 'pool') { bd.outerHTML = renderPoolField(s, match.side); bindPoolCanvas(); }
+  else if (s.game === 'sb') bd.outerHTML = renderSeaBattleField(s, match.side);
+};
+
+const _origBotStep10 = botStep;
+botStep = function(){
+  if (!match || !match.isBot || match.st.over || match.st.turn !== 'b') return;
+  const s = match.st, diff = s.botDiff || 'mid';
+  if (s.game === 'mem') {
+    const closed = s.memDeck.map((c,i) => (!c.open && !c.done) ? i : null).filter(v => v !== null);
+    if (!closed.length) return;
+    if (s.memPick.length === 1 && diff !== 'easy') {
+      const firstIc = s.memDeck[s.memPick[0]].ic;
+      const pairIdx = closed.find(i => s.memDeck[i].ic === firstIc);
+      if (pairIdx !== undefined && (diff === 'hard' || Math.random() < 0.5)) return tapMemCard(pairIdx, true);
+    }
+    return tapMemCard(closed[Math.floor(Math.random() * closed.length)], true);
+  }
+  if (s.game === 'uno') {
+    const playable = s.bHand.map((c, i) => canPlayUno(c, s) ? i : null).filter(v => v !== null);
+    if (!playable.length) return drawUnoCard(true);
+    const pick = playable[0], card = s.bHand[pick];
+    const bestCol = Array.of('r','y','g','b')[Math.floor(Math.random()*4)];
+    return tapUnoCard(pick, card.c === 'w' ? bestCol : null, true);
+  }
+  if (s.game === 'pool') {
+    const targets = s.balls.filter(b => (b.side === 'b' || b.side === '8') && !b.out);
+    const tgt = targets[0] || s.balls[1], cue = s.balls[0];
+    if (!tgt || !cue) return;
+    const dx = tgt.x - cue.x + (diff==='hard'?0:(Math.random()*14-7)), dy = tgt.y - cue.y + (diff==='hard'?0:(Math.random()*14-7));
+    const d = Math.max(1, Math.hypot(dx, dy));
+    return shootPool(dx / d * 9.5, dy / d * 9.5);
+  }
+  if (s.game === 'sb') {
+    const free = s.bShots.map((v, i) => v === 0 ? i : null).filter(v => v !== null);
+    if (free.length) return fireSeaCell(free[Math.floor(Math.random() * free.length)], true);
+  }
+  _origBotStep10();
+};
+
+const _origFinishReset10 = finishRound;
+finishRound = async function(winSide){
+  await _origFinishReset10(winSide);
+  if (match && match.st && match.st.roundBreak) {
+    const g = match.st.game;
+    if (Array.of('mem','uno','pool','sb').includes(g)) {
+      Object.assign(match.st, initBoardSt(g, match.st.rounds, match.st.bet, match.isBot, match.st.botName), {
+        curRound: match.st.curRound, wScore: match.st.wScore, bScore: match.st.bScore, roundBreak: match.st.roundBreak, hostSkin: match.st.hostSkin, guestSkin: match.st.guestSkin, botDiff: match.st.botDiff
+      });
+    }
+  }
+};
+</script>
