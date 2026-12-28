@@ -4831,3 +4831,33 @@ EN_PLACEHOLDERS.push(
 
 if (appLang === 'en') translateDomToEn();
 </script>
+<script>
+// Фикс 1: Бейдж НОВОЕ! -> NEW! и 🔥 Популярное! -> 🔥 POPULAR! на English + Фикс 2: 3 фазы заголовка гарантированно возвращают TAYTEAM
+setHeaderStatus3Phases = function(onDone){
+  const logo = document.querySelector('#topHdr b');
+  if (!logo) return;
+  if (serverMaintOff && !isDev()) {
+    logo.innerHTML = '<span style="color:#ef4444;font-size:13px">' + (appLang==='en'?'📡 No connection':'📡 Нет соединения') + '</span>';
+    return;
+  }
+  const ph = appLang === 'en'
+    ? Array.of({t:'⏳ Waiting...', c:'#f59e0b'}, {t:'🔄 Connecting...', c:'#38bdf8'}, {t:'⚡ Updating...', c:'#a855f7'})
+    : Array.of({t:'⏳ Ожидание сети...', c:'#f59e0b'}, {t:'🔄 Соединение...', c:'#38bdf8'}, {t:'⚡ Обновление...', c:'#a855f7'});
+  logo.innerHTML = '<span style="color:'+ph[0].c+';font-size:13px">'+ph[0].t+'</span>';
+  setTimeout(() => { const l = document.querySelector('#topHdr b'); if (l) l.innerHTML = '<span style="color:'+ph[1].c+';font-size:13px">'+ph[1].t+'</span>'; }, 400);
+  setTimeout(() => { const l = document.querySelector('#topHdr b'); if (l) l.innerHTML = '<span style="color:'+ph[2].c+';font-size:13px">'+ph[2].t+'</span>'; }, 800);
+  setTimeout(() => { const l = document.querySelector('#topHdr b'); if (l) l.textContent = 'TAYTEAM'; if (onDone) onDone(); }, 1250);
+};
+
+const _origTransStickers = translateDomToEn;
+translateDomToEn = function(){
+  if (appLang !== 'en') return;
+  _origTransStickers();
+  document.querySelectorAll('.g-sticker').forEach(el => {
+    if (el.textContent.toUpperCase().includes('НОВОЕ')) el.textContent = 'NEW!';
+    if (el.textContent.toUpperCase().includes('ПОПУЛЯРНОЕ')) el.textContent = '🔥 POPULAR!';
+  });
+};
+if (appLang === 'en') translateDomToEn();
+setHeaderStatus3Phases();
+</script>
