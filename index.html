@@ -3482,3 +3482,52 @@ paintLobby = function(){
 };
 if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+<script>
+// Ручной выбор "🔥 Игры дня (x2 монет)" исключительно для @Developer в Админ-панели
+getGameOfDay = function(){
+  const eligible = GAMES_CATALOG.filter(g => g.id !== 'sb' || isSeaBattleOpen());
+  const ovRow = allRooms.find(r => r.id === 'GAME_OF_DAY');
+  if (ovRow && ovRow.state) {
+    try {
+      const ov = JSON.parse(ovRow.state);
+      const found = eligible.find(g => g.id === ov.gameId);
+      if (found) return found;
+    } catch(e){}
+  }
+  const dayIdx = Math.floor((Date.now() + 36000000) / 86400000) % eligible.length;
+  return eligible[dayIdx];
+};
+
+function devPickGameOfDay(){
+  if (!isDev()) return;
+  const cur = getGameOfDay();
+  const eligible = GAMES_CATALOG.filter(g => g.id !== 'sb' || isSeaBattleOpen());
+  const btns = eligible.map(g =>
+    '<button class="btn '+(cur.id===g.id?'b-purp':'b-gray')+'" style="padding:8px;font-size:12px" onclick="setServerGameOfDay(\''+g.id+'\')">'+g.ico+' '+g.n+(cur.id===g.id?' ✓':'')+'</button>'
+  ).join('');
+  openM('🔥 Выбор Игры дня (×2 монет)',
+    '<div style="font-size:12px;color:#94a3b8">Сейчас активна: <b style="color:#fde047">'+cur.ico+' '+cur.n+'</b></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+btns+'</div>' +
+    '<button class="btn b-gold" style="margin-top:4px" onclick="setServerGameOfDay(\'\')">🎲 Автоматически по дням</button>'
+  );
+}
+
+async function setServerGameOfDay(gid){
+  if (!isDev()) return;
+  await saveSys('GAME_OF_DAY', 'sys', JSON.stringify({gameId: gid, by: '@developer', ts: Date.now()}));
+  await refreshCloud();
+  closeM();
+  if (curNav === 'play') paintLobby();
+  toast(gid ? ('🔥 Игра дня изменена на: ' + getGameOfDay().n) : '🎲 Включён авто-выбор Игры дня');
+}
+
+const _origDevGameDayBtn = openDevPanel;
+openDevPanel = function(){
+  _origDevGameDayBtn();
+  const mb = $('mBody'), topGrid = mb ? mb.querySelector('div[style*="grid-template-columns"]') : null;
+  if (topGrid && !topGrid.querySelector('[data-gday]')) {
+    topGrid.style.gridTemplateColumns = 'repeat(4, 1fr)';
+    topGrid.insertAdjacentHTML('beforeend', '<button data-gday="1" class="btn b-purp" style="padding:6px;font-size:11px" onclick="devPickGameOfDay()">🔥 Игра дня</button>');
+  }
+};
+</script>
