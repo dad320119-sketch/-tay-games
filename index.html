@@ -2734,3 +2734,29 @@ translateDomToEn();
   requestAnimationFrame(step);
 })();
 </script>
+<script>
+// Возвращаем прыгающий шарик в карточке FPS (работает напрямую от глобального FPS без двойного фильтра)
+startFpsBall = function(){
+  cancelAnimationFrame(fpsBallRaf);
+  const t0 = performance.now();
+  function loop(now){
+    const cvs = $('fpsCvs');
+    if (!cvs) return;
+    const ctx = cvs.getContext('2d');
+    ctx.clearRect(0, 0, 90, 68);
+    const sec = (now - t0) / 1000;
+    const bounce = Math.abs(Math.sin(sec * 4.2));
+    const y = 52 - bounce * 34;
+    const squash = bounce < 0.12 ? 1.22 : 1;
+    ctx.fillStyle = 'rgba(0,0,0,0.32)';
+    ctx.beginPath(); ctx.ellipse(45, 60, 14 * (1.15 - bounce*0.4), 3.5, 0, 0, Math.PI*2); ctx.fill();
+    const grad = ctx.createRadialGradient(41, y - 4, 2, 45, y, 12);
+    grad.addColorStop(0, '#ffffff'); grad.addColorStop(1, '#a855f7');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.ellipse(45, y, 11 * squash, 11 / squash, 0, 0, Math.PI*2); ctx.fill();
+    fpsBallRaf = requestAnimationFrame(loop);
+  }
+  fpsBallRaf = requestAnimationFrame(loop);
+};
+if ($('fpsCvs')) startFpsBall();
+</script>
