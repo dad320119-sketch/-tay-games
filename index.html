@@ -2580,3 +2580,94 @@ paintProfile = function(){
 };
 </script>
 
+<script>
+// 1) Реальный глобальный ограничитель FPS (20-70 FPS) на всё приложение + 2) Полный перевод всего интерфейса на English
+(function hookGlobalFps(){
+  const origRaf = window.requestAnimationFrame.bind(window);
+  let lastFrame = 0;
+  window.requestAnimationFrame = function(cb){
+    return origRaf(function(now){
+      const minStep = 1000 / Math.max(20, Math.min(70, Number(appFps || 60)));
+      if (now - lastFrame >= minStep - 1) {
+        lastFrame = now;
+        cb(now);
+      } else {
+        window.requestAnimationFrame(cb);
+      }
+    });
+  };
+})();
+
+const EN_MAP = Array.of(
+  Array.of('Активные игры и столы','Active games & tables'),
+  Array.of('Открытых столов сейчас нет','No open tables right now'),
+  Array.of('Общий чат','Global chat'),
+  Array.of('Крестики-нолики','Tic-Tac-Toe'),
+  Array.of('Поле 3×3 • Быстро','3×3 Grid • Fast'),
+  Array.of('Рисуй и угадывай','Draw & Guess'),
+  Array.of('35–40м • Ставки','35–40m • Bets'),
+  Array.of('Дамка • Ставки','King • Bets'),
+  Array.of('Крокодил','Crocodile'),
+  Array.of('Шахматы','Chess'),
+  Array.of('Шашки','Checkers'),
+  Array.of('Мафия','Mafia'),
+  Array.of('+ Комната','+ Room'),
+  Array.of('+ Стол','+ Table'),
+  Array.of('Открыть','Open'),
+  Array.of('Скрыть','Hide'),
+  Array.of('НОВОЕ!','NEW!'),
+  Array.of('🔥 Популярное!','🔥 Popular!'),
+  Array.of('По монетам','By Coins'),
+  Array.of('По победам','By Wins'),
+  Array.of('Аккаунт удалён','Account deleted'),
+  Array.of('Остальных мест нет','No more players yet'),
+  Array.of('Твоё место:','Your rank:'),
+  Array.of('Добавить по ID','Add by ID'),
+  Array.of('Мои друзья','My Friends'),
+  Array.of('Возможные друзья (из недавних каток)','Suggested Friends (recent matches)'),
+  Array.of('Инвентарь Мафии','Mafia Inventory'),
+  Array.of('Поражений','Losses'),
+  Array.of('Побед','Wins'),
+  Array.of('Монеты','Coins'),
+  Array.of('Надет','Equipped'),
+  Array.of('Надеть','Equip'),
+  Array.of('Куплено','Bought'),
+  Array.of('Классика','Classic'),
+  Array.of('Фигуры','Pieces'),
+  Array.of('Доски','Boards'),
+  Array.of('Все','All'),
+  Array.of('Ник','Nick'),
+  Array.of('Выйти','Logout'),
+  Array.of('Админ','Admin')
+);
+
+function translateDomToEn(){
+  if (appLang !== 'en') return;
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walk.nextNode())) {
+    let txt = node.nodeValue;
+    if (!txt || !txt.trim()) continue;
+    for (let i = 0; i < EN_MAP.length; i++) {
+      if (txt.includes(EN_MAP[i][0])) txt = txt.replaceAll(EN_MAP[i][0], EN_MAP[i][1]);
+    }
+    if (txt !== node.nodeValue) node.nodeValue = txt;
+  }
+}
+
+const _origApplyTL = applyThemeAndLang;
+applyThemeAndLang = function(){
+  _origApplyTL();
+  translateDomToEn();
+};
+
+const _origGoNavEn = goNav;
+goNav = function(tab){
+  _origGoNavEn(tab);
+  translateDomToEn();
+};
+
+new MutationObserver(() => { if (appLang === 'en') translateDomToEn(); })
+  .observe($('app'), {childList:true, subtree:true});
+translateDomToEn();
+</script>
