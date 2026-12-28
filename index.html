@@ -3244,3 +3244,25 @@ finishRound = async function(winSide){
   }
 };
 </script>
+<script>
+// Добавляем фирменные фоновые SVG-иллюстрации и неоновое свечение на 4 новые карточки игр
+const _origLobbyNewArts = paintLobby;
+paintLobby = function(){
+  _origLobbyNewArts();
+  const tiles = document.querySelectorAll('#app .b-tile');
+  const newArts = Array.of(
+    {idx:4, glow:'0 4px 20px rgba(244,63,94,.16)', svg:'<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="8" y="54" font-size="54" fill="#f43f5e">🃏</text></svg>'},
+    {idx:5, glow:'0 4px 20px rgba(34,197,94,.16)', svg:'<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="8" y="54" font-size="54" fill="#22c55e">🎱</text></svg>'},
+    {idx:6, glow:'0 4px 20px rgba(234,179,8,.16)', svg:'<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="8" y="54" font-size="54" fill="#eab308">🧠</text></svg>'},
+    {idx:7, glow:'0 4px 20px rgba(14,165,233,.16)', svg:'<svg class="b-svg" width="84" height="84" viewBox="0 0 64 64"><text x="8" y="54" font-size="54" fill="#0ea5e9">🚢</text></svg>'}
+  );
+  newArts.forEach(item => {
+    const el = tiles[item.idx];
+    if (el) {
+      el.style.boxShadow = item.glow;
+      el.insertAdjacentHTML('afterbegin', item.svg);
+    }
+  });
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
