@@ -3387,3 +3387,98 @@ paintLobby = function(){
 };
 if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+<script>
+// Живые столы и случайный бот на конкретную игру — прямо в компактных плашках внутри карточек игр (без нижнего списка)
+const roomPillCss = document.createElement('style');
+roomPillCss.textContent = `
+.card-rooms{margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.mini-rm{background:rgba(16,185,129,.14);border:1px solid rgba(16,185,129,.45);border-radius:9px;padding:4px 7px;display:flex;justify-content:space-between;align-items:center;gap:4px;font-size:11px;animation:pieceDrop .25s ease}
+.mini-rm.bot{background:rgba(56,189,248,.14);border-color:rgba(56,189,248,.45)}
+.mini-rm-btn{background:#10b981;color:#fff;border:none;border-radius:6px;padding:3px 7px;font-size:10px;font-weight:800;cursor:pointer;flex-shrink:0}
+.mini-rm.bot .mini-rm-btn{background:#0284c7}
+`;
+document.head.appendChild(roomPillCss);
+
+const _origBotRandGame = getBotInfo;
+getBotInfo = function(){
+  const b = _origBotRandGame();
+  if (!b) return null;
+  const pool = Array.of('checkers','chess','ttt','uno','pool','mem');
+  b.game = pool[Math.floor(Date.now() / 300000) % pool.length];
+  return b;
+};
+
+paintLobby = function(){
+  if (!me) return paintAuth();
+  const now = Date.now(), bot = getBotInfo();
+  const lock = allRooms.find(r => r.id==='BOT_GLOBAL_LOCK' && r.status==='busy' && now - Number(r.updated_at||0) < 2700000);
+  const openList = allRooms.filter(r => r.status==='open' && r.game!=='sys' && r.game!=='news' && r.game!=='chat');
+  const playingList = allRooms.filter(r => r.status==='playing');
+
+  const gDay = getGameOfDay();
+  const st = getGameStats(), isNew = now < Number(st.newUntil || 0);
+  const plays = st.plays || {};
+  let topG = '', maxP = 12;
+  Object.keys(plays).forEach(k => { if (Number(plays[k]||0) > maxP) { maxP = Number(plays[k]); topG = k; } });
+
+  const catTabs = Array.of(Array.of('all','Все (9)'),Array.of('duel','Дуэли 1 на 1'),Array.of('party','Компания'),Array.of('soon','Скоро'))
+    .map(([id, lbl]) => '<button class="pill" style="white-space:nowrap;'+(lobbyCat===id?'background:#8b5cf6;color:#fff;border-color:#8b5cf6':'')+'" onclick="lobbyCat=\''+id+'\';paintLobby()">'+lbl+'</button>').join('');
+
+  const filtered = GAMES_CATALOG.filter(g => lobbyCat === 'all' || (lobbyCat === 'soon' ? (g.id === 'sb' && !isSeaBattleOpen()) : g.cat === lobbyCat));
+  const cardsHtml = filtered.map(g => {
+    const isSbClosed = g.id === 'sb' && !isSeaBattleOpen();
+    const gOpen = openList.filter(r => r.game === g.id);
+    const hasBotHere = !lock && bot && bot.game === g.id;
+    const liveCnt = gOpen.length + (hasBotHere ? 1 : 0) + playingList.filter(r => r.game === g.id).length * 2;
+
+    const tagHtml = isSbClosed ? ''
+      : (topG === g.id ? '<span class="g-sticker st-pop" style="margin:4px 0 0">🔥 Популярное!</span>'
+      : (isNew && Array.of('ttt','croc','uno','pool','mem').includes(g.id) ? '<span class="g-sticker st-new" style="margin:4px 0 0">Новое!</span>' : ''));
+
+    let miniRooms = gOpen.slice(0, 2).map(r => {
+      const fn = r.game==='mafia'?('joinMafiaRoom(\''+r.id+'\')'):(r.game==='croc'?('joinCrocRoom(\''+r.id+'\')'):('joinOnlineRoom(\''+r.id+'\')'));
+      return '<div class="mini-rm" onclick="event.stopPropagation();'+fn+'">' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">👤 <b>'+esc(r.host_name)+'</b> · '+r.rounds_total+'р</span>' +
+        '<button class="mini-rm-btn">Войти</button></div>';
+    }).join('');
+
+    if (hasBotHere) {
+      miniRooms += '<div class="mini-rm bot" onclick="event.stopPropagation();claimBot(\''+g.id+'\',\''+bot.name+'\','+bot.rounds+')">' +
+        '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🟢 <b>'+bot.name+'</b> · <span id="botLiveSec">'+bot.rounds+'р · '+bot.leftSec+'с</span></span>' +
+        '<button class="mini-rm-btn">Войти</button></div>';
+    }
+
+    const footHtml = isSbClosed
+      ? '<span style="font-size:11px;font-weight:800;color:#94a3b8">⏳ Скоро...</span>'
+      : (miniRooms ? '<div class="card-rooms">'+miniRooms+'</div>'
+        : (liveCnt > 0 ? '<span style="font-size:11px;font-weight:800;color:#4ade80">🟢 '+liveCnt+' играют</span>'
+                       : '<span style="font-size:11px;font-weight:700;color:#38bdf8">⚡ Быстрый старт</span>'));
+
+    return '<div class="g-glass" style="--gl:'+g.gl+'" onclick="'+(isSbClosed?'toast(\'🚢 Режим откроется совсем скоро...\')':g.act)+'">' +
+      '<div class="row-sb" style="align-items:flex-start">' +
+        '<div class="ico-glow" style="--gl:'+g.gl+';background:rgba(255,255,255,.06)"><span>'+g.ico+'</span></div>' +
+        '<button class="pill" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();openGameHelp(\''+g.id+'\')">?</button>' +
+      '</div>' +
+      '<div style="margin:8px 0 6px"><b style="font-size:14px;display:block">'+g.n+'</b><span style="font-size:11px;color:#94a3b8">'+g.sub+'</span><div>'+tagHtml+'</div></div>' +
+      '<div>'+footHtml+'</div>' +
+    '</div>';
+  }).join('');
+
+  const cRow = allRooms.find(r => r.id==='GLOBAL_CHAT'), cMsgs = cRow && cRow.state ? JSON.parse(cRow.state) : Array.of();
+  const cHtml = cMsgs.slice(-6).map(m => '<div style="font-size:12px;padding:2px 0">'+fmtNick(m.u, m.st)+': '+esc(m.t)+'</div>').join('') || '<div style="font-size:11px;color:#64748b">Напишите первым...</div>';
+
+  $('app').innerHTML =
+    '<div class="day-banner"><div class="row-sb">' +
+      '<div><span style="font-size:10px;font-weight:900;color:#fde047;text-transform:uppercase">🔥 Игра дня • ×2 монет за победу</span>' +
+      '<div style="font-size:16px;font-weight:900;margin:2px 0">'+gDay.ico+' '+gDay.n+'</div><div style="font-size:11px;color:#cbd5e1">'+gDay.sub+'</div></div>' +
+      '<button class="btn b-purp" style="width:auto;padding:9px 16px" onclick="'+gDay.act+'">Играть</button>' +
+    '</div></div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:9px;padding-bottom:2px">'+catTabs+'</div>' +
+    '<div class="bento-top" style="margin-bottom:10px">'+cardsHtml+'</div>' +
+    '<div class="card"><div class="row-sb" style="cursor:pointer" onclick="chatFolded=!chatFolded;paintLobby()"><b>💬 Общий чат ('+cMsgs.length+')</b><span class="pill">'+(chatFolded?'Открыть':'Скрыть')+'</span></div>' +
+      (!chatFolded ? '<div style="margin-top:6px">'+cHtml+'<div style="display:flex;gap:5px;margin-top:6px"><input id="gChatInp" style="margin:0" placeholder="Позвать в игру..."><button class="btn b-blue" style="width:auto;padding:0 12px" onclick="sendGlobalChat()">➤</button></div></div>' : '') + '</div>';
+
+  if (appLang === 'en') translateDomToEn();
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
