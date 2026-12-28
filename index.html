@@ -756,3 +756,256 @@ async function enterPortal(){
 </script>
 </body>
 </html>
+<script>
+// БЛОК 2А (1/2): Старые новости (n.text) + принудительный показ всем + защита подарка дня через облако + бан с удалением через 24ч
+openNewsModal = async function(autoPop=false){
+  const r = allRooms.find(x => x.id==='NEWS_FEED');
+  const list = r && r.state ? JSON.parse(r.state) : [];
+  if (!list.length && autoPop) return;
+  const seenIds = JSON.parse(localStorage.getItem('tay_seen_nw_' + me.id) || '[]');
+  localStorage.setItem('tay_seen_nw_' + me.id, JSON.stringify(list.map(x => x.id)));
+  uData.seenNews = list.length; $('newsBadge').classList.add('hidden');
+
+  const h = list.map((n, idx) => {
+    const txt = n.text || n.body || '', tit = n.title || 'Новость';
+    const isFix = tit.toLowerCase().includes('фикс') || tit.toLowerCase().includes('баг');
+    const isEvt = tit.toLowerCase().includes('релиз') || tit.toLowerCase().includes('событ') || tit.toLowerCase().includes('акц');
+    const tag = isFix ? '<span class="nw-tag fix">🛠️ БАГФИКС</span>' : (isEvt ? '<span class="nw-tag evt">🎉 СОБЫТИЕ</span>' : '<span class="nw-tag upd">🚀 ОБНОВЛЕНИЕ</span>');
+    const isLong = txt.length > 170 || txt.split('\n').length > 4;
+    const fCnt = n.reacts ? (n.reacts.fire||0) : (n.fire||0);
+    const hCnt = n.reacts ? (n.reacts.heart||0) : (n.heart||0);
+    const lCnt = n.reacts ? (n.reacts.like||0) : (n.like||0);
+    return '<div class="nw-card '+(isFix?'fix':(isEvt?'evt':''))+'">' +
+      '<div class="row-sb">'+tag+'<span style="font-size:10px;color:#94a3b8">🕒 '+new Date(Number(n.ts||Date.now())).toLocaleString([],{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})+'</span></div>' +
+      '<b>'+esc(tit)+'</b>' +
+      '<div id="nwb_'+idx+'" class="nw-body '+(isLong?'clamped':'')+'">'+esc(txt)+'</div>' +
+      (isLong ? '<button class="pill" style="margin:4px 0;font-size:11px;color:#60a5fa" onclick="const e=$(\'nwb_'+idx+'\');e.classList.toggle(\'clamped\');this.textContent=tr(e.classList.contains(\'clamped\')?\'Развернуть полностью ▼\':\'Свернуть ▲\')">Развернуть полностью ▼</button>' : '') +
+      '<div class="row-sb" style="margin-top:6px"><div style="display:flex;gap:5px">' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'fire\')">🔥 '+fCnt+'</button>' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'heart\')">❤️ '+hCnt+'</button>' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'like\')">👍 '+lCnt+'</button>' +
+      '</div>' + (isDev() ? '<button class="pill" style="color:#ef4444" onclick="delNews(\''+n.id+'\')">🗑 Удалить</button>' : '') + '</div></div>';
+  }).join('') || '<div style="text-align:center;color:#94a3b8">Новостей пока нет</div>';
+  openM('📢 Новости TAYTEAM', h);
+};
+
+// Защита подарка дня 1 раз в сутки + сохранение в Supabase
+openDailyGift = function(){
+  const today = new Date().toISOString().slice(0,10);
+  const claimed = uData.lastGift === today || localStorage.getItem('tay_gift_'+me.id) === today;
+  const day = (uData.giftDay || 0) % 7, rew = DAILY_REW[day] || 100;
+  openM('🎁 Ежедневная награда',
+    '<div style="text-align:center;padding:8px"><b>День '+(day+1)+' / 7</b>' +
+    '<div style="font-size:24px;color:#fde047;margin:8px 0">+'+rew+' 🪙</div>' +
+    (claimed ? '<div style="color:#4ade80;font-size:12px">✓ Сегодняшняя награда уже получена! Возвращайтесь завтра.</div>'
+             : '<button id="claimGiftBtn" class="btn b-green" onclick="claimGift('+rew+')">Забрать награду</button>') +
+    '</div>'
+  );
+};
+
+claimGift = async function(rew){
+  const today = new Date().toISOString().slice(0,10);
+  if (uData.lastGift === today || localStorage.getItem('tay_gift_'+me.id) === today) return toast('Сегодня награда уже получена!');
+  const btn = $('claimGiftBtn'); if (btn) btn.disabled = true;
+  uData.lastGift = today;
+  localStorage.setItem('tay_gift_'+me.id, today);
+  uData.giftDay = (uData.giftDay || 0) + 1;
+  me.coins = Number(me.coins || 0) + rew;
+  playSfx('coin');
+  await syncMeToDb();
+  closeM();
+  toast('🎁 +'+rew+' 🪙 получено!');
+};
+
+// Бан с удалением через 24ч + принудительная новость в Админ-панели
+pubNews = async function(){
+  const title = $('nwT').value.trim(), text = $('nwB').value.trim(), force = !!$('nwForce')?.checked;
+  if (!title || !text) return toast('Введите заголовок и текст!');
+  const r = allRooms.find(x => x.id==='NEWS_FEED');
+  const list = r && r.state ? JSON.parse(r.state) : [];
+  list.unshift({id:'NW_'+Date.now(), title, text, body:text, forcePop:force, ts:Date.now(), reacts:{fire:0,heart:0,like:0}});
+  await saveSys('NEWS_FEED', 'news', JSON.stringify(list.slice(0,25)));
+  toast('📢 Новость опубликована!');
+  openNewsModal();
+};
+
+admBan = async function(){
+  const raw = ($('admU')?.value || '').trim().replace(/^@+/,'').toLowerCase();
+  const u = allUsers.find(x => x.username === raw || x.display_name.toLowerCase() === raw);
+  if (!u) return toast('Игрок не найден!');
+  const delAt = Date.now() + 86400000;
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({banned_at:delAt})});
+  toast('🚫 Игрок заблокирован (удаление аккаунта через 24 часа)');
+};
+</script>
+<script>
+// БЛОК 2Б (1/2): Магазин с фильтром + ? на способностях Мафии + Фразы + Свои фразы + Пинг и Скорость снега
+const PHRASE_PACKS_FULL = [
+  {id:'pk1', n:'Дерзкий набор', price:1500, list:['Изи катка 😎','Думаешь? 🤔','Шах и мат! 👑']},
+  {id:'pk2', n:'Королевский', price:2500, list:['Блестяще! ✨','Без шансов 🔥','GG WP 🤝']}
+];
+
+const MAF_HELP_FULL = {
+  docs: '🪪 <b>Документы:</b> один раз за игру ночью позволяет проверить точный статус любого игрока и получить подтверждённое алиби.',
+  shield: '🛡️ <b>Защита:</b> автоматически спасает вас от первого ночного выстрела Мафии или Маньяка.',
+  active: '🎭 <b>Активная роль:</b> резко повышает шанс получить особую роль (Дон, Комиссар, Доктор, Любовница, Маньяк, Телохранитель или Камикадзе).',
+  alibi: '⚖️ <b>Алиби:</b> защищает вас от изгнания на одном дневном голосовании города.',
+  detector: '📡 <b>Детектор лжи:</b> показывает, кто именно проголосовал против вас на дневном собрании.'
+};
+
+function openMafBuffHelp(id){
+  const b = MAFIA_BUFFS.find(x => x.id === id) || MAFIA_BUFFS[0];
+  openM('❓ ' + b.n, '<div style="font-size:13px;line-height:1.45;color:#cbd5e1">' + (MAF_HELP_FULL[id] || b.desc) + '</div><button class="btn b-blue" onclick="closeM()">Понятно</button>');
+}
+
+function addCustomPhrase(){
+  const inp = $('custPhrInp'), t = (inp?.value || '').trim();
+  if (!t || t.length > 24) return toast('От 1 до 24 символов!');
+  uData.customPhrases = uData.customPhrases || [];
+  if (uData.customPhrases.length >= 6) return toast('Максимум 6 своих фраз!');
+  uData.customPhrases.push(t); inp.value = ''; syncMeToDb(); paintShop();
+}
+
+paintShop = function(){
+  window._buySh = (type,id,pr) => {
+    if (me.coins < pr) return toast('Недостаточно монет!');
+    me.coins -= pr;
+    if (type==='b'){ uData.ownedBoards.push(id); uData.boardSkin=id; }
+    if (type==='p'){ uData.ownedPieces.push(id); uData.pieceSkin=id; }
+    if (type==='n'){ uData.ownedNicks.push(id); uData.nickStyle=id; }
+    if (type==='m') uData.buffs[id] = (uData.buffs[id]||0) + 1;
+    if (type==='pk'){ uData.ownedPacks.push(id); const pk=PHRASE_PACKS_FULL.find(x=>x.id===id); if(pk) uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(pk.list))); }
+    playSfx('coin'); syncMeToDb(); paintShop();
+  };
+  const tabs = [['all','Все'],['boards','Доски'],['pieces','Фигуры'],['nick','Ник'],['mafia','Мафия'],['phrases','Фразы']]
+    .map(([id,l]) => '<button class="pill" style="white-space:nowrap;'+(shopTab===id?'background:#8b5cf6;color:#fff;border-color:#8b5cf6':'')+'" onclick="shopTab=\''+id+'\';paintShop()">'+l+'</button>').join('');
+  const show = k => shopTab==='all' || shopTab===k;
+  const bHtml = BOARD_SKINS.map(s=>{const own=(uData.ownedBoards||['classic']).includes(s.id),eq=uData.boardSkin===s.id;return'<div class="s-card'+(eq?' eq':'')+'">'+(eq?'<span class="eq-top">✓ Надет</span>':'')+'<div class="prev-gl" style="--pgl:'+s.d+'"><div style="width:42px;height:42px;border-radius:8px;background:linear-gradient(135deg,'+s.l+' 50%,'+s.d+' 50%)"></div></div><b style="font-size:12px">'+s.n+'</b><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" style="margin-top:6px" onclick="'+(own?('uData.boardSkin=\''+s.id+'\';syncMeToDb();paintShop()'):('_buySh(\'b\',\''+s.id+'\','+s.price+')'))+'">'+(eq?'Надет':(own?'Надеть':s.price+' 🪙'))+'</button></div>';}).join('');
+  const pHtml = PIECE_SKINS.map(s=>{const own=(uData.ownedPieces||['classic']).includes(s.id),eq=uData.pieceSkin===s.id;return'<div class="s-card'+(eq?' eq':'')+'">'+(eq?'<span class="eq-top">✓ Надет</span>':'')+'<div class="prev-gl" style="--pgl:'+s.w+'"><div style="display:flex;gap:4px"><span style="width:20px;height:20px;border-radius:50%;background:'+s.w+'"></span><span style="width:20px;height:20px;border-radius:50%;background:'+s.b+'"></span></div></div><b style="font-size:12px">'+s.n+'</b><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" style="margin-top:6px" onclick="'+(own?('uData.pieceSkin=\''+s.id+'\';syncMeToDb();paintShop()'):('_buySh(\'p\',\''+s.id+'\','+s.price+')'))+'">'+(eq?'Надет':(own?'Надеть':s.price+' 🪙'))+'</button></div>';}).join('');
+  const nHtml = NICK_STYLES.map(s=>{const own=(uData.ownedNicks||[]).includes(s.id),eq=uData.nickStyle===s.id;return'<div class="s-card'+(eq?' eq':'')+'">'+(eq?'<span class="eq-top">✓ Надет</span>':'')+'<div style="margin:8px 0">'+fmtNick(me.display_name,s.id)+'</div><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="'+(eq?('uData.nickStyle=\'\';syncMeToDb();paintShop()'):(own?('uData.nickStyle=\''+s.id+'\';syncMeToDb();paintShop()'):('_buySh(\'n\',\''+s.id+'\','+s.price+')')))+'">'+(eq?'Снять':(own?'Надеть':s.price+' 🪙'))+'</button></div>';}).join('');
+  const mHtml = MAFIA_BUFFS.map(b=>'<div class="s-card"><button class="pill" style="position:absolute;top:6px;right:6px;padding:1px 7px;font-size:10px" onclick="openMafBuffHelp(\''+b.id+'\')">?</button><div style="font-size:22px">'+b.ico+'</div><b style="font-size:12px">'+b.n+' ('+((uData.buffs||{})[b.id]||0)+')</b><div style="font-size:10px;color:#94a3b8;margin:3px 0">'+b.desc+'</div><button class="cap-btn cap-gold" onclick="_buySh(\'m\',\''+b.id+'\','+b.price+')">'+b.price+' 🪙</button></div>').join('');
+  const pkHtml = PHRASE_PACKS_FULL.map(pk=>{const own=(uData.ownedPacks||[]).includes(pk.id);return'<div class="s-card"><b style="font-size:12px">💬 '+pk.n+'</b><div style="font-size:10px;color:#94a3b8;margin:4px 0">'+pk.list.join(' • ')+'</div><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="'+(own?'':('_buySh(\'pk\',\''+pk.id+'\','+pk.price+')'))+'">'+(own?'Куплено':pk.price+' 🪙')+'</button></div>';}).join('');
+  const myPhr = (uData.customPhrases||[]).map((p,i)=>'<span class="pill">'+esc(p)+' <b style="color:#ef4444" onclick="uData.customPhrases.splice('+i+',1);syncMeToDb();paintShop()">✕</b></span>').join('');
+  $('app').innerHTML = tr('<div style="display:flex;gap:5px;overflow-x:auto;margin-bottom:8px">'+tabs+'</div>' +
+    (show('boards')?'<div class="sh-div">Доски</div><div class="shop-grid">'+bHtml+'</div>':'') +
+    (show('pieces')?'<div class="sh-div">Фигуры</div><div class="shop-grid">'+pHtml+'</div>':'') +
+    (show('nick')?'<div class="sh-div">Стили ника</div><div class="shop-grid">'+nHtml+'</div>':'') +
+    (show('mafia')?'<div class="sh-div">Способности Мафии</div><div class="shop-grid">'+mHtml+'</div>':'') +
+    (show('phrases')?'<div class="sh-div">Фразы и промокоды</div><div class="shop-grid">'+pkHtml+'</div><div class="card"><b>✍️ Свои фразы в чат ('+(uData.customPhrases||[]).length+'/6)</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0">'+myPhr+'</div><div style="display:flex;gap:6px"><input id="custPhrInp" style="margin:0" placeholder="'+tr('Своя фраза в чат игры...')+'"><button class="btn b-purp" style="width:auto;padding:0 12px" onclick="addCustomPhrase()">+</button></div></div>':'') +
+    '<div class="card"><b>🎟️ Активировать промокод</b><div style="display:flex;gap:6px;margin-top:6px"><input id="prInp" style="margin:0" placeholder="'+tr('Секретный код')+'"><button class="btn b-green" style="width:auto;padding:0 14px" onclick="redeemPromo()">'+tr('Ввод')+'</button></div></div>'
+  );
+};
+</script>
+<script>
+// БЛОК 2В: Пинг и Скорость снега в Настройках + Принудительный показ новости 1 раз всем + Полный словарь English
+EN_DICT.push(
+  ['Чат','Chat'],['Все','All'],['Ник','Nick'],['Мафия','Mafia'],['Фразы','Phrases'],
+  ['Фразы и промокоды','Phrases & Promos'],['Свои фразы в чат','Custom chat phrases'],
+  ['Куплено','Bought'],['Дерзкий набор','Sassy Pack'],['Королевский','Royal Pack'],
+  ['Огненная лава','Fire Lava'],['Кибер-неон','Cyber Neon'],['Императорский','Imperial'],
+  ['Неон Киберпанк','Neon Cyberpunk'],['Изумруд','Emerald'],['Золотой обсидиан','Golden Obsidian'],
+  ['Циан / Розовый','Cyan / Pink'],['Рубин / Сапфир','Ruby / Sapphire'],['Золото / Аметист','Gold / Amethyst'],
+  ['Документы','Documents'],['Защита','Shield'],['Активная роль','Active Role'],['Алиби','Alibi'],['Детектор лжи','Lie Detector'],
+  ['Проверяет роль игрока ночью','Reveals a player\'s role at night'],['Спасает от ночного выстрела','Saves from a night attack'],
+  ['Гарантирует активную роль','Guarantees an active role'],['Защита на дневном голосовании','Protects from daytime vote'],
+  ['Узнаёт, кто голосовал против вас','Reveals who voted against you'],['Настройки','Settings'],
+  ['Светлая тема','Light Theme'],['Вибрация','Vibration'],['Звуки','Sounds'],['Пинг','Ping'],
+  ['Скорость снега','Snow Speed'],['Забрать награду','Claim Reward'],
+  ['Сегодняшняя награда уже получена! Возвращайтесь завтра.','Today\'s reward already claimed! Come back tomorrow.'],
+  ['Новостей пока нет','No news yet'],['По типу УНО • 2–4','UNO Style • 2–4']
+);
+
+const _origApplyStaticChat = applyLangStatic;
+applyLangStatic = function(){
+  _origApplyStaticChat();
+  if ($('n_chat')) $('n_chat').innerHTML = '<span>💬</span>' + (appLang==='en' ? 'Chat' : 'Чат');
+};
+
+openSettings = function(){
+  openM('⚙️ Настройки',
+    '<div class="row-sb"><span>🌗 Светлая тема</span><button class="tgl '+(appTheme==='light'?'on':'')+'" onclick="appTheme=appTheme===\'light\'?\'dark\':\'light\';localStorage.setItem(\'tay_theme\',appTheme);applyLangStatic();openSettings()"></button></div>'+
+    '<div class="row-sb"><span>📳 Вибрация</span><button class="tgl '+(appVibro?'on':'')+'" onclick="appVibro=!appVibro;localStorage.setItem(\'tay_vibro\',appVibro?\'1\':\'0\');openSettings()"></button></div>'+
+    '<div class="row-sb"><span>🔊 Звуки</span><button class="tgl '+(sfxOn?'on':'')+'" onclick="sfxOn=!sfxOn;localStorage.setItem(\'tay_sfx\',sfxOn?\'1\':\'0\');openSettings()"></button></div>'+
+    '<div class="row-sb"><span>🌐 Язык / Language</span><button class="pill" onclick="appLang=appLang===\'ru\'?\'en\':\'ru\';localStorage.setItem(\'tay_lang\',appLang);applyLangStatic();openSettings();goNav(curNav)">'+(appLang==='ru'?'🇷🇺 Русский':'🇬🇧 English')+'</button></div>'+
+    '<div class="row-sb"><span>📡 Пинг</span><span class="pill" id="pingVal" style="color:#4ade80">⏳ ...</span></div>'+
+    '<div class="fps-box" style="min-height:auto"><div class="row-sb"><b>❄️ Скорость снега: <span id="snSpdV">'+snowSpeedMul+'×</span></b><span style="font-size:10px;color:#94a3b8">0.4× — 2.5×</span></div><input type="range" min="0.4" max="2.5" step="0.1" value="'+snowSpeedMul+'" oninput="snowSpeedMul=Number(this.value);localStorage.setItem(\'tay_snow_spd\',snowSpeedMul);$(\'snSpdV\').textContent=snowSpeedMul+\'×\'"></div>'+
+    '<div class="fps-box"><div class="row-sb"><b>⚡ FPS: <span id="fpsV">'+appFps+'</span></b><span style="font-size:10px;color:#94a3b8">20 — 45 — 70</span></div><input type="range" min="20" max="70" value="'+appFps+'" oninput="appFps=Number(this.value);localStorage.setItem(\'tay_fps\',appFps);$(\'fpsV\').textContent=appFps"><canvas id="fpsBall" width="260" height="44" style="width:100%;height:44px"></canvas></div>'
+  );
+  const t0 = performance.now();
+  fetch(SB_URL+'/rest/v1/tay_games_users?select=id&limit=1',{method:'HEAD',headers:H_SB}).then(()=>{
+    const ms = Math.max(12, Math.round(performance.now()-t0));
+    if ($('pingVal')) $('pingVal').textContent = ms + (appLang==='en'?' ms':' мс');
+  }).catch(()=>{ if ($('pingVal')) $('pingVal').textContent = 'Offline'; });
+  let bx=20,vx=3.2;const anim=()=>{const c=$('fpsBall');if(!c||$('mWrap').classList.contains('hidden'))return;const ctx=c.getContext('2d');ctx.clearRect(0,0,260,44);bx+=vx;if(bx<12||bx>248)vx*=-1;ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(bx,22+Math.sin(bx*.08)*10,9,0,Math.PI*2);ctx.fill();requestAnimationFrame(anim);};requestAnimationFrame(anim);
+};
+
+// Галочка "Показать всем 1 раз" в Админке + авто-показ непрочитанной принудительной новости
+const _origDevNwChk = openDevPanel;
+openDevPanel = function(){
+  _origDevNwChk();
+  const btn = Array.from(document.querySelectorAll('#mBody button')).find(b => b.textContent.includes('Опубликовать'));
+  if (btn && !$('nwForce')) {
+    btn.insertAdjacentHTML('beforebegin', '<label style="display:flex;align-items:center;gap:6px;font-size:12px;margin-bottom:6px;cursor:pointer"><input id="nwForce" type="checkbox" style="width:auto;margin:0" checked> Показать всем сразу (1 раз при входе)</label>');
+  }
+};
+
+const _origRefForceNw = refreshCloud;
+refreshCloud = async function(anim){
+  await _origRefForceNw(anim);
+  if (!me || match || crocRoom || mafiaRoom) return;
+  const r = allRooms.find(x => x.id==='NEWS_FEED');
+  const list = r && r.state ? JSON.parse(r.state) : [];
+  const seenIds = JSON.parse(localStorage.getItem('tay_seen_nw_' + me.id) || '[]');
+  const hasNewForce = list.some(n => n.forcePop && !seenIds.includes(n.id));
+  if (hasNewForce && $('mWrap').classList.contains('hidden')) openNewsModal(true);
+};
+applyLangStatic();
+</script>
+<script>
+// Полная механика Друзей: статус "🎮 В игре", всплывающая плашка приглашения сверху экрана на 15с и защита от повторных заявок
+function getFriendLiveStatus(u){
+  const d = u.data ? JSON.parse(u.data) : {};
+  const activeRm = allRooms.find(r => (r.status==='open'||r.status==='playing') && (r.host_id===u.id || r.guest_id===u.id));
+  if (activeRm) {
+    const gNm = (GAMES_CAT.find(g => g.id===activeRm.game) || {}).n || activeRm.game;
+    return {text: appLang==='en' ? ('🎮 In Game ('+tr(gNm)+')') : ('🎮 В игре ('+gNm+')'), color:'#38bdf8'};
+  }
+  const on = Date.now() - (d.lastSeen || 0) < 90000;
+  return on
+    ? {text: appLang==='en' ? '🟢 Online' : '🟢 В сети', color:'#4ade80'}
+    : {text: appLang==='en' ? '⚪ Offline' : '⚪ Не в сети', color:'#94a3b8'};
+}
+
+const _origFriendsStatus = paintFriends;
+paintFriends = function(){
+  _origFriendsStatus();
+  const fids = uData.friends || [];
+  document.querySelectorAll('#app .card .row-sb[onclick*="openUserModal"]').forEach((row, idx) => {
+    const u = allUsers.find(x => x.id === fids[idx]);
+    if (!u) return;
+    const st = getFriendLiveStatus(u);
+    const sub = row.querySelector('div[style*="font-size:10px"]');
+    if (sub) { sub.style.color = st.color; sub.textContent = st.text; }
+  });
+};
+
+// Всплывающее сверху экрана приглашение в игру (15 секунд) в любом разделе
+let shownInvIds = {};
+const _origRefInvToast = refreshCloud;
+refreshCloud = async function(anim){
+  await _origRefInvToast(anim);
+  if (!me || match || crocRoom || mafiaRoom) return;
+  const r = allRooms.find(x => x.id==='GAME_INVITES');
+  const list = r && r.state ? JSON.parse(r.state) : [];
+  const inv = list.find(v => v.to===me.id && Date.now()<v.exp && !shownInvIds[v.id] && allRooms.some(rm => rm.id===v.roomId && rm.status==='open'));
+  if (!inv) return;
+  shownInvIds[inv.id] = true;
+  playSfx('win');
+  const gNm = (GAMES_CAT.find(g => g.id===inv.game) || {}).n || inv.game;
+  const box = document.createElement('div');
+  box.className = 'inv-toast';
+  box.innerHTML = '<div class="row-sb"><div><b style="font-size:13px">🎮 '+esc(inv.fromName)+'</b><div style="font-size:11px;color:#cbd5e1">'+tr('Зовёт в игру: ')+'<b>'+tr(gNm)+'</b></div></div><div style="display:flex;gap:5px"><button class="btn b-green" style="width:auto;padding:6px 12px" onclick="this.closest(\'.inv-toast\').remove();'+(inv.game==='mafia'?"joinMafiaRoom('"+inv.roomId+"')":(inv.game==='croc'?"joinCrocRoom('"+inv.roomId+"')":"joinOnlineRoom('"+inv.roomId+"')"))+'">'+tr('Войти')+'</button><button class="pill" onclick="this.closest(\'.inv-toast\').remove()">✕</button></div></div>';
+  document.body.appendChild(box);
+  setTimeout(() => box.remove(), Math.max(2000, inv.exp - Date.now()));
+};
+</script>
