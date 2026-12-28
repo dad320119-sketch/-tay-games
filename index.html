@@ -3841,3 +3841,97 @@ paintFriends = function(){
 };
 if (curNav === 'friends' && me) paintFriends();
 </script>
+<script>
+// Честный счётчик живых игроков рядом с "⚡ Быстрый старт" (исчезает, когда никто не играет, без зависших комнат)
+function getRealPlayingCount(gameId){
+  const now = Date.now();
+  let total = 0;
+  allRooms.forEach(r => {
+    if (r.game !== gameId || r.status !== 'playing') return;
+    if (now - Number(r.updated_at || 0) > 120000) return;
+    if (gameId === 'mafia' || gameId === 'croc') {
+      try {
+        const s = JSON.parse(r.state || '{}');
+        if (!s.over) total += Math.max(2, (s.players || Array.of()).filter(p => !p.isBot).length);
+      } catch(e){}
+    } else {
+      try {
+        const s = JSON.parse(r.state || '{}');
+        if (!s.over) total += 2;
+      } catch(e){}
+    }
+  });
+  return total;
+}
+
+const _origLobbyRealCnt = paintLobby;
+paintLobby = function(){
+  _origLobbyRealCnt();
+  const tiles = document.querySelectorAll('#app .bento-top .g-glass');
+  const visibleGames = GAMES_CATALOG.filter(g => lobbyCat === 'all' || (lobbyCat === 'soon' ? (g.id === 'sb' && !isSeaBattleOpen()) : g.cat === lobbyCat));
+  tiles.forEach((tile, idx) => {
+    const g = visibleGames[idx];
+    if (!g || (g.id === 'sb' && !isSeaBattleOpen())) return;
+    const foot = tile.lastElementChild;
+    if (!foot || foot.querySelector('.card-rooms')) return;
+    const realCnt = getRealPlayingCount(g.id);
+    const liveHtml = realCnt > 0 ? (' <span style="color:#4ade80;font-weight:800">• 🟢 '+realCnt+' играют</span>') : '';
+    foot.innerHTML = '<span style="font-size:11px;font-weight:700;color:#38bdf8">⚡ Быстрый старт</span>' + liveHtml;
+  });
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
+<script>
+// Живой статус "🟢 В сети / 🎮 В игре / ⚪ Не в сети" — отображается ТОЛЬКО для тех, кто у тебя в друзьях
+async function sendHeartbeat(){
+  if (!me || isDev()) return;
+  uData.lastSeen = Date.now();
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(me.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({data:JSON.stringify(uData)})
+  });
+}
+setInterval(sendHeartbeat, 25000);
+setTimeout(sendHeartbeat, 2000);
+
+function getFriendOnlineStatus(u){
+  if (!u) return {on:false, text:'⚪ Не в сети', color:'#94a3b8'};
+  const inRoom = allRooms.some(r => (r.status==='open'||r.status==='playing') && (r.host_id===u.id || r.guest_id===u.id) && (Date.now()-Number(r.updated_at||0)<90000));
+  if (inRoom) return {on:true, text:'🎮 В игре', color:'#38bdf8'};
+  let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+  const isOnline = (Date.now() - Number(d.lastSeen || 0)) < 65000;
+  return isOnline ? {on:true, text:'🟢 В сети', color:'#4ade80'} : {on:false, text:'⚪ Не в сети', color:'#94a3b8'};
+}
+
+const _origOpenUserCardStatus = openUserCard;
+openUserCard = function(uid){
+  _origOpenUserCardStatus(uid);
+  const isFriend = (uData.friends || Array.of()).includes(uid);
+  if (!isFriend) return;
+  const u = allUsers.find(x => x.id === uid);
+  const st = getFriendOnlineStatus(u);
+  const mb = $('mBody');
+  const subInfo = mb ? mb.querySelector('div[style*="color:#94a3b8"]') : null;
+  if (subInfo) {
+    subInfo.insertAdjacentHTML('beforeend', ' • <b style="color:'+st.color+'">'+st.text+'</b>');
+  }
+};
+
+const _origPaintFriendsStatus = paintFriends;
+paintFriends = function(){
+  _origPaintFriendsStatus();
+  const fids = uData.friends || Array.of();
+  if (!fids.length) return;
+  const cards = Array.from(document.querySelectorAll('#app .card'));
+  const myFrCard = cards.find(c => c.innerHTML.includes('Мои друзья'));
+  if (!myFrCard) return;
+  myFrCard.querySelectorAll('.row-sb').forEach((row, idx) => {
+    const u = allUsers.find(x => x.id === fids[idx]);
+    if (!u) return;
+    const st = getFriendOnlineStatus(u);
+    const coinsEl = row.querySelector('div[style*="color:#fde047"]');
+    if (coinsEl) {
+      coinsEl.innerHTML = '<span style="color:'+st.color+';font-weight:700">'+st.text+'</span> · 🪙 ' + u.coins;
+    }
+  });
+};
+</script>
