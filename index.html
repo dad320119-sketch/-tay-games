@@ -4554,3 +4554,131 @@ paintMatch = function(){
   }
 };
 </script>
+<script>
+// 1) Рубильник сервера для всех кроме @Developer ("📡 Нет соединения") + 2) 3 фазы в заголовке TAYTEAM + 3) Кнопка "🔁 Перезапуск" для всех
+let serverMaintOff = false, lastReloadSignal = Number(localStorage.getItem('tay_reload_ts') || 0);
+
+function setHeaderStatus3Phases(onDone){
+  const logo = document.querySelector('#topHdr b');
+  if (!logo) return;
+  if (serverMaintOff && !isDev()) {
+    logo.innerHTML = '<span style="color:#ef4444;font-size:13px">📡 Нет соединения</span>';
+    return;
+  }
+  const phases = Array.of(
+    {t:'⏳ Ожидание сети...', c:'#f59e0b'},
+    {t:'🔄 Соединение...', c:'#38bdf8'},
+    {t:'⚡ Обновление...', c:'#a855f7'}
+  );
+  let i = 0;
+  function step(){
+    if (!logo) return;
+    if (i < phases.length) {
+      logo.innerHTML = '<span style="color:'+phases[i].c+';font-size:13px">'+phases[i].t+'</span>';
+      i++; setTimeout(step, 420);
+    } else {
+      logo.innerHTML = 'TAYTEAM';
+      if (onDone) onDone();
+    }
+  }
+  step();
+}
+
+window.addEventListener('offline', () => {
+  const logo = document.querySelector('#topHdr b');
+  if (logo) logo.innerHTML = '<span style="color:#ef4444;font-size:13px">⏳ Ожидание сети...</span>';
+});
+window.addEventListener('online', () => setHeaderStatus3Phases());
+
+function showNoConnBlock(){
+  openM('📡 Нет соединения',
+    '<div style="text-align:center;padding:10px 4px">' +
+      '<div style="font-size:34px;margin-bottom:6px">📡</div>' +
+      '<b>Сервер временно недоступен</b>' +
+      '<div style="font-size:12px;color:#94a3b8;margin-top:4px">Проверьте подключение или попробуйте позже</div>' +
+    '</div>' +
+    '<button class="btn b-blue" onclick="closeM();refreshCloud()">🔄 Повторить</button>'
+  );
+}
+
+// Блокируем действия игроков, если @Developer выключил сервер
+const _origOpenCrMaint = openCreateRoom;
+openCreateRoom = function(g){ if (serverMaintOff && !isDev()) return showNoConnBlock(); _origOpenCrMaint(g); };
+const _origCreateCrocMaint = createCrocRoom;
+createCrocRoom = async function(){ if (serverMaintOff && !isDev()) return showNoConnBlock(); return _origCreateCrocMaint(); };
+const _origCreateMafMaint = createMafiaRoom;
+createMafiaRoom = async function(){ if (serverMaintOff && !isDev()) return showNoConnBlock(); return _origCreateMafMaint(); };
+const _origJoinMaint = joinOnlineRoom;
+joinOnlineRoom = async function(id){ if (serverMaintOff && !isDev()) return showNoConnBlock(); return _origJoinMaint(id); };
+const _origTopMaint = paintTop;
+paintTop = function(){
+  if (serverMaintOff && !isDev()) {
+    $('app').innerHTML = '<div class="card" style="text-align:center;padding:28px"><div style="font-size:36px">📡</div><b style="display:block;margin:6px 0">Нет соединения с сервером</b><span style="font-size:12px;color:#94a3b8">Не удалось загрузить таблицу лидеров</span></div>';
+    return;
+  }
+  _origTopMaint();
+};
+
+// Проверка статуса сервера и команды глобального перезапуска при каждом обновлении
+const _origRefMaint = refreshCloud;
+refreshCloud = async function(showAnim){
+  if (showAnim) setHeaderStatus3Phases();
+  await _origRefMaint();
+  const lockRow = allRooms.find(r => r.id === 'SERVER_MAINT');
+  serverMaintOff = !!(lockRow && lockRow.status === 'off');
+  if (serverMaintOff && !isDev()) {
+    const logo = document.querySelector('#topHdr b');
+    if (logo) logo.innerHTML = '<span style="color:#ef4444;font-size:13px">📡 Нет соединения</span>';
+  }
+  const relRow = allRooms.find(r => r.id === 'FORCE_RELOAD_TS');
+  const sig = relRow ? Number(relRow.updated_at || 0) : 0;
+  if (sig > 0 && lastReloadSignal > 0 && sig > lastReloadSignal) {
+    localStorage.setItem('tay_reload_ts', String(sig));
+    triggerSmoothReload();
+  } else if (sig > 0 && lastReloadSignal === 0) {
+    lastReloadSignal = sig;
+    localStorage.setItem('tay_reload_ts', String(sig));
+  }
+};
+
+function triggerSmoothReload(){
+  const ov = document.createElement('div');
+  ov.style.cssText = 'position:fixed;inset:0;background:#0f1117;z-index:9999;display:flex;flex-direction:column;align-items:center;justify-content:center;opacity:0;transition:opacity .45s ease';
+  ov.innerHTML = '<div style="font-size:34px;margin-bottom:8px">🔄</div><b style="font-size:16px">Перезапуск TAYTEAM...</b><span style="font-size:12px;color:#94a3b8;margin-top:4px">Применяем обновления сервера</span>';
+  document.body.appendChild(ov);
+  requestAnimationFrame(() => { ov.style.opacity = '1'; });
+  setTimeout(() => location.reload(), 1100);
+}
+
+async function devToggleServer(){
+  if (!isDev()) return;
+  serverMaintOff = !serverMaintOff;
+  await saveSys('SERVER_MAINT', 'sys', JSON.stringify({off:serverMaintOff, ts:Date.now()}));
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.SERVER_MAINT', {method:'PATCH', headers:H_SB, body:JSON.stringify({status:serverMaintOff?'off':'on'})});
+  toast(serverMaintOff ? '🔌 Сервер ОТКЛЮЧЕН для всех (кроме вас)' : '🟢 Сервер ВКЛЮЧЕН для всех');
+  openDevPanel();
+}
+
+async function devReloadAll(){
+  if (!isDev()) return;
+  const ts = Date.now();
+  localStorage.setItem('tay_reload_ts', String(ts));
+  await saveSys('FORCE_RELOAD_TS', 'sys', JSON.stringify({ts}));
+  triggerSmoothReload();
+}
+
+const _origDevSrvBtns = openDevPanel;
+openDevPanel = function(){
+  _origDevSrvBtns();
+  const mb = $('mBody'); if (!mb) return;
+  if (!$('devSrvBar')) {
+    mb.insertAdjacentHTML('afterbegin',
+      '<div id="devSrvBar" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">' +
+        '<button class="btn '+(serverMaintOff?'b-red':'b-green')+'" style="padding:7px;font-size:11px" onclick="devToggleServer()">'+(serverMaintOff?'🔌 Сервер: ВЫКЛ':'🟢 Сервер: ВКЛ')+'</button>' +
+        '<button class="btn b-blue" style="padding:7px;font-size:11px" onclick="devReloadAll()">🔁 Перезапуск всем</button>' +
+      '</div>'
+    );
+  }
+};
+setTimeout(() => setHeaderStatus3Phases(), 300);
+</script>
