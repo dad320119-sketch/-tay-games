@@ -1009,3 +1009,87 @@ refreshCloud = async function(anim){
   setTimeout(() => box.remove(), Math.max(2000, inv.exp - Date.now()));
 };
 </script>
+<script>
+// БЛОК 1/2: Порядок игр (новые наверху) + Новое! до 23:40 ВЛД + Чат на отдельной вкладке + Скорость снега
+let snowSpeedMul = Number(localStorage.getItem('tay_snow_spd') || 1);
+
+GAMES_CAT.sort((a, b) => {
+  const ord = {uno:1, pool:2, mem:3, sb:4, mafia:5, checkers:6, chess:7, croc:8, ttt:9};
+  return (ord[a.id] || 99) - (ord[b.id] || 99);
+});
+
+const botNavEl = $('botNav');
+if (botNavEl && !$('n_chat')) {
+  botNavEl.style.gridTemplateColumns = 'repeat(6,1fr)';
+  $('n_play').insertAdjacentHTML('afterend', '<button id="n_chat" onclick="goNav(\'chat\')"><span>💬</span>Чат</button>');
+}
+
+function paintChatTab(){
+  const cRow = allRooms.find(r => r.id==='GLOBAL_CHAT'), cMsgs = cRow && cRow.state ? JSON.parse(cRow.state) : [];
+  const cHtml = cMsgs.slice(-25).map(m => '<div style="font-size:13px;padding:5px 0;border-bottom:1px solid rgba(255,255,255,.06)">'+fmtNick(m.u,m.st)+': '+esc(m.t)+'</div>').join('') || '<div style="font-size:12px;color:#64748b;text-align:center;padding:18px">Напишите первым в общий чат...</div>';
+  $('app').innerHTML = '<div class="card"><b style="display:block;margin-bottom:8px">'+tr('💬 Общий чат')+' ('+cMsgs.length+')</b><div style="max-height:58vh;overflow-y:auto;padding-right:4px">'+cHtml+'</div><div style="display:flex;gap:6px;margin-top:10px"><input id="gChatInp" style="margin:0" placeholder="'+tr('Позвать в игру...')+'"><button class="btn b-blue" style="width:auto;padding:0 14px" onclick="sendGlobalChat()">➤</button></div></div>';
+}
+
+const _origSendChatTab = sendGlobalChat;
+sendGlobalChat = async function(){ await _origSendChatTab(); if (curNav === 'chat') paintChatTab(); };
+
+const _origGoNavChat = goNav;
+goNav = function(t){
+  if (!me) return paintAuth();
+  if (t === 'chat') { curNav = 'chat'; ['play','chat','shop','friends','top','prof'].forEach(k => $('n_'+k)?.classList.toggle('act', k===t)); paintChatTab(); return scheduleSnowCaps(); }
+  _origGoNavChat(t); ['play','chat','shop','friends','top','prof'].forEach(k => $('n_'+k)?.classList.toggle('act', k===t));
+};
+
+const CUT_2340_VLD = Date.parse('2026-12-28T23:40:00+10:00');
+const _origLobbyClean = paintLobby;
+paintLobby = function(){
+  _origLobbyClean();
+  const cards = $('app').querySelectorAll('.card'); if (cards.length) cards[cards.length - 1].remove();
+  if ((Date.now() + (serverOffsetMs || 0)) >= CUT_2340_VLD) {
+    document.querySelectorAll('#app .g-glass').forEach(card => {
+      const h = card.innerHTML;
+      if (h.includes('Крокодил') || h.includes('Crocodile') || h.includes('Крестики-нолики') || h.includes('Tic-Tac-Toe')) card.querySelector('.st-new')?.remove();
+    });
+  }
+};
+</script>
+<script>
+function addCustomPhrase(){
+  const inp = $('custPhrInp'), t = (inp?.value || '').trim();
+  if (!t || t.length > 24) return toast('От 1 до 24 символов!');
+  uData.customPhrases = uData.customPhrases || [];
+  if (uData.customPhrases.length >= 6) return toast('Максимум 6 своих фраз!');
+  uData.customPhrases.push(t); inp.value = ''; syncMeToDb(); paintShop();
+}
+
+paintShop = function(){
+  window._buySh = (type,id,pr) => {
+    if (me.coins < pr) return toast('Недостаточно монет!');
+    me.coins -= pr;
+    if (type==='b'){ uData.ownedBoards.push(id); uData.boardSkin=id; }
+    if (type==='p'){ uData.ownedPieces.push(id); uData.pieceSkin=id; }
+    if (type==='n'){ uData.ownedNicks.push(id); uData.nickStyle=id; }
+    if (type==='m') uData.buffs[id] = (uData.buffs[id]||0) + 1;
+    if (type==='pk'){ uData.ownedPacks.push(id); const pk=PHRASE_PACKS_FULL.find(x=>x.id===id); if(pk) uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(pk.list))); }
+    playSfx('coin'); syncMeToDb(); paintShop();
+  };
+  const tabs = [['all','Все'],['boards','Доски'],['pieces','Фигуры'],['nick','Ник'],['mafia','Мафия'],['phrases','Фразы']]
+    .map(([id,l]) => '<button class="pill" style="white-space:nowrap;'+(shopTab===id?'background:#8b5cf6;color:#fff;border-color:#8b5cf6':'')+'" onclick="shopTab=\''+id+'\';paintShop()">'+l+'</button>').join('');
+  const show = k => shopTab==='all' || shopTab===k;
+  const bHtml = BOARD_SKINS.map(s=>{const own=(uData.ownedBoards||['classic']).includes(s.id),eq=uData.boardSkin===s.id;return'<div class="s-card'+(eq?' eq':'')+'">'+(eq?'<span class="eq-top">✓ Надет</span>':'')+'<div class="prev-gl" style="--pgl:'+s.d+'"><div style="width:42px;height:42px;border-radius:8px;background:linear-gradient(135deg,'+s.l+' 50%,'+s.d+' 50%)"></div></div><b style="font-size:12px">'+s.n+'</b><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" style="margin-top:6px" onclick="'+(own?('uData.boardSkin=\''+s.id+'\';syncMeToDb();paintShop()'):('_buySh(\'b\',\''+s.id+'\','+s.price+')'))+'">'+(eq?'Надет':(own?'Надеть':s.price+' 🪙'))+'</button></div>';}).join('');
+  const pHtml = PIECE_SKINS.map(s=>{const own=(uData.ownedPieces||['classic']).includes(s.id),eq=uData.pieceSkin===s.id;return'<div class="s-card'+(eq?' eq':'')+'">'+(eq?'<span class="eq-top">✓ Надет</span>':'')+'<div class="prev-gl" style="--pgl:'+s.w+'"><div style="display:flex;gap:4px"><span style="width:20px;height:20px;border-radius:50%;background:'+s.w+'"></span><span style="width:20px;height:20px;border-radius:50%;background:'+s.b+'"></span></div></div><b style="font-size:12px">'+s.n+'</b><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" style="margin-top:6px" onclick="'+(own?('uData.pieceSkin=\''+s.id+'\';syncMeToDb();paintShop()'):('_buySh(\'p\',\''+s.id+'\','+s.price+')'))+'">'+(eq?'Надет':(own?'Надеть':s.price+' 🪙'))+'</button></div>';}).join('');
+  const nHtml = NICK_STYLES.map(s=>{const own=(uData.ownedNicks||[]).includes(s.id),eq=uData.nickStyle===s.id;return'<div class="s-card'+(eq?' eq':'')+'">'+(eq?'<span class="eq-top">✓ Надет</span>':'')+'<div style="margin:8px 0">'+fmtNick(me.display_name,s.id)+'</div><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="'+(eq?('uData.nickStyle=\'\';syncMeToDb();paintShop()'):(own?('uData.nickStyle=\''+s.id+'\';syncMeToDb();paintShop()'):('_buySh(\'n\',\''+s.id+'\','+s.price+')')))+'">'+(eq?'Снять':(own?'Надеть':s.price+' 🪙'))+'</button></div>';}).join('');
+  const mHtml = MAFIA_BUFFS.map(b=>'<div class="s-card"><button class="pill" style="position:absolute;top:6px;right:6px;padding:1px 7px;font-size:10px" onclick="openMafBuffHelp(\''+b.id+'\')">?</button><div style="font-size:22px">'+b.ico+'</div><b style="font-size:12px">'+b.n+' ('+((uData.buffs||{})[b.id]||0)+')</b><div style="font-size:10px;color:#94a3b8;margin:3px 0">'+b.desc+'</div><button class="cap-btn cap-gold" onclick="_buySh(\'m\',\''+b.id+'\','+b.price+')">'+b.price+' 🪙</button></div>').join('');
+  const pkHtml = PHRASE_PACKS_FULL.map(pk=>{const own=(uData.ownedPacks||[]).includes(pk.id);return'<div class="s-card"><b style="font-size:12px">💬 '+pk.n+'</b><div style="font-size:10px;color:#94a3b8;margin:4px 0">'+pk.list.join(' • ')+'</div><button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="'+(own?'':('_buySh(\'pk\',\''+pk.id+'\','+pk.price+')'))+'">'+(own?'Куплено':pk.price+' 🪙')+'</button></div>';}).join('');
+  const myPhr = (uData.customPhrases||[]).map((p,i)=>'<span class="pill">'+esc(p)+' <b style="color:#ef4444" onclick="uData.customPhrases.splice('+i+',1);syncMeToDb();paintShop()">✕</b></span>').join('');
+  $('app').innerHTML = tr('<div style="display:flex;gap:5px;overflow-x:auto;margin-bottom:8px">'+tabs+'</div>' +
+    (show('boards')?'<div class="sh-div">Доски</div><div class="shop-grid">'+bHtml+'</div>':'') +
+    (show('pieces')?'<div class="sh-div">Фигуры</div><div class="shop-grid">'+pHtml+'</div>':'') +
+    (show('nick')?'<div class="sh-div">Стили ника</div><div class="shop-grid">'+nHtml+'</div>':'') +
+    (show('mafia')?'<div class="sh-div">Способности Мафии</div><div class="shop-grid">'+mHtml+'</div>':'') +
+    (show('phrases')?'<div class="sh-div">Фразы и промокоды</div><div class="shop-grid">'+pkHtml+'</div><div class="card"><b>✍️ Свои фразы в чат ('+(uData.customPhrases||[]).length+'/6)</b><div style="display:flex;gap:5px;flex-wrap:wrap;margin:6px 0">'+myPhr+'</div><div style="display:flex;gap:6px"><input id="custPhrInp" style="margin:0" placeholder="'+tr('Своя фраза в чат игры...')+'"><button class="btn b-purp" style="width:auto;padding:0 12px" onclick="addCustomPhrase()">+</button></div></div>':'') +
+    '<div class="card"><b>🎟️ Активировать промокод</b><div style="display:flex;gap:6px;margin-top:6px"><input id="prInp" style="margin:0" placeholder="'+tr('Секретный код')+'"><button class="btn b-green" style="width:auto;padding:0 14px" onclick="redeemPromo()">'+tr('Ввод')+'</button></div></div>'
+  );
+};
+if (me && curNav === 'play') paintLobby();
+</script>
