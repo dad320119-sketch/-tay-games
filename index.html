@@ -1173,3 +1173,37 @@ paintLobby = function(){
 };
 if (me && curNav === 'play' && !match && !crocRoom && !mafiaRoom) paintLobby();
 </script>
+<script>
+// Подключаем ползунок Скорости снега (snowSpeedMul) к реальной физике падения снежинок
+(function bindSnowSpeed(){
+  const oldCvs = $('snowCvs');
+  if (!oldCvs) return;
+  const cvs = oldCvs.cloneNode(true);
+  oldCvs.parentNode.replaceChild(cvs, oldCvs);
+  let flakes = [], lastT = performance.now();
+  const res = () => { cvs.width = innerWidth; cvs.height = innerHeight; };
+  res(); addEventListener('resize', res);
+  function step(now){
+    const dt = Math.min(0.1, (now - lastT) / 1000); lastT = now;
+    const spd = Math.max(0.2, Number(snowSpeedMul || 1));
+    const ctx = cvs.getContext('2d'); ctx.clearRect(0, 0, cvs.width, cvs.height);
+    if (globalSnow && flakes.length < 40 && Math.random() < 0.35) {
+      flakes.push({x:Math.random()*cvs.width, y:-12, r:1.8+Math.random()*2.5, vy:38+Math.random()*46, vx:-12+Math.random()*24, st:Math.random()<0.25});
+    }
+    ctx.fillStyle = 'rgba(255,255,255,0.72)'; ctx.font = '12px sans-serif';
+    for (let i = flakes.length - 1; i >= 0; i--) {
+      const f = flakes[i];
+      f.y += f.vy * spd * dt;
+      f.x += (f.vx + Math.sin(now / 900 + i) * 10) * Math.sqrt(spd) * dt;
+      if (f.y > cvs.height + 16) {
+        if (globalSnow) { f.y = -10; f.x = Math.random() * cvs.width; }
+        else { flakes.splice(i, 1); continue; }
+      }
+      if (f.st) ctx.fillText('❄', f.x, f.y);
+      else { ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2); ctx.fill(); }
+    }
+    requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+})();
+</script>
