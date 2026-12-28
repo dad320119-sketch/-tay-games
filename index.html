@@ -3266,3 +3266,124 @@ paintLobby = function(){
 };
 if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
 </script>
+<script>
+// Редизайн главного экрана: Неоновый минимализм (Glassmorphism), Баннер "Игра дня (x2 монет)", Фильтры и кликабельные карточки
+let lobbyCat = 'all';
+
+const glassCss = document.createElement('style');
+glassCss.textContent = `
+.day-banner{background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(236,72,153,.16));border:1px solid rgba(168,85,247,.45);border-radius:16px;padding:13px;margin-bottom:10px;position:relative;overflow:hidden;box-shadow:0 8px 24px rgba(139,92,246,.18)}
+body.light-theme .day-banner{background:linear-gradient(135deg,#ede9fe,#fce7f3)!important;color:#1e1b4b!important}
+.g-glass{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.09)!important;border-radius:16px;padding:12px;display:flex;flex-direction:column;justify-content:space-between;min-height:122px;position:relative;overflow:hidden;cursor:pointer;transition:transform .16s ease,border-color .16s ease;box-shadow:none!important}
+.g-glass:active{transform:scale(.97)}
+body.light-theme .g-glass{background:#ffffff!important;border-color:#cbd5e1!important;color:#0f172a!important}
+.ico-glow{width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:22px;position:relative}
+.ico-glow::before{content:'';position:absolute;inset:-4px;border-radius:14px;background:var(--gl);opacity:.28;filter:blur(7px);z-index:0}
+.ico-glow span{position:relative;z-index:1}
+`;
+document.head.appendChild(glassCss);
+
+const GAMES_CATALOG = Array.of(
+  {id:'checkers', n:'Шашки', sub:'Дамка • Ставки', ico:'⚫⚪', gl:'#10b981', cat:'duel', act:'openCreateRoom(\'checkers\')'},
+  {id:'chess', n:'Шахматы', sub:'35–40м • Ставки', ico:'♟️', gl:'#3b82f6', cat:'duel', act:'openCreateRoom(\'chess\')'},
+  {id:'ttt', n:'Крестики-нолики', sub:'Поле 3×3 • Быстро', ico:'❌⭕', gl:'#8b5cf6', cat:'duel', act:'openCreateRoom(\'ttt\')'},
+  {id:'croc', n:'Крокодил', sub:'Рисуй и угадывай', ico:'🐊', gl:'#f97316', cat:'party', act:'createCrocRoom()'},
+  {id:'uno', n:'Цветные карты', sub:'По типу УНО • 1 на 1', ico:'🃏', gl:'#f43f5e', cat:'duel', act:'openCreateRoom(\'uno\')'},
+  {id:'pool', n:'Бильярд', sub:'Мини-пул • Физика', ico:'🎱', gl:'#22c55e', cat:'duel', act:'openCreateRoom(\'pool\')'},
+  {id:'mem', n:'Память', sub:'Найди пары • 4×4', ico:'🧠', gl:'#eab308', cat:'duel', act:'openCreateRoom(\'mem\')'},
+  {id:'sb', n:'Морской бой', sub:'Флот 10×10 • Дуэль', ico:'🚢', gl:'#0ea5e9', cat:'soon', act:'openCreateRoom(\'sb\')'},
+  {id:'mafia', n:'Мафия', sub:'4–19 игроков • Роли', ico:'🎭', gl:'#ef4444', cat:'party', act:'createMafiaRoom()'}
+);
+
+function getGameOfDay(){
+  const eligible = GAMES_CATALOG.filter(g => g.id !== 'sb');
+  const dayIdx = Math.floor((Date.now() + 36000000) / 86400000) % eligible.length;
+  return eligible[dayIdx];
+}
+
+// Удваиваем награду в Играх, если это "Игра дня"
+const _origFinishDay2x = finishRound;
+finishRound = async function(winSide){
+  const gDay = getGameOfDay();
+  const isBonusDay = match && match.st && match.st.game === gDay.id;
+  await _origFinishDay2x(winSide);
+  if (isBonusDay && match && match.st && match.st.over && match.st.over.win === match.side) {
+    const bonus = Math.max(20, Math.abs(Number(match.st.over.delta || 0)));
+    match.st.over.delta += bonus;
+    me.coins += bonus;
+    await syncMeToDb();
+    paintMatch();
+    toast('🔥 Бонус Игры дня: x2 монет (+' + bonus + ' 🪙)!');
+  }
+};
+
+paintLobby = function(){
+  if (!me) return paintAuth();
+  const now = Date.now(), bot = getBotInfo();
+  const lock = allRooms.find(r => r.id==='BOT_GLOBAL_LOCK' && r.status==='busy' && now - Number(r.updated_at||0) < 2700000);
+  const openList = allRooms.filter(r => r.status==='open' && r.game!=='sys' && r.game!=='news' && r.game!=='chat');
+  const playingList = allRooms.filter(r => r.status==='playing');
+  const gIco = {checkers:'⚫⚪', chess:'♟️', ttt:'❌⭕', croc:'🐊', mafia:'🎭', uno:'🃏', pool:'🎱', mem:'🧠', sb:'🚢'};
+
+  const gDay = getGameOfDay();
+  const st = getGameStats(), isNew = now < Number(st.newUntil || 0);
+  const plays = st.plays || {};
+  let topG = '', maxP = 12;
+  Object.keys(plays).forEach(k => { if (Number(plays[k]||0) > maxP) { maxP = Number(plays[k]); topG = k; } });
+
+  const catTabs = Array.of(Array.of('all','Все (9)'),Array.of('duel','Дуэли 1 на 1'),Array.of('party','Компания'),Array.of('soon','Скоро'))
+    .map(([id, lbl]) => '<button class="pill" style="white-space:nowrap;'+(lobbyCat===id?'background:#8b5cf6;color:#fff;border-color:#8b5cf6':'')+'" onclick="lobbyCat=\''+id+'\';paintLobby()">'+lbl+'</button>').join('');
+
+  const filtered = GAMES_CATALOG.filter(g => lobbyCat === 'all' || (lobbyCat === 'soon' ? (g.id === 'sb' && !isSeaBattleOpen()) : g.cat === lobbyCat));
+  const cardsHtml = filtered.map(g => {
+    const isSbClosed = g.id === 'sb' && !isSeaBattleOpen();
+    const liveCnt = openList.filter(r => r.game === g.id).length + playingList.filter(r => r.game === g.id).length * 2;
+    const tagHtml = isSbClosed ? ''
+      : (topG === g.id ? '<span class="g-sticker st-pop" style="margin:4px 0 0">🔥 Популярное!</span>'
+      : (isNew && Array.of('ttt','croc','uno','pool','mem').includes(g.id) ? '<span class="g-sticker st-new" style="margin:4px 0 0">Новое!</span>' : ''));
+    const footHtml = isSbClosed
+      ? '<span style="font-size:11px;font-weight:800;color:#94a3b8">⏳ Скоро...</span>'
+      : (liveCnt > 0 ? '<span style="font-size:11px;font-weight:800;color:#4ade80">🟢 '+liveCnt+' играют</span>'
+                     : '<span style="font-size:11px;font-weight:700;color:#38bdf8">⚡ Быстрый старт</span>');
+    return '<div class="g-glass" style="--gl:'+g.gl+'" onclick="'+(isSbClosed?'toast(\'🚢 Режим откроется совсем скоро...\')':g.act)+'">' +
+      '<div class="row-sb" style="align-items:flex-start">' +
+        '<div class="ico-glow" style="--gl:'+g.gl+';background:rgba(255,255,255,.06)"><span>'+g.ico+'</span></div>' +
+        '<button class="pill" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();openGameHelp(\''+g.id+'\')">?</button>' +
+      '</div>' +
+      '<div style="margin:8px 0 6px"><b style="font-size:14px;display:block">'+g.n+'</b><span style="font-size:11px;color:#94a3b8">'+g.sub+'</span><div>'+tagHtml+'</div></div>' +
+      '<div>'+footHtml+'</div>' +
+    '</div>';
+  }).join('');
+
+  let actRows = openList.map(r => {
+    const fn = r.game==='mafia'?('joinMafiaRoom(\''+r.id+'\')'):(r.game==='croc'?('joinCrocRoom(\''+r.id+'\')'):('joinOnlineRoom(\''+r.id+'\')'));
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a"><div>'+(gIco[r.game]||'🎲')+' <b>'+esc(r.host_name)+'</b> <span class="pill">'+r.rounds_total+'р</span></div><button class="btn b-green" style="width:auto;padding:5px 12px" onclick="'+fn+'">Войти</button></div>';
+  }).join('');
+  if (!lock && bot) {
+    actRows += '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid #282d3a"><div>🟢 <b>'+bot.name+'</b> <span id="botLiveSec" class="pill">'+bot.rounds+'р • ⏱️ '+bot.leftSec+'с</span></div><div style="display:flex;gap:3px;flex-wrap:wrap;justify-content:flex-end">' +
+      '<button class="btn b-green" style="width:auto;padding:5px 7px" onclick="claimBot(\'checkers\',\''+bot.name+'\','+bot.rounds+')">⚫⚪</button>' +
+      '<button class="btn b-blue" style="width:auto;padding:5px 7px" onclick="claimBot(\'chess\',\''+bot.name+'\','+bot.rounds+')">♟️</button>' +
+      '<button class="btn b-purp" style="width:auto;padding:5px 7px" onclick="claimBot(\'ttt\',\''+bot.name+'\','+bot.rounds+')">❌⭕</button>' +
+      '<button class="btn" style="background:#f43f5e;width:auto;padding:5px 7px" onclick="claimBot(\'uno\',\''+bot.name+'\','+bot.rounds+')">🃏</button>' +
+      '<button class="btn b-gold" style="width:auto;padding:5px 7px" onclick="claimBot(\'mem\',\''+bot.name+'\','+bot.rounds+')">🧠</button></div></div>';
+  }
+
+  const cRow = allRooms.find(r => r.id==='GLOBAL_CHAT'), cMsgs = cRow && cRow.state ? JSON.parse(cRow.state) : Array.of();
+  const cHtml = cMsgs.slice(-6).map(m => '<div style="font-size:12px;padding:2px 0">'+fmtNick(m.u, m.st)+': '+esc(m.t)+'</div>').join('') || '<div style="font-size:11px;color:#64748b">Напишите первым...</div>';
+
+  $('app').innerHTML =
+    '<div class="day-banner"><div class="row-sb">' +
+      '<div><span style="font-size:10px;font-weight:900;color:#fde047;text-transform:uppercase">🔥 Игра дня • ×2 монет за победу</span>' +
+      '<div style="font-size:16px;font-weight:900;margin:2px 0">'+gDay.ico+' '+gDay.n+'</div><div style="font-size:11px;color:#cbd5e1">'+gDay.sub+'</div></div>' +
+      '<button class="btn b-purp" style="width:auto;padding:9px 16px" onclick="'+gDay.act+'">Играть</button>' +
+    '</div></div>' +
+    '<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:9px;padding-bottom:2px">'+catTabs+'</div>' +
+    '<div class="bento-top" style="margin-bottom:10px">'+cardsHtml+'</div>' +
+    '<div class="card"><div class="row-sb" style="cursor:pointer" onclick="chatFolded=!chatFolded;paintLobby()"><b>💬 Общий чат ('+cMsgs.length+')</b><span class="pill">'+(chatFolded?'Открыть':'Скрыть')+'</span></div>' +
+      (!chatFolded ? '<div style="margin-top:6px">'+cHtml+'<div style="display:flex;gap:5px;margin-top:6px"><input id="gChatInp" style="margin:0" placeholder="Позвать в игру..."><button class="btn b-blue" style="width:auto;padding:0 12px" onclick="sendGlobalChat()">➤</button></div></div>' : '') + '</div>' +
+    '<div class="card"><b style="font-size:13px;color:#94a3b8;display:block;margin-bottom:4px">⚡ Активные игры и столы</b>'+(actRows||'<div style="font-size:12px;color:#64748b">Открытых столов сейчас нет</div>')+'</div>';
+
+  if (appLang === 'en') translateDomToEn();
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
