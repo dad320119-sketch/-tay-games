@@ -4244,3 +4244,313 @@ applyMove = async function(mv){
   await _origApplyMoveCastle(mv);
 };
 </script>
+<script>
+// Полный перевод на English всех 6 разделов со скриншотов + полей ввода (кроме плашки "⏳ Скоро..." на Морском бое)
+const EN_FULL = Array.of(
+  Array.of('ИГРА ДНЯ • ×2 МОНЕТ ЗА ПОБЕДУ','GAME OF THE DAY • ×2 COINS FOR WIN'),
+  Array.of('Игра дня • ×2 монет за победу','Game of the Day • ×2 coins for win'),
+  Array.of('Дуэли 1 на 1','1v1 Duels'),
+  Array.of('Компания','Party'),
+  Array.of('Скоро','Soon'),
+  Array.of('Цветные карты','Color Cards'),
+  Array.of('По типу УНО • 1 на 1','UNO Style • 1v1'),
+  Array.of('Бильярд','Billiards'),
+  Array.of('Мини-пул • Физика','Mini-Pool • Physics'),
+  Array.of('Память','Memory'),
+  Array.of('Найди пары • 4×4','Match Pairs • 4×4'),
+  Array.of('Морской бой','Sea Battle'),
+  Array.of('Флот 10×10 • Дуэль','10×10 Fleet • Duel'),
+  Array.of('4–19 игроков • Роли','4–19 players • Roles'),
+  Array.of('Быстрый старт','Quick Start'),
+  Array.of('Играть','Play'),
+  Array.of('Ежедневная награда','Daily Reward'),
+  Array.of('День ','Day '),
+  Array.of('Баф','Buff'),
+  Array.of('✓ Сегодняшняя награда уже получена! Возвращайтесь завтра.','✓ Today\'s reward already claimed! Come back tomorrow.'),
+  Array.of('Стили ника','Nick Styles'),
+  Array.of('Способности Мафии','Mafia Abilities'),
+  Array.of('Фразы и промокоды','Phrases & Promos'),
+  Array.of('Неон Киберпанк','Neon Cyberpunk'),
+  Array.of('Изумруд','Emerald'),
+  Array.of('Золотой обсидиан','Golden Obsidian'),
+  Array.of('Циан / Розовый','Cyan / Pink'),
+  Array.of('Рубин / Сапфир','Ruby / Sapphire'),
+  Array.of('Золото / Аметист','Gold / Amethyst'),
+  Array.of('Огненная лава','Fire Lava'),
+  Array.of('Кибер-неон','Cyber Neon'),
+  Array.of('Императорский','Imperial'),
+  Array.of('Документы','Documents'),
+  Array.of('Защита','Shield'),
+  Array.of('Активная роль','Active Role'),
+  Array.of('Алиби','Alibi'),
+  Array.of('Детектор лжи','Lie Detector'),
+  Array.of('Дерзкий набор','Sassy Pack'),
+  Array.of('Королевский','Royal Pack'),
+  Array.of('Активировать промокод','Redeem Promo Code'),
+  Array.of('Ввод','Redeem'),
+  Array.of('Ваш личный ID','Your Personal ID'),
+  Array.of('Скопировать ID','Copy ID'),
+  Array.of('Найти','Find'),
+  Array.of('Возможные друзья','Suggested Friends'),
+  Array.of('Пока нет недавних соперников','No recent opponents yet'),
+  Array.of('Пока никого нет','Nobody here yet'),
+  Array.of('(Ур. ','(Lvl '),
+  Array.of('Ур. ','Lvl '),
+  Array.of('Пинг','Ping'),
+  Array.of('Фото из галереи','Gallery Photo'),
+  Array.of('Сменить иконку','Change Icon'),
+  Array.of('Приглашения в игру','Game Invites'),
+  Array.of('Предложения дружить','Friend Requests'),
+  Array.of('Войти','Join')
+);
+
+const EN_PLACEHOLDERS = Array.of(
+  Array.of('Своя фраза в чат игры...','Custom in-game chat phrase...'),
+  Array.of('Секретный код','Secret code'),
+  Array.of('Введите ID друга (#TAY-...)','Enter friend ID (#TAY-...)'),
+  Array.of('Новое имя','New name'),
+  Array.of('Позвать в игру...','Invite to play...')
+);
+
+const _origTransEn = translateDomToEn;
+translateDomToEn = function(){
+  if (appLang !== 'en') return;
+  _origTransEn();
+  const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+  let node;
+  while ((node = walk.nextNode())) {
+    let txt = node.nodeValue;
+    if (!txt || !txt.trim() || txt.includes('Скоро...')) continue;
+    for (let i = 0; i < EN_FULL.length; i++) {
+      if (txt.includes(EN_FULL[i][0])) txt = txt.replaceAll(EN_FULL[i][0], EN_FULL[i][1]);
+    }
+    if (txt !== node.nodeValue) node.nodeValue = txt;
+  }
+  document.querySelectorAll('input[placeholder]').forEach(inp => {
+    const ph = inp.getAttribute('placeholder') || '';
+    for (let i = 0; i < EN_PLACEHOLDERS.length; i++) {
+      if (ph.includes(EN_PLACEHOLDERS[i][0])) inp.setAttribute('placeholder', ph.replace(EN_PLACEHOLDERS[i][0], EN_PLACEHOLDERS[i][1]));
+    }
+  });
+};
+new MutationObserver(() => { if (appLang === 'en') translateDomToEn(); }).observe(document.body, {childList:true, subtree:true});
+if (appLang === 'en') translateDomToEn();
+</script>
+<script>
+// ЧАСТЬ 1/2: Дизайн Новостей (переносы строк, теги ОБНОВЛЕНИЕ/БАГФИКС/СОБЫТИЕ, поверх снега, "Развернуть ▼" и кнопка удаления для @Developer)
+const newsProCss = document.createElement('style');
+newsProCss.textContent = `
+.modal-bg{z-index:3500!important}
+.nw-card{background:#1e222d;border:1px solid #2e3446;border-left:4px solid #3b82f6;border-radius:12px;padding:10px 11px;margin-bottom:9px}
+.nw-card.fix{border-left-color:#f97316}
+.nw-card.evt{border-left-color:#10b981}
+.nw-tag{display:inline-block;font-size:9.5px;font-weight:900;padding:2px 7px;border-radius:6px;letter-spacing:.4px;margin-bottom:4px}
+.nw-tag.upd{background:rgba(59,130,246,.2);color:#60a5fa}
+.nw-tag.fix{background:rgba(249,115,22,.2);color:#fb923c}
+.nw-tag.evt{background:rgba(16,185,129,.2);color:#34d399}
+.nw-body{font-size:12px;color:#cbd5e1;margin:5px 0;line-height:1.45;white-space:pre-line}
+.nw-body.clamped{max-height:88px;overflow:hidden;-webkit-mask-image:linear-gradient(180deg,#000 62%,transparent);mask-image:linear-gradient(180deg,#000 62%,transparent)}
+`;
+document.head.appendChild(newsProCss);
+
+async function deleteNewsPost(id){
+  if (!isDev()) return;
+  const list = getNews().filter(x => x.id !== id);
+  await saveSys('NEWS_FEED', 'news', JSON.stringify(list));
+  toast('🗑️ Новость удалена');
+  await openNewsModal();
+}
+
+openNewsModal = async function(){
+  openM('📢 Новости TAYTEAM', '<div style="text-align:center;color:#94a3b8;padding:16px">⏳ Загрузка новостей...</div>');
+  const rows = await sb('tay_games_rooms?id=eq.NEWS_FEED');
+  let list = Array.of();
+  if (rows[0] && rows[0].state) {
+    try { list = JSON.parse(rows[0].state); } catch(e){}
+    const idx = allRooms.findIndex(r => r.id === 'NEWS_FEED');
+    if (idx >= 0) allRooms[idx] = rows[0]; else allRooms.push(rows[0]);
+  }
+  if (me?.id) {
+    localStorage.setItem('tay_seen_' + me.id, JSON.stringify(list.map(n => n.id)));
+    updateNewsBadge();
+  }
+  const h = list.map((n, idx) => {
+    const r = n.reacts || {fire:0, heart:0, like:0};
+    const rawTs = Number(n.ts) || Number(String(n.id||'').replace('NW_',''));
+    const localTime = rawTs > 1000000000000 ? new Date(rawTs).toLocaleString([], {day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) : esc(n.date || '');
+    const lowT = (n.title || '').toLowerCase();
+    const isFix = lowT.includes('фикс') || lowT.includes('баг');
+    const isEvt = lowT.includes('релиз') || lowT.includes('акц') || lowT.includes('событ');
+    const cCls = isFix ? 'fix' : (isEvt ? 'evt' : '');
+    const tagHtml = isFix ? '<span class="nw-tag fix">🛠️ БАГФИКС</span>' : (isEvt ? '<span class="nw-tag evt">🎉 СОБЫТИЕ</span>' : '<span class="nw-tag upd">🚀 ОБНОВЛЕНИЕ</span>');
+    const isLong = (n.text || '').length > 180 || (n.text || '').split('\n').length > 4;
+    const delBtn = isDev() ? ('<button class="pill" style="color:#ef4444;margin-left:auto" onclick="deleteNewsPost(\''+n.id+'\')">🗑️ Удалить</button>') : '';
+    return '<div class="nw-card '+cCls+'">' +
+      '<div class="row-sb">'+tagHtml+'<span class="pill" style="font-size:10px;padding:2px 7px">🕒 '+localTime+'</span></div>' +
+      '<b style="font-size:14px;display:block">'+esc(n.title)+'</b>' +
+      '<div id="nwb_'+idx+'" class="nw-body '+(isLong?'clamped':'')+'">'+esc(n.text)+'</div>' +
+      (isLong ? '<button class="pill" style="margin-bottom:6px;font-size:11px;color:#60a5fa" onclick="const el=$(\'nwb_'+idx+'\');el.classList.toggle(\'clamped\');this.textContent=el.classList.contains(\'clamped\')?\'Развернуть полностью ▼\':\'Свернуть ▲\'">Развернуть полностью ▼</button>' : '') +
+      '<div style="display:flex;gap:6px;align-items:center">' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'fire\')">🔥 '+(r.fire||0)+'</button>' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'heart\')">❤️ '+(r.heart||0)+'</button>' +
+        '<button class="pill" onclick="reactNews(\''+n.id+'\',\'like\')">👍 '+(r.like||0)+'</button>' +
+        delBtn +
+      '</div></div>';
+  }).join('') || '<div style="color:#94a3b8;text-align:center">Новостей пока нет</div>';
+  openM('📢 Новости TAYTEAM', h);
+};
+</script>
+<script>
+// ЧАСТЬ 2/2: Перевод Новостей на English + Мультиплеер на 2-4 игрока в "🃏 Цветных картах (УНО)" (как в УНО и Дураке)
+EN_FULL.push(
+  Array.of('Новости TAYTEAM','TAYTEAM News'),
+  Array.of('ОБНОВЛЕНИЕ','UPDATE'),
+  Array.of('БАГФИКС','BUGFIX'),
+  Array.of('СОБЫТИЕ','EVENT'),
+  Array.of('Развернуть полностью ▼','Read more ▼'),
+  Array.of('Свернуть ▲','Show less ▲'),
+  Array.of('Новостей пока нет','No news yet'),
+  Array.of('Удалить','Delete')
+);
+
+let unoMaxSeats = 2;
+const _origOpenCreateUno = openCreateRoom;
+openCreateRoom = function(game){
+  _origOpenCreateUno(game);
+  if (game === 'uno') {
+    const mb = $('mBody'), btn = mb ? mb.querySelector('button.btn') : null;
+    if (btn && !$('unoSeatsSel')) {
+      btn.insertAdjacentHTML('beforebegin',
+        '<div style="font-size:11px;color:#94a3b8">Игроков за столом (2–4):</div>' +
+        '<select id="unoSeatsSel" onchange="unoMaxSeats=Number(this.value||2)"><option value="2">2 игрока (1 на 1)</option><option value="3">3 игрока</option><option value="4">4 игрока (полный стол)</option></select>'
+      );
+    }
+  }
+};
+
+const _origMakeUno = makeUnoState;
+makeUnoState = function(){
+  const st = _origMakeUno();
+  const maxP = Math.max(2, Math.min(4, Number(unoMaxSeats || 2)));
+  st.unoMaxP = maxP;
+  st.unoSeats = Array.of({id:me.id, name:me.display_name, hand:st.wHand, pts:0});
+  st.unoTurnIdx = 0;
+  st.unoDir = 1;
+  return st;
+};
+
+const _origJoinUno = joinOnlineRoom;
+joinOnlineRoom = async function(id){
+  const rows = await sb('tay_games_rooms?id=eq.'+encodeURIComponent(id));
+  const r = rows[0];
+  if (r && r.game === 'uno' && r.status === 'open') {
+    const st = JSON.parse(r.state);
+    if ((st.unoMaxP || 2) > 2) {
+      if (!st.unoSeats.some(p => p.id === me.id)) {
+        if (!st.unoDeck || st.unoDeck.length < 7) st.unoDeck = buildUnoDeck();
+        st.unoSeats.push({id:me.id, name:me.display_name, hand:st.unoDeck.splice(0, 7), pts:0});
+      }
+      const full = st.unoSeats.length >= st.unoMaxP;
+      const newStatus = full ? 'playing' : 'open';
+      await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id), {
+        method:'PATCH', headers:H_SB, body:JSON.stringify({guest_id:me.id, guest_name:me.display_name, status:newStatus, state:JSON.stringify(st), updated_at:Date.now()})
+      });
+      r.status = newStatus; r.state = JSON.stringify(st);
+      return startSession(r, 'b', false);
+    }
+  }
+  await _origJoinUno(id);
+};
+
+async function startUnoMultiNow(){
+  if (!match || match.st.game !== 'uno') return;
+  if ((match.st.unoSeats || Array.of()).length < 2) return toast('Нужно минимум 2 игрока!');
+  match.room.status = 'playing';
+  await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({status:'playing', state:JSON.stringify(match.st), updated_at:Date.now()})
+  });
+  paintMatch();
+}
+
+const _origRenderUno = renderUnoField;
+renderUnoField = function(s, mySide){
+  if (!s.unoSeats || s.unoSeats.length <= 2 && (s.unoMaxP || 2) <= 2) return _origRenderUno(s, mySide);
+  const seats = s.unoSeats, meIdx = Math.max(0, seats.findIndex(p => p.id === me.id));
+  const myHand = seats[meIdx]?.hand || Array.of();
+  const isMyTurn = s.unoTurnIdx === meIdx;
+  const opps = seats.filter((_, idx) => idx !== meIdx).map((p, idx) => {
+    const realIdx = seats.findIndex(x => x.id === p.id);
+    const act = s.unoTurnIdx === realIdx;
+    return '<div class="pill" style="'+(act?'border-color:#10b981;color:#4ade80':'')+'">'+(act?'⚡ ':'👤 ')+esc(p.name)+' ('+p.hand.length+' к.)</div>';
+  }).join('');
+
+  const top = s.unoTop, topBg = UNO_COLS[s.activeCol] || '#1e293b';
+  const myCardsHtml = myHand.map((cd, i) => {
+    const ok = isMyTurn && canPlayUno(cd, s);
+    return '<div onclick="tapUnoMulti('+i+')" style="min-width:44px;height:66px;background:'+UNO_COLS[cd.c]+';border:2px solid '+(ok?'#fff':'rgba(255,255,255,.25)')+';border-radius:9px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:16px;color:#fff;cursor:pointer;transform:'+(ok?'translateY(-5px)':'none')+'">'+cd.v+'</div>';
+  }).join('');
+
+  return '<div style="text-align:center">' +
+    '<div style="display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:8px">'+opps+'</div>' +
+    '<div style="font-size:11px;color:#94a3b8;margin-bottom:6px">Направление: '+(s.unoDir===1?'↻ По часовой':'↺ Против часовой')+' • Ходит: <b style="color:#fde047">'+esc(seats[s.unoTurnIdx]?.name||'')+'</b></div>' +
+    '<div style="display:flex;justify-content:center;align-items:center;gap:14px;margin-bottom:10px">' +
+      '<div onclick="drawUnoMulti()" style="width:54px;height:80px;background:#1e293b;border:2px dashed #64748b;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:11px;font-weight:800"><span>🃏</span><span>Взять</span></div>' +
+      '<div style="width:58px;height:84px;background:'+topBg+';border:3px solid #fff;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff">'+top.v+'</div>' +
+    '</div>' +
+    '<div style="display:flex;gap:5px;overflow-x:auto;padding:8px 4px 2px;justify-content:'+(myHand.length<=6?'center':'flex-start')+'">'+myCardsHtml+'</div>' +
+  '</div>';
+};
+
+async function drawUnoMulti(){
+  const s = match.st, seats = s.unoSeats, meIdx = seats.findIndex(p => p.id === me.id);
+  if (s.over || s.unoTurnIdx !== meIdx) return;
+  if (!s.unoDeck.length) s.unoDeck = buildUnoDeck();
+  seats[meIdx].hand.push(s.unoDeck.pop());
+  s.unoTurnIdx = (s.unoTurnIdx + s.unoDir + seats.length) % seats.length;
+  s.turn = s.unoTurnIdx === 0 ? 'w' : 'b'; s.turnLeft = s.turnLimit;
+  await pushMatch(); paintMatch();
+}
+
+async function tapUnoMulti(idx, chosenCol=null){
+  const s = match.st, seats = s.unoSeats, meIdx = seats.findIndex(p => p.id === me.id);
+  if (s.over || s.unoTurnIdx !== meIdx) return;
+  const hand = seats[meIdx].hand, card = hand[idx];
+  if (!card || !canPlayUno(card, s)) return toast('Карта не подходит!');
+  if (card.c === 'w' && !chosenCol) {
+    return openM('🌈 Выберите цвет', '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+      '<button class="btn" style="background:#ef4444" onclick="closeM();tapUnoMulti('+idx+',\'r\')">Красный</button>' +
+      '<button class="btn" style="background:#eab308;color:#111" onclick="closeM();tapUnoMulti('+idx+',\'y\')">Жёлтый</button>' +
+      '<button class="btn" style="background:#10b981" onclick="closeM();tapUnoMulti('+idx+',\'g\')">Зелёный</button>' +
+      '<button class="btn" style="background:#3b82f6" onclick="closeM();tapUnoMulti('+idx+',\'b\')">Синий</button></div>');
+  }
+  hand.splice(idx, 1); s.unoTop = card; s.activeCol = card.c === 'w' ? chosenCol : card.c;
+  if (!hand.length) return finishRound(meIdx === 0 ? 'w' : 'b');
+  if (card.v === '🔄') s.unoDir *= -1;
+  const nextIdx = (s.unoTurnIdx + s.unoDir + seats.length) % seats.length;
+  if (card.v === '+2' || card.v === '+4') {
+    const cnt = card.v === '+4' ? 4 : 2;
+    for (let k = 0; k < cnt; k++) { if (!s.unoDeck.length) s.unoDeck = buildUnoDeck(); seats[nextIdx].hand.push(s.unoDeck.pop()); }
+  }
+  const step = (card.v === '🚫' || card.v === '+2' || card.v === '+4') ? 2 : 1;
+  s.unoTurnIdx = (s.unoTurnIdx + s.unoDir * step + seats.length * 4) % seats.length;
+  s.turn = s.unoTurnIdx === 0 ? 'w' : 'b'; s.turnLeft = s.turnLimit;
+  await pushMatch(); paintMatch();
+}
+
+const _origPaintUnoWait = paintMatch;
+paintMatch = function(){
+  _origPaintUnoWait();
+  if (match && match.st && match.st.game === 'uno' && match.room.status === 'open' && (match.st.unoMaxP || 2) > 2) {
+    const seats = match.st.unoSeats || Array.of();
+    const waitBox = document.querySelector('#app .card div[style*="color:#f59e0b"]');
+    if (waitBox) {
+      waitBox.innerHTML = '<div>⏳ Ожидание игроков ('+seats.length+'/'+match.st.unoMaxP+')</div>' +
+        '<div style="font-size:12px;color:#cbd5e1;margin:6px 0">'+seats.map(p=>'🟢 '+esc(p.name)).join(' • ')+'</div>' +
+        '<div style="display:flex;gap:6px;justify-content:center;margin-top:8px">' +
+          '<button class="btn b-purp" style="width:auto;padding:8px 12px" onclick="openRoomInviteModal()">👥 Позвать друга</button>' +
+          (match.side==='w' && seats.length>=2 ? '<button class="btn b-green" style="width:auto;padding:8px 12px" onclick="startUnoMultiNow()">▶️ Начать сейчас</button>' : '') +
+        '</div>';
+    }
+  }
+};
+</script>
