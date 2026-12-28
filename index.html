@@ -916,3 +916,22 @@ doAuth = async function(mode){
   return _origDoAuthDev(mode);
 };
 </script>
+<script>
+// Мгновенно открываем главный экран лобби при входе, не дожидаясь окончания refreshCloud
+const _origEnterFast = enterPortal;
+enterPortal = async function(){
+  setInGame(false);
+  $('devBtn').classList.toggle('hidden', !isDev());
+  if (isDev()) {
+    const bk = localStorage.getItem('tay_dev_bk');
+    if (bk) try { const p = JSON.parse(bk); me.coins = p.coins; Object.assign(uData, p.uData||{}); } catch(e){}
+  }
+  $('vCoins').textContent = me.coins;
+  applyLangStatic();
+  goNav('play');
+  await refreshCloud(true);
+  clearInterval(window._bgPoll);
+  window._bgPoll = setInterval(() => refreshCloud(false), 4500);
+};
+if (me) goNav('play');
+</script>
