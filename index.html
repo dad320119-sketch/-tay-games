@@ -3531,3 +3531,313 @@ openDevPanel = function(){
   }
 };
 </script>
+<script>
+// БЛОК 1/3: Премиальный Магазин без "светофора" (разделители, Glow-свечение под превью и компактные капсулы)
+const shopPremCss = document.createElement('style');
+shopPremCss.textContent = `
+.sh-div{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:.6px;margin:10px 0 7px}
+.sh-div::before,.sh-div::after{content:'';flex:1;height:1px;background:rgba(148,163,184,.22)}
+.s-card{background:rgba(255,255,255,.04)!important;border:1px solid rgba(255,255,255,.09)!important;position:relative;padding:12px 10px!important}
+body.light-theme .s-card{background:#ffffff!important;border-color:#cbd5e1!important}
+.s-card.eq{border-color:rgba(16,185,129,.55)!important;box-shadow:0 4px 18px rgba(16,185,129,.15)!important}
+.eq-top{position:absolute;top:7px;right:7px;background:rgba(16,185,129,.18);border:1px solid #10b981;color:#34d399;font-size:9px;font-weight:900;padding:2px 6px;border-radius:99px}
+.prev-gl{position:relative;display:inline-flex;align-items:center;justify-content:center;margin:6px auto 8px}
+.prev-gl::before{content:'';position:absolute;inset:-6px;border-radius:50%;background:var(--pgl);opacity:.38;filter:blur(10px);z-index:0}
+.prev-gl>*{position:relative;z-index:1}
+.cap-btn{width:100%;padding:6px 8px;border-radius:99px;font-size:11px;font-weight:800;cursor:pointer;background:rgba(15,17,23,.55);transition:.15s}
+.cap-gold{border:1.5px solid #f59e0b;color:#fde047}
+.cap-blue{border:1.5px solid #3b82f6;color:#60a5fa}
+`;
+document.head.appendChild(shopPremCss);
+
+paintShop = function(){
+  const tabs = Array.of(Array.of('all','Все'),Array.of('boards','Доски'),Array.of('pieces','Фигуры'),Array.of('nick','Ник'),Array.of('mafia','Мафия'))
+    .map(([id,l]) => '<button class="pill" style="'+(shopTab===id?'background:#8b5cf6;color:#fff;border-color:#8b5cf6':'')+'" onclick="shopTab=\''+id+'\';paintShop()">'+l+'</button>').join('');
+  let h = '<div style="display:flex;gap:5px;overflow-x:auto;margin-bottom:6px">'+tabs+'</div>';
+
+  if (shopTab==='all' || shopTab==='boards') {
+    h += '<div class="sh-div">Доски</div><div class="shop-grid">' + BOARD_SKINS.map(s => {
+      const own = (uData.ownedBoards||Array.of('classic')).includes(s.id), act = uData.boardSkin===s.id;
+      const btn = act ? '' : '<button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="buySkin(\'b\',\''+s.id+'\','+s.price+')">'+(own?'Надеть':(s.price+' 🪙'))+'</button>';
+      return '<div class="s-card '+(act?'eq':'')+'">'+(act?'<span class="eq-top">✓ Надет</span>':'') +
+        '<div class="prev-gl" style="--pgl:'+s.d+'"><div style="width:46px;height:46px;border-radius:9px;overflow:hidden;display:grid;grid-template-columns:1fr 1fr;border:1px solid rgba(255,255,255,.2)"><div style="background:'+s.l+'"></div><div style="background:'+s.d+'"></div><div style="background:'+s.d+'"></div><div style="background:'+s.l+'"></div></div></div>' +
+        '<b style="font-size:12px;margin-bottom:6px">'+s.n+'</b>'+btn+'</div>';
+    }).join('') + '</div>';
+  }
+  if (shopTab==='all' || shopTab==='pieces') {
+    h += '<div class="sh-div">Фигуры</div><div class="shop-grid">' + PIECE_SKINS.map(s => {
+      const own = (uData.ownedPieces||Array.of('classic')).includes(s.id), act = uData.pieceSkin===s.id;
+      const btn = act ? '' : '<button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="buySkin(\'p\',\''+s.id+'\','+s.price+')">'+(own?'Надеть':(s.price+' 🪙'))+'</button>';
+      return '<div class="s-card '+(act?'eq':'')+'">'+(act?'<span class="eq-top">✓ Надет</span>':'') +
+        '<div class="prev-gl" style="--pgl:'+s.w+'"><div style="display:flex"><span style="width:28px;height:28px;border-radius:50%;background:'+s.w+';border:2px solid #000"></span><span style="width:28px;height:28px;border-radius:50%;background:'+s.b+';border:2px solid #000;margin-left:-8px"></span></div></div>' +
+        '<b style="font-size:12px;margin-bottom:6px">'+s.n+'</b>'+btn+'</div>';
+    }).join('') + '</div>';
+  }
+  if (shopTab==='all' || shopTab==='nick') {
+    h += '<div class="sh-div">Стили ника</div><div class="shop-grid">' + NICK_STYLES.map(s => {
+      const own = (uData.ownedNicks||Array.of()).includes(s.id), act = uData.nickStyle===s.id;
+      const gl = s.id==='fire'?'#f97316':(s.id==='cyber'?'#3b82f6':'#ec4899');
+      const btn = act ? '<button class="cap-btn cap-blue" onclick="buyNick(\''+s.id+'\','+s.price+')">Снять</button>'
+                      : '<button class="cap-btn '+(own?'cap-blue':'cap-gold')+'" onclick="buyNick(\''+s.id+'\','+s.price+')">'+(own?'Надеть':(s.price+' 🪙'))+'</button>';
+      return '<div class="s-card '+(act?'eq':'')+'">'+(act?'<span class="eq-top">✓ Надет</span>':'') +
+        '<div style="font-size:10px;color:#94a3b8">'+s.n+'</div><div class="prev-gl" style="--pgl:'+gl+'"><span style="font-size:15px">'+fmtNick(me.display_name,s.id)+'</span></div>'+btn+'</div>';
+    }).join('') + '</div>';
+  }
+  if (shopTab==='all' || shopTab==='mafia') {
+    h += '<div class="sh-div">Способности Мафии</div><div class="shop-grid">' + MAFIA_BUFFS.map(b =>
+      '<div class="s-card"><div><div>'+b.ico+' <b style="font-size:12px">'+b.n+' ('+((uData.buffs||{})[b.id]||0)+')</b></div><div style="font-size:10px;color:#94a3b8;margin:4px 0">'+b.desc+'</div></div>' +
+      '<button class="cap-btn cap-gold" onclick="buyBuff(\''+b.id+'\','+b.price+')">'+b.price+' 🪙</button></div>'
+    ).join('') + '</div>';
+  }
+  h += '<div class="sh-div">Фразы и промокоды</div><div class="shop-grid">' + PHRASE_PACKS.map(p => {
+    const own = (uData.ownedPacks||Array.of()).includes(p.id);
+    return '<div class="s-card">'+(own?'<span class="eq-top">✓ Куплено</span>':'')+'<div><b style="font-size:12px">'+p.n+'</b><div style="font-size:10px;color:#94a3b8;margin:5px 0">'+p.list.join(' • ')+'</div></div>' +
+      (own?'':'<button class="cap-btn cap-gold" onclick="buyPack(\''+p.id+'\','+p.price+')">'+p.price+' 🪙</button>')+'</div>';
+  }).join('') + '</div>' +
+  '<div class="card"><div style="display:flex;gap:6px"><input id="cPhr" style="margin:0" placeholder="Своя фраза в чат игры..."><button class="btn b-gold" style="width:auto;padding:0 12px" onclick="buyPhr()">100 🪙</button></div></div>' +
+  '<div class="card"><b>🎟️ Активировать промокод</b><div style="display:flex;gap:6px;margin-top:6px"><input id="prInp" style="margin:0" placeholder="Секретный код"><button class="btn b-green" style="width:auto;padding:0 14px" onclick="usePromo()">Ввод</button></div></div>';
+  $('app').innerHTML = h;
+  if (appLang === 'en') translateDomToEn();
+};
+</script>
+<script>
+// БЛОК 2/3: Настоящий 3D-подиум в Топе со ступеньками разной высоты, аватарками и карточками-строками с #4 места
+const top3dCss = document.createElement('style');
+top3dCss.textContent = `
+.pod-wrap{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:6px;align-items:flex-end;margin:6px 0 12px}
+.pod-col{display:flex;flex-direction:column;align-items:center;text-align:center}
+.pod-av{border-radius:50%;padding:2px;margin-bottom:4px;position:relative}
+.pod-av.p1{background:linear-gradient(135deg,#fde047,#f59e0b);box-shadow:0 0 16px rgba(245,158,11,.45)}
+.pod-av.p2{background:linear-gradient(135deg,#e2e8f0,#94a3b8);box-shadow:0 0 12px rgba(148,163,184,.3)}
+.pod-av.p3{background:linear-gradient(135deg,#fdba74,#b45309);box-shadow:0 0 12px rgba(180,83,9,.3)}
+.pod-step{width:100%;border-radius:12px 12px 6px 6px;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:6px 4px;border-top:1.5px solid rgba(255,255,255,.35)}
+.pod-step.s1{height:86px;background:linear-gradient(180deg,rgba(245,158,11,.42),rgba(180,83,9,.18))}
+.pod-step.s2{height:68px;background:linear-gradient(180deg,rgba(148,163,184,.35),rgba(71,85,105,.16))}
+.pod-step.s3{height:56px;background:linear-gradient(180deg,rgba(217,119,6,.32),rgba(120,53,15,.16))}
+.top-row-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);border-radius:12px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer}
+body.light-theme .top-row-card{background:#ffffff;border-color:#cbd5e1}
+`;
+document.head.appendChild(top3dCss);
+
+paintTop = function(){
+  const now = Date.now();
+  const list = allUsers.filter(u => {
+    if (u.role === 'admin') return false;
+    const b = Number(u.banned_at || 0);
+    if (b > 0 && b < 9000000000000 && now - b >= 86400000) return false;
+    return true;
+  }).sort((a,b) => topSort==='coins' ? (b.coins-a.coins) : (b.wins-a.wins));
+
+  const getUInfo = u => {
+    const b = Number(u.banned_at || 0);
+    const isDel = b > 0 && b < 9000000000000;
+    let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+    const nameHtml = isDel ? '<span style="color:#ef4444;font-weight:800">Аккаунт удалён</span>' : fmtNick(u.display_name, d.nickStyle);
+    const valHtml = topSort==='coins' ? ('🪙 '+u.coins) : (u.wins+' побед');
+    return {isDel, d, nameHtml, valHtml};
+  };
+
+  const tabs = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
+    '<button class="btn '+(topSort==='coins'?'b-gold':'b-gray')+'" onclick="topSort=\'coins\';paintTop()">🪙 По монетам</button>' +
+    '<button class="btn '+(topSort==='wins'?'b-blue':'b-gray')+'" onclick="topSort=\'wins\';paintTop()">🏆 По победам</button></div>';
+
+  const podCols = Array.of({idx:1, rank:2, cls:'p2', scls:'s2', med:'🥈', sz:38}, {idx:0, rank:1, cls:'p1', scls:'s1', med:'🥇', sz:46}, {idx:2, rank:3, cls:'p3', scls:'s3', med:'🥉', sz:36}).map(cfg => {
+    const u = list[cfg.idx];
+    if (!u) return '<div class="pod-col"><div class="pod-step '+cfg.scls+'"><b style="opacity:.4">'+cfg.rank+'</b></div></div>';
+    const info = getUInfo(u);
+    const clickAttr = info.isDel ? '' : ('onclick="openUserCard(\''+u.id+'\')" style="cursor:pointer"');
+    return '<div class="pod-col" '+clickAttr+'>' +
+      '<div style="font-size:15px;margin-bottom:2px">'+cfg.med+'</div>' +
+      '<div class="pod-av '+cfg.cls+'">'+renderAvatarCircle(info.d, cfg.sz)+'</div>' +
+      '<div style="font-size:11px;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-bottom:4px">'+info.nameHtml+'</div>' +
+      '<div class="pod-step '+cfg.scls+'"><b style="font-size:18px;line-height:1">'+cfg.rank+'</b><span style="font-size:10px;font-weight:800;color:#fde047;margin-top:3px">'+info.valHtml+'</span></div>' +
+    '</div>';
+  }).join('');
+
+  const restHtml = list.slice(3).map((u, i) => {
+    const info = getUInfo(u);
+    const streak = (!info.isDel && Number(info.d.streak||0) >= 2) ? (' <span class="pill" style="padding:1px 6px;font-size:10px;color:#f97316">🔥'+info.d.streak+'</span>') : '';
+    const clickAttr = info.isDel ? '' : ('onclick="openUserCard(\''+u.id+'\')"');
+    return '<div class="top-row-card" '+clickAttr+'>' +
+      '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+        '<b style="color:#94a3b8;width:24px;font-size:12px">#'+(i+4)+'</b>' +
+        renderAvatarCircle(info.d, 32) +
+        '<div style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px">'+info.nameHtml+streak+'</div>' +
+      '</div>' +
+      '<b style="font-size:12px;color:#fde047;white-space:nowrap">'+info.valHtml+'</b>' +
+    '</div>';
+  }).join('');
+
+  const rk = list.findIndex(x => x.id === me.id) + 1;
+  const wins = Number(me.wins || 0), lvl = Math.floor(wins / 5) + 1, pct = (wins % 5) * 20;
+  const stickyMe = rk > 0
+    ? '<div class="card" style="position:sticky;bottom:64px;border-color:#8b5cf6;background:rgba(24,27,34,.95);margin-top:8px">' +
+        '<div class="row-sb"><b>Твоё место: #'+rk+' • '+esc(me.display_name)+' (Ур. '+lvl+')</b><b style="color:#fde047">🪙 '+me.coins+'</b></div>' +
+        '<div style="height:5px;background:#111318;border-radius:99px;overflow:hidden;margin-top:6px"><div style="width:'+pct+'%;height:100%;background:linear-gradient(90deg,#8b5cf6,#10b981)"></div></div>' +
+      '</div>'
+    : '';
+
+  $('app').innerHTML = tabs + '<div class="pod-wrap">'+podCols+'</div>' + (restHtml || '<div style="text-align:center;font-size:12px;color:#64748b;padding:12px">Остальных мест нет</div>') + stickyMe;
+  if (appLang === 'en') translateDomToEn();
+};
+if (curNav === 'top' && me) paintTop();
+</script>
+<script>
+// БЛОК 3/3: Социальный хаб "👥 Друзья" + 15-сек приглашения в комнату + Приём заявок + "✨ Возможные друзья" без скобок
+const invCss = document.createElement('style');
+invCss.textContent = `
+@keyframes invBannerIn{0%{opacity:0;transform:translate(-50%,-20px)}100%{opacity:1;transform:translate(-50%,0)}}
+.inv-toast{position:fixed;top:54px;left:50%;transform:translate(-50%,0);width:92%;max-width:440px;background:linear-gradient(135deg,#1e1b4b,#312e81);border:1.5px solid #8b5cf6;border-radius:14px;padding:10px 12px;z-index:3400;box-shadow:0 10px 28px rgba(0,0,0,.65);animation:invBannerIn .25s ease}
+@keyframes invBtnPulse{0%,100%{box-shadow:0 0 0 rgba(16,185,129,0)}50%{box-shadow:0 0 18px rgba(16,185,129,.5)}}
+.inv-tab-btn{animation:invBtnPulse 1.6s ease-in-out infinite}
+`;
+document.head.appendChild(invCss);
+
+let invTabOpen = false, shownInvIds = Array.of();
+
+function getActiveInvitesForMe(){
+  if (!me) return Array.of();
+  const row = allRooms.find(r => r.id === 'GAME_INVITES');
+  if (!row || !row.state) return Array.of();
+  let list = Array.of(); try { list = JSON.parse(row.state); } catch(e){}
+  const now = Date.now();
+  return list.filter(inv => {
+    if (inv.to !== me.id || now > Number(inv.exp || 0)) return false;
+    const rm = allRooms.find(r => r.id === inv.roomId && r.status === 'open');
+    return !!rm;
+  });
+}
+
+async function inviteFriendToGame(friendId){
+  let myOpen = allRooms.find(r => r.status === 'open' && r.host_id === me.id && r.game !== 'sys' && r.game !== 'news' && r.game !== 'chat');
+  if (!myOpen && match && match.room && match.room.status === 'open') myOpen = match.room;
+  if (!myOpen && mafRoom && mafRoom.status === 'open') myOpen = mafRoom;
+  if (!myOpen && crocRoom && crocRoom.status === 'open') myOpen = crocRoom;
+  if (!myOpen) {
+    return toast('⚠️ Сначала создайте открытую комнату в любой игре, затем позовите друга!');
+  }
+  const row = allRooms.find(r => r.id === 'GAME_INVITES');
+  let list = Array.of(); if (row && row.state) try { list = JSON.parse(row.state); } catch(e){}
+  const now = Date.now();
+  list = list.filter(x => now < Number(x.exp || 0) && !(x.from === me.id && x.to === friendId));
+  const gObj = GAMES_CATALOG.find(g => g.id === myOpen.game);
+  const gTitle = gObj ? (gObj.ico + ' ' + gObj.n) : myOpen.game;
+  const invObj = {id:'INV_'+now, from:me.id, fromName:me.display_name, to:friendId, roomId:myOpen.id, game:myOpen.game, gameTitle:gTitle, exp:now + 15000};
+  list.push(invObj);
+  await saveSys('GAME_INVITES', 'sys', JSON.stringify(list.slice(-50)));
+  toast('📨 Приглашение отправлено другу на 15 сек.!');
+}
+
+async function acceptGameInvite(invId){
+  const inv = getActiveInvitesForMe().find(x => x.id === invId);
+  const pop = $('liveInvPop'); if (pop) pop.remove();
+  if (!inv) return toast('⏳ Комната уже закрыта или время вышло');
+  const row = allRooms.find(r => r.id === 'GAME_INVITES');
+  if (row && row.state) {
+    let list = Array.of(); try { list = JSON.parse(row.state); } catch(e){}
+    await saveSys('GAME_INVITES', 'sys', JSON.stringify(list.filter(x => x.id !== invId)));
+  }
+  if (inv.game === 'mafia') return joinMafiaRoom(inv.roomId);
+  if (inv.game === 'croc') return joinCrocRoom(inv.roomId);
+  return joinOnlineRoom(inv.roomId);
+}
+
+function showLiveInviteBanner(inv){
+  if (shownInvIds.includes(inv.id) || $('liveInvPop')) return;
+  shownInvIds.push(inv.id);
+  const div = document.createElement('div');
+  div.id = 'liveInvPop'; div.className = 'inv-toast';
+  div.innerHTML = '<div class="row-sb"><div><div style="font-size:11px;color:#c4b5fd;font-weight:800">🎮 ПРИГЛАШЕНИЕ В ИГРУ</div>' +
+    '<div style="font-size:13px;margin-top:2px"><b>'+esc(inv.fromName)+'</b> зовёт вас в <b>'+esc(inv.gameTitle)+'</b></div></div>' +
+    '<button id="invAccBtn" class="btn b-green" style="width:auto;padding:7px 12px" onclick="acceptGameInvite(\''+inv.id+'\')">Принять (15с)</button></div>';
+  document.body.appendChild(div);
+  const iv = setInterval(() => {
+    const left = Math.max(0, Math.ceil((Number(inv.exp) - Date.now()) / 1000));
+    const b = $('invAccBtn');
+    if (b) b.textContent = 'Принять (' + left + 'с)';
+    if (left <= 0 || !$('liveInvPop')) {
+      clearInterval(iv);
+      if ($('liveInvPop')) $('liveInvPop').remove();
+    }
+  }, 500);
+}
+
+setInterval(async () => {
+  if (!me || match || mafRoom || crocRoom) return;
+  const rows = await sb('tay_games_rooms?id=in.(GAME_INVITES,FRIEND_REQS)&select=id,state');
+  rows.forEach(r => {
+    const idx = allRooms.findIndex(x => x.id === r.id);
+    if (idx >= 0) allRooms[idx].state = r.state; else allRooms.push(r);
+  });
+  const actInvs = getActiveInvitesForMe();
+  if (actInvs.length) showLiveInviteBanner(actInvs[0]);
+  if (curNav === 'friends') paintFriends();
+}, 3000);
+
+function copyMyShortId(){
+  const idTxt = getShortId(me.id);
+  try { navigator.clipboard.writeText(idTxt); } catch(e){}
+  toast('📋 ID ' + idTxt + ' скопирован!');
+}
+
+paintFriends = function(){
+  const myId = getShortId(me.id), fids = uData.friends || Array.of();
+  const incReqs = getFriendReqs().filter(r => r.to === me.id);
+  const recentIds = (uData.recentPlayers || Array.of()).filter(id => !fids.includes(id) && id !== me.id);
+  const actInvs = getActiveInvitesForMe();
+  if (!actInvs.length) invTabOpen = false;
+
+  const invSection = actInvs.length ? (
+    '<div class="card" style="border-color:#10b981;background:rgba(16,185,129,.08)">' +
+      '<button class="btn b-green inv-tab-btn" onclick="invTabOpen=!invTabOpen;paintFriends()">🎮 Приглашения в игру ('+actInvs.length+') '+(invTabOpen?'▲':'▼')+'</button>' +
+      (invTabOpen ? '<div style="margin-top:8px">' + actInvs.map(inv =>
+        '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.1)">' +
+          '<div><b>'+esc(inv.fromName)+'</b><div style="font-size:11px;color:#34d399">'+esc(inv.gameTitle)+'</div></div>' +
+          '<button class="btn b-green" style="width:auto;padding:5px 12px" onclick="acceptGameInvite(\''+inv.id+'\')">Войти</button>' +
+        '</div>'
+      ).join('') + '</div>' : '') +
+    '</div>'
+  ) : '';
+
+  const reqHtml = incReqs.map(r => {
+    const u = allUsers.find(x => x.id === r.from); if (!u) return '';
+    let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+      '<div style="display:flex;align-items:center;gap:8px">'+renderAvatarCircle(d, 32)+'<b>'+esc(u.display_name)+'</b></div>' +
+      '<div style="display:flex;gap:5px"><button class="btn b-green" style="width:auto;padding:5px 11px" onclick="acceptFriendReq(\''+u.id+'\')">✓</button>' +
+      '<button class="btn b-red" style="width:auto;padding:5px 11px" onclick="declineFriendReq(\''+u.id+'\')">✕</button></div></div>';
+  }).join('');
+
+  const frHtml = fids.length ? fids.map(fid => {
+    const u = allUsers.find(x => x.id === fid); if (!u) return '';
+    let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+    return '<div class="row-sb" style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+      '<div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="openUserCard(\''+u.id+'\')">' +
+        renderAvatarCircle(d, 36) +
+        '<div><b>'+fmtNick(u.display_name, d.nickStyle)+'</b><div style="font-size:11px;color:#fde047">🪙 '+u.coins+'</div></div>' +
+      '</div>' +
+      '<button class="btn b-purp" style="width:auto;padding:6px 10px;font-size:11px" onclick="inviteFriendToGame(\''+u.id+'\')">⚔️ Позвать</button>' +
+    '</div>';
+  }).join('') : '<div style="text-align:center;padding:18px 8px"><div style="font-size:34px;opacity:.35;margin-bottom:4px">👥</div><b style="font-size:13px">Пока никого нет</b><div style="font-size:11px;color:#94a3b8;margin-top:3px">Добавь соперника по ID или сыграй партию, чтобы он появился в списке</div></div>';
+
+  const recHtml = recentIds.map(rid => {
+    const u = allUsers.find(x => x.id === rid); if (!u) return '';
+    let d = {}; try { d = JSON.parse(u.data || '{}'); } catch(e){}
+    return '<div class="row-sb" style="padding:7px 0;border-bottom:1px solid rgba(255,255,255,.08)">' +
+      '<div style="display:flex;align-items:center;gap:8px;cursor:pointer" onclick="openUserCard(\''+u.id+'\')">'+renderAvatarCircle(d, 32)+'<b>'+esc(u.display_name)+'</b></div>' +
+      '<button class="btn b-blue" style="width:auto;padding:5px 10px;font-size:11px" onclick="sendFriendReq(\''+u.id+'\')">+ В друзья</button></div>';
+  }).join('') || '<div style="font-size:12px;color:#64748b;padding:4px 0">Пока нет недавних соперников</div>';
+
+  $('app').innerHTML =
+    invSection +
+    '<div class="card"><div class="row-sb"><div><span style="font-size:11px;color:#94a3b8">Ваш личный ID</span><div style="font-size:17px;font-weight:900;color:#38bdf8">'+myId+'</div></div>' +
+      '<button class="btn b-blue" style="width:auto;padding:8px 12px" onclick="copyMyShortId()">📋 Скопировать ID</button></div>' +
+      '<div style="display:flex;gap:6px;margin-top:10px"><input id="frInp" style="margin:0" placeholder="Введите ID друга (#TAY-...)"><button class="btn b-green" style="width:auto;padding:0 14px" onclick="addFrByReq()">Найти</button></div></div>' +
+    (reqHtml ? '<div class="card" style="border-color:#f59e0b"><b style="color:#fde047">📩 Предложения дружить ('+incReqs.length+')</b>'+reqHtml+'</div>' : '') +
+    '<div class="card"><b>🟢 Мои друзья ('+fids.length+')</b>'+frHtml+'</div>' +
+    '<div class="card"><b>✨ Возможные друзья</b>'+recHtml+'</div>';
+
+  if (appLang === 'en') translateDomToEn();
+};
+if (curNav === 'friends' && me) paintFriends();
+</script>
