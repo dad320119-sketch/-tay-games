@@ -3935,3 +3935,57 @@ paintFriends = function(){
   });
 };
 </script>
+<script>
+// Возможность для @Developer убрать "Игру дня" — тогда на баннере горит "⏳ Режим дня: Скоро появится..." без x2 монет
+function isGameOfDayDisabled(){
+  const ovRow = allRooms.find(r => r.id === 'GAME_OF_DAY');
+  if (ovRow && ovRow.state) {
+    try { return JSON.parse(ovRow.state).gameId === 'none'; } catch(e){}
+  }
+  return false;
+}
+
+devPickGameOfDay = function(){
+  if (!isDev()) return;
+  const off = isGameOfDayDisabled();
+  const cur = getGameOfDay();
+  const eligible = GAMES_CATALOG.filter(g => g.id !== 'sb' || isSeaBattleOpen());
+  const btns = eligible.map(g =>
+    '<button class="btn '+(!off && cur.id===g.id?'b-purp':'b-gray')+'" style="padding:8px;font-size:12px" onclick="setServerGameOfDay(\''+g.id+'\')">'+g.ico+' '+g.n+(!off && cur.id===g.id?' ✓':'')+'</button>'
+  ).join('');
+  openM('🔥 Выбор Игры дня (×2 монет)',
+    '<div style="font-size:12px;color:#94a3b8">Статус: <b style="color:#fde047">'+(off?'🚫 Отключено (Скоро появится)':'🔥 '+cur.ico+' '+cur.n)+'</b></div>' +
+    '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">'+btns+'</div>' +
+    '<button class="btn b-gold" style="margin-top:4px" onclick="setServerGameOfDay(\'\')">🎲 Автоматически по дням</button>' +
+    '<button class="btn b-red" style="margin-top:4px" onclick="setServerGameOfDay(\'none\')">🚫 Убрать игру дня (Скоро появится)</button>'
+  );
+};
+
+const _origFinishNoDay2x = finishRound;
+finishRound = async function(winSide){
+  if (isGameOfDayDisabled()) {
+    const origGet = getGameOfDay;
+    getGameOfDay = () => ({id:'__none__'});
+    try { await _origFinishNoDay2x(winSide); } finally { getGameOfDay = origGet; }
+    return;
+  }
+  await _origFinishNoDay2x(winSide);
+};
+
+const _origLobbyNoDay = paintLobby;
+paintLobby = function(){
+  _origLobbyNoDay();
+  if (isGameOfDayDisabled()) {
+    const banner = document.querySelector('#app .day-banner');
+    if (banner) {
+      banner.innerHTML = '<div class="row-sb">' +
+        '<div><span style="font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase">🔥 Режим дня</span>' +
+        '<div style="font-size:15px;font-weight:900;margin:2px 0;color:#cbd5e1">⏳ Скоро появится...</div>' +
+        '<div style="font-size:11px;color:#94a3b8">Следите за обновлениями на сервере</div></div>' +
+        '<span class="pill" style="opacity:.7">⏳ Скоро</span>' +
+      '</div>';
+    }
+  }
+};
+if (curNav === 'play' && me && !match && !mafRoom && !crocRoom) paintLobby();
+</script>
