@@ -1506,3 +1506,49 @@ admBan = async function(){
   toast(nextVal ? '🚫 Забанен (24ч в Топе как удалённый, затем удаление)' : '✅ Бан снят');
 };
 </script>
+<script>
+// Фикс отката времени назад и мигания экрана в онлайн-играх (mPoll)
+let lastMatchVisualSig = '';
+const _origPaintMatchStable = paintMatch;
+paintMatch = function(force = false){
+  if (!match) return;
+  const s = match.st;
+  const sig = JSON.stringify([
+    match.room.status, s.curRound, s.turn, s.sel, s.wScore, s.bScore,
+    s.over, s.roundBreak, s.rematchReq, s.oppLeftOver, s.emote?.ts,
+    s.game === 'ice' ? 'ice_canvas_live' : s.board,
+    s.memDeck?.map(c => (c.open?1:0)+(c.done?2:0)).join(''),
+    s.unoTop, s.activeCol, s.wHand?.length, s.bHand?.length,
+    s.wShots?.join(''), s.bShots?.join('')
+  ]);
+  if (!force && sig === lastMatchVisualSig && $('app')?.querySelector('.card')) return;
+  lastMatchVisualSig = sig;
+  _origPaintMatchStable();
+};
+
+const _origStartSessionStable = startSession;
+startSession = function(room, side, isBot){
+  lastMatchVisualSig = '';
+  _origStartSessionStable(room, side, isBot);
+  if (!isBot) {
+    clearInterval(mPoll);
+    mPoll = setInterval(async () => {
+      if (!match) return;
+      const rows = await sb('tay_games_rooms?id=eq.' + encodeURIComponent(match.room.id));
+      if (!rows[0]) { toast('Комната закрыта'); return leaveMatch(true); }
+      const prevSt = match.st, prevStatus = match.room.status;
+      const srvSt = JSON.parse(rows[0].state);
+      // Не даём серверу откатывать назад локально тикающий таймер текущего хода!
+      if (prevStatus === 'playing' && rows[0].status === 'playing' && prevSt.curRound === srvSt.curRound && prevSt.turn === srvSt.turn && !srvSt.over && !srvSt.roundBreak) {
+        srvSt.wTime = Math.min(prevSt.wTime, srvSt.wTime);
+        srvSt.bTime = Math.min(prevSt.bTime, srvSt.bTime);
+        srvSt.turnLeft = Math.min(prevSt.turnLeft, srvSt.turnLeft);
+      }
+      match.room = rows[0];
+      match.st = srvSt;
+      if (prevStatus === 'open' && match.room.status === 'playing') playSfx('win');
+      paintMatch();
+    }, 2000);
+  }
+};
+</script>
