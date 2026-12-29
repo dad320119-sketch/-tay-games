@@ -1429,7 +1429,7 @@ if (me && curNav === 'friends') paintFriends();
 // OTA-автообновление по воздуху из GitHub: APK сам подгружает свежий index.html и кеширует в телефоне
 (function(){
   if (window.__OTA_BOOTED) return;
-  const RAW_URL = 'https://githubusercontent.com';
+  const RAW_URL = 'https://githubusercontent.com' + 'dad320119-4/-tay-games/main/index.html';
   const cached = localStorage.getItem('tay_ota_html');
   if (cached && cached.includes('TAYTEAM GAMES') && !location.search.includes('no_ota')) {
     window.__OTA_BOOTED = true;
@@ -1550,5 +1550,45 @@ startSession = function(room, side, isBot){
       paintMatch();
     }, 2000);
   }
+};
+</script>
+<script>
+// 1. Прямой запуск Ледяного Аэрохоккея (точно по архитектуре Бильярда: canvas сразу в разметке + мгновенный старт отрисовки)
+paintMatch = function(force = false){
+  if (!match) return;
+  const s = match.st, my = match.side, wait = !match.isBot && match.room.status === 'open';
+  const sig = JSON.stringify([match.room.status, s.curRound, s.turn, s.sel, s.wScore, s.bScore, s.over, s.roundBreak, s.rematchReq, s.oppLeftOver, s.emote?.ts, s.game==='ice'?'ice':s.board, s.memDeck?.map(c=>(c.open?1:0)+(c.done?2:0)).join(''), s.unoTop, s.activeCol, s.wHand?.length, s.bHand?.length, s.wShots?.join(''), s.bShots?.join('')]);
+  if (!force && sig === lastMatchVisualSig && $('app')?.querySelector('.card')) return;
+  lastMatchVisualSig = sig;
+  cancelAnimationFrame(iceRaf);
+
+  if (s.turn===my && match.lastTurn!==my && !s.over && !s.roundBreak && !wait) showTurnPop();
+  match.lastTurn = s.turn;
+  if (s.over || s.roundBreak) return _origPaintMatchStable();
+
+  const opp = my==='w' ? (match.room.guest_name||'Ожидание...') : match.room.host_name;
+  const em = s.emote && (Date.now()-Number(s.emote.ts||0)<6000) ? s.emote : null;
+  const oppEm = (em&&em.u!==me.display_name) ? ('<span class="nick-em">'+esc(em.t)+'</span>') : '';
+  const myEm = (em&&em.u===me.display_name) ? ('<span class="nick-em">'+esc(em.t)+'</span>') : '';
+
+  let fld = '';
+  if (wait) {
+    const isUnoM = s.game==='uno' && (s.unoMaxP||2)>2, seats = s.unoSeats||[];
+    fld = '<div style="text-align:center;padding:24px 10px;color:#f59e0b"><div>'+(isUnoM?(tr('⏳ Ожидание игроков (')+seats.length+'/'+s.unoMaxP+')'):tr('⏳ Ожидание соперника...'))+'</div><div style="display:flex;gap:6px;justify-content:center;margin-top:10px"><button class="btn b-purp" style="width:auto;padding:8px 14px" onclick="openRoomInviteModal()">'+tr('👥 Позвать друга')+'</button>'+(isUnoM&&my==='w'&&seats.length>=2?'<button class="btn b-green" style="width:auto;padding:8px 14px" onclick="startUnoMultiNow()">▶️ Старт</button>':'')+'</div></div>';
+  } else if (s.game==='ice') {
+    fld = '<canvas id="iceCvs" width="300" height="380" style="width:100%;max-width:330px;margin:0 auto;display:block;border-radius:14px;border:2px solid #38bdf8;background:#09203F;touch-action:none"></canvas>';
+  } else if (s.game==='mem') fld = renderMemory(s, my);
+  else if (s.game==='uno') fld = renderUno(s, my);
+  else if (s.game==='pool') fld = renderPool(s, my);
+  else if (s.game==='sb') fld = renderSea(s, my);
+  else if (s.game==='ttt') fld = '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:290px;margin:8px auto">'+s.board.map((v,i)=>'<div onclick="tapTtt('+i+')" style="aspect-ratio:1/1;background:#1e293b;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;cursor:pointer;color:'+(v==='w'?'#a855f7':'#22d3ee')+'">'+(v==='w'?'✕':(v==='b'?'◯':''))+'</div>').join('')+'</div>';
+  else fld = renderBoard8x8(s, my, wait);
+
+  const tTxt = s.game==='ice' ? tr('До 5 голов') : ((match.isBot&&s.turn==='b') ? (tr('🤔 Бот думает')+' (5с)...') : tr(s.turn===my?'Ваш ход':'Ход соперника'));
+  const ems = QUICK_EMOTES.concat(uData.customPhrases||[]).map(e=>'<button class="pill" style="white-space:nowrap" onclick="sendLiveEmote(\''+esc(e)+'\')">'+esc(e)+'</button>').join('');
+  $('app').innerHTML = '<div class="card"><div class="row-sb" style="margin-bottom:6px"><div><b>👤 '+esc(opp)+' ('+(my==='w'?s.bScore:s.wScore)+')</b>'+oppEm+'</div><button class="btn '+(wait?'b-gray':'b-red')+'" style="width:auto;padding:4px 10px" onclick="confirmExitMatch('+(wait?1:0)+')">'+tr(wait?'Выйти':'Сдаться')+'</button></div><div class="row-sb" style="font-size:11px;color:#94a3b8;margin-bottom:6px"><span>'+tr('Раунд ')+s.curRound+'/'+s.rounds+(s.bet?' • '+s.bet+' 🪙':'')+'</span><span id="mClk">'+fmtClock(s.bTime)+' | '+tr('Ход: ')+s.turnLeft+'с | '+fmtClock(s.wTime)+'</span></div>'+fld+'<div class="row-sb" style="margin-top:6px"><div><b>👤 '+esc(me.display_name)+' ('+(my==='w'?s.wScore:s.bScore)+')</b>'+myEm+'</div><span class="pill">'+tTxt+'</span></div><div style="display:flex;gap:5px;overflow-x:auto;padding-top:6px;margin-top:6px;border-top:1px solid #282d3a">'+ems+'</div></div>';
+
+  if (s.game==='pool' && !wait) bindPool();
+  if (s.game==='ice' && !wait) runIceEngine();
 };
 </script>
