@@ -996,9 +996,9 @@ refreshCloud = async function(anim){
 if (curNav === 'top' && me) paintTop();
 </script>
 <script>
-const iceCss = document.createElement('style');
-iceCss.textContent = '.ice-card{grid-column:1/-1;background:linear-gradient(135deg,#09203F 0%,#1D4E89 50%,#0F2942 100%)!important;border:1.5px solid rgba(56,189,248,.55)!important;border-radius:20px;padding:18px 16px;min-height:152px;position:relative;overflow:hidden;box-shadow:0 0 24px rgba(56,189,248,.28);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;color:#f8fafc!important}.ice-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 0 0,rgba(255,255,255,.22),transparent 34%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.22),transparent 34%);pointer-events:none}.ice-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(14,165,233,.25);border:1px solid #38bdf8;color:#e0f2fe;padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:900}';
-document.head.appendChild(iceCss);
+const iceStyle = document.createElement('style');
+iceStyle.textContent = '.ice-card{grid-column:1/-1;background:linear-gradient(135deg,#09203F 0%,#1D4E89 50%,#0F2942 100%)!important;border:1.5px solid rgba(56,189,248,.55)!important;border-radius:20px;padding:18px 16px;min-height:152px;position:relative;overflow:hidden;box-shadow:0 0 24px rgba(56,189,248,.28);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;color:#f8fafc!important}.ice-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 0 0,rgba(255,255,255,.22),transparent 34%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.22),transparent 34%);pointer-events:none}.ice-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(14,165,233,.25);border:1px solid #38bdf8;color:#e0f2fe;padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:900}';
+document.head.appendChild(iceStyle);
 
 function getIceCfg(){
   const r = allRooms.find(x => x.id === 'ICE_EVENT_CFG');
@@ -1015,25 +1015,13 @@ function isIceEventActive(){
 function fmtIceTimer(endAt){
   if (!endAt) return '∞';
   const tot = Math.max(0, Math.floor((Number(endAt) - srvNow()) / 1000));
-  if (tot < 3600) {
-    const m = Math.floor(tot / 60), s = tot % 60;
-    return m + (appLang==='en'?'m ':'м ') + String(s).padStart(2,'0') + (appLang==='en'?'s':'с');
-  }
+  if (tot < 3600) return Math.floor(tot / 60) + (appLang==='en'?'m ':'м ') + String(tot % 60).padStart(2,'0') + (appLang==='en'?'s':'с');
   const d = Math.floor(tot / 86400), h = Math.floor((tot % 86400) / 3600);
   return (d > 0 ? d + (appLang==='en'?'d ':'д ') : '') + String(h).padStart(2,'0') + (appLang==='en'?'h':'ч');
 }
 setInterval(() => { const el = $('iceTimerSpan'); if (el) el.textContent = fmtIceTimer(getIceCfg().endAt); }, 1000);
 
-const _origFmtNickToggle = fmtNick;
-fmtNick = function(n, st){
-  const base = _origFmtNickToggle(n, st);
-  const u = allUsers.find(x => x.display_name === n);
-  let showSnow = (me && me.display_name === n && uData.iceBadge && uData.iceBadgeOn !== false);
-  if (!showSnow && u && u.data) try { const d = JSON.parse(u.data); showSnow = !!(d.iceBadge && d.iceBadgeOn !== false); } catch(e){}
-  return base + (showSnow ? ' <span title="Значок Ледяного Хоккея">❄️</span>' : '');
-};
-
-GAMES_CAT.unshift({id:'ice', n:'Ледяной Аэрохоккей', sub:'До 5 голов • Модификаторы льда', ico:'🏒', gl:'#38bdf8', cat:'event', act:"openCreateRoom('ice')"});
+if (!GAMES_CAT.some(g => g.id === 'ice')) GAMES_CAT.unshift({id:'ice', n:'Ледяной Аэрохоккей', sub:'До 5 голов • Модификаторы льда', ico:'🏒', gl:'#38bdf8', cat:'event', act:"openCreateRoom('ice')"});
 GAME_HELP.ice = 'Дуэль 1 на 1 до 5 голов на замёрзшем озере! Каждые 25 секунд в центре появляется усиление: 🥅 Узкие ворота (8с), 🏒 Двойная шайба (15с — 2 гола в одни ворота или по 1 в каждые) и 🛡️ Гигантская бита (7с). За победу вы получаете значок ❄️ к нику навсегда!';
 
 function openIceEventAdmin(){
@@ -1055,8 +1043,16 @@ async function saveIceEventCfg(on){
 }
 const _origDevIceBtn = openDevPanel;
 openDevPanel = function(){ _origDevIceBtn(); $('mBody')?.insertAdjacentHTML('afterbegin', '<button class="btn b-blue" onclick="openIceEventAdmin()">🏒 Новогодний режим (Ледяной хоккей)</button>'); };
-</script>
-<script>
+
+const _origFmtNickToggle = fmtNick;
+fmtNick = function(n, st){
+  const base = _origFmtNickToggle(n, st);
+  const u = allUsers.find(x => x.display_name === n);
+  let showSnow = (me && me.display_name === n && uData.iceBadge && uData.iceBadgeOn !== false);
+  if (!showSnow && u && u.data) try { const d = JSON.parse(u.data); showSnow = !!(d.iceBadge && d.iceBadgeOn !== false); } catch(e){}
+  return base + (showSnow ? ' <span title="Значок Ледяного Хоккея">❄️</span>' : '');
+};
+
 const _origProfSnowToggle = paintProfile;
 paintProfile = function(){
   _origProfSnowToggle();
@@ -1064,15 +1060,11 @@ paintProfile = function(){
   const invRow = $('app')?.querySelector('.card div[style*="rgba(255,255,255,.04)"]');
   if (invRow) {
     const on = uData.iceBadgeOn !== false;
-    invRow.insertAdjacentHTML('afterend',
-      '<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:10px">' +
-        '<span>❄️ ' + (appLang==='en'?'Ice Hockey Badge':'Значок «Ледяной хоккей»') + '</span>' +
-        '<button class="pill" onclick="uData.iceBadgeOn=(uData.iceBadgeOn===false);syncMeToDb();paintProfile()">' + tr(on?'Снять':'Надеть') + '</button>' +
-      '</div>'
-    );
+    invRow.insertAdjacentHTML('afterend', '<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:10px"><span>❄️ '+(appLang==='en'?'Ice Hockey Badge':'Значок «Ледяной хоккей»')+'</span><button class="pill" onclick="uData.iceBadgeOn=(uData.iceBadgeOn===false);syncMeToDb();paintProfile()">'+tr(on?'Снять':'Надеть')+'</button></div>');
   }
 };
-
+</script>
+<script>
 const _origLobbyIce = paintLobby;
 paintLobby = function(){
   const act = isIceEventActive();
@@ -1085,20 +1077,14 @@ paintLobby = function(){
   if (!act) return;
 
   const filterBar = $('app')?.querySelector('div[style*="overflow-x:auto"]');
-  if (filterBar) {
-    filterBar.insertAdjacentHTML('beforeend',
-      '<button class="pill" style="white-space:nowrap;border-color:#38bdf8;'+(lobbyCat==='event'?'background:#0284c7;color:#fff':'color:#38bdf8')+'" onclick="lobbyCat=\'event\';paintLobby()">🎄 '+(appLang==='en'?'Event':'Ивент')+'</button>'
-    );
-  }
+  if (filterBar) filterBar.insertAdjacentHTML('beforeend', '<button class="pill" style="white-space:nowrap;border-color:#38bdf8;'+(lobbyCat==='event'?'background:#0284c7;color:#fff':'color:#38bdf8')+'" onclick="lobbyCat=\'event\';paintLobby()">🎄 '+(appLang==='en'?'Event':'Ивент')+'</button>');
   const grid = $('app')?.querySelector('.bento-top');
   if (!grid) return;
   if (lobbyCat === 'event') grid.innerHTML = '';
 
   const tStr = fmtIceTimer(getIceCfg().endAt);
   const iceOpen = allRooms.filter(r => r.status==='open' && r.game==='ice');
-  const rmsHtml = iceOpen.slice(0,2).map(r =>
-    '<div class="mini-rm" style="margin-top:6px" onclick="event.stopPropagation();joinOnlineRoom(\''+r.id+'\')"><span>👤 <b>'+esc(r.host_name)+'</b> · '+r.rounds_total+'р</span><button class="mini-rm-btn">'+tr('Войти')+'</button></div>'
-  ).join('');
+  const rmsHtml = iceOpen.slice(0,2).map(r => '<div class="mini-rm" style="margin-top:6px" onclick="event.stopPropagation();joinOnlineRoom(\''+r.id+'\')"><span>👤 <b>'+esc(r.host_name)+'</b> · '+r.rounds_total+'р</span><button class="mini-rm-btn">'+tr('Войти')+'</button></div>').join('');
 
   grid.insertAdjacentHTML('afterbegin',
     '<div class="ice-card" onclick="openCreateRoom(\'ice\')">' +
@@ -1107,6 +1093,19 @@ paintLobby = function(){
       (rmsHtml || '<div class="row-sb" style="margin-top:4px"><span style="font-size:11px;color:#7dd3fc;font-weight:800">⚡ '+(appLang==='en'?'First to 5 goals • 3 Ice Power-ups':'До 5 голов • 3 модификатора льда')+'</span><span class="btn b-blue" style="width:auto;padding:6px 14px">'+tr('Играть')+'</span></div>') +
     '</div>'
   );
+};
+
+window.buyOrToggleIceSkin = function(kind){
+  if (kind === 'bat') {
+    if (uData.iceBatSkin === 'candy') { uData.iceBatSkin = ''; }
+    else if ((uData.ownedBoards||[]).includes('ice_candy')) { uData.iceBatSkin = 'candy'; }
+    else { if (me.coins < 2500) return toast('Не хватает монет!'); me.coins -= 2500; uData.ownedBoards.push('ice_candy'); uData.iceBatSkin = 'candy'; playSfx('coin'); }
+  } else {
+    if (uData.icePuckSkin === 'mandarin') { uData.icePuckSkin = ''; }
+    else if ((uData.ownedPieces||[]).includes('ice_mandarin')) { uData.icePuckSkin = 'mandarin'; }
+    else { if (me.coins < 2500) return toast('Не хватает монет!'); me.coins -= 2500; uData.ownedPieces.push('ice_mandarin'); uData.icePuckSkin = 'mandarin'; playSfx('coin'); }
+  }
+  syncMeToDb(); paintShop();
 };
 
 const _origShopWinter = paintShop;
@@ -1118,8 +1117,8 @@ paintShop = function(){
   const winterHtml =
     '<div class="sh-div">❄️ '+(appLang==='en'?'Winter Shop (Limited)':'Зимняя лавка (Лимит)')+'</div>' +
     '<div class="shop-grid">' +
-      '<div class="s-card'+(eqBat?' eq':'')+'">'+(eqBat?'<span class="eq-top">✓ '+tr('Надет')+'</span>':'')+'<div style="font-size:26px;margin:4px 0">🍬</div><b style="font-size:12px">'+(appLang==='en'?'Candy Cane Mallet':'Бита «Леденец»')+'</b><div style="font-size:10px;color:#94a3b8;margin:3px 0">'+(appLang==='en'?'Red & white striped':'Полосатая бита для хоккея')+'</div><button class="cap-btn '+(ownBat?'cap-blue':'cap-gold')+'" onclick="'+(eqBat?'uData.iceBatSkin=\'\';syncMeToDb();paintShop()':(ownBat?'uData.iceBatSkin=\'candy\';syncMeToDb();paintShop()':'if(me.coins<2500)return toast(\'Не хватает монет!\');me.coins-=2500;uData.ownedBoards.push(\'ice_candy\');uData.iceBatSkin=\'candy\';playSfx(\'coin\');syncMeToDb();paintShop()'))+'">'+(eqBat?tr('Снять'):(ownBat?tr('Надеть'):'2500 🪙'))+'</button></div>' +
-      '<div class="s-card'+(eqPuck?' eq':'')+'">'+(eqPuck?'<span class="eq-top">✓ '+tr('Надет')+'</span>':'')+'<div style="font-size:26px;margin:4px 0">🍊</div><b style="font-size:12px">'+(appLang==='en'?'Mandarin Puck':'Шайба «Мандарин»')+'</b><div style="font-size:10px;color:#94a3b8;margin:3px 0">'+(appLang==='en'?'Festive orange puck':'Новогодний мандарин с листиком')+'</div><button class="cap-btn '+(ownPuck?'cap-blue':'cap-gold')+'" onclick="'+(eqPuck?'uData.icePuckSkin=\'\';syncMeToDb();paintShop()':(ownPuck?'uData.icePuckSkin=\'mandarin\';syncMeToDb();paintShop()':'if(me.coins<2500)return toast(\'Не хватает монет!\');me.coins-=2500;uData.ownedPieces.push(\'ice_mandarin\');uData.icePuckSkin=\'mandarin\';playSfx(\'coin\');syncMeToDb();paintShop()'))+'">'+(eqPuck?tr('Снять'):(ownPuck?tr('Надеть'):'2500 🪙'))+'</button></div>' +
+      '<div class="s-card'+(eqBat?' eq':'')+'">'+(eqBat?'<span class="eq-top">✓ '+tr('Надет')+'</span>':'')+'<div style="font-size:26px;margin:4px 0">🍬</div><b style="font-size:12px">'+(appLang==='en'?'Candy Cane Mallet':'Бита «Леденец»')+'</b><div style="font-size:10px;color:#94a3b8;margin:3px 0">'+(appLang==='en'?'Red & white striped':'Полосатая бита для хоккея')+'</div><button class="cap-btn '+(ownBat?'cap-blue':'cap-gold')+'" onclick="buyOrToggleIceSkin(\'bat\')">'+(eqBat?tr('Снять'):(ownBat?tr('Надеть'):'2500 🪙'))+'</button></div>' +
+      '<div class="s-card'+(eqPuck?' eq':'')+'">'+(eqPuck?'<span class="eq-top">✓ '+tr('Надет')+'</span>':'')+'<div style="font-size:26px;margin:4px 0">🍊</div><b style="font-size:12px">'+(appLang==='en'?'Mandarin Puck':'Шайба «Мандарин»')+'</b><div style="font-size:10px;color:#94a3b8;margin:3px 0">'+(appLang==='en'?'Festive orange puck':'Новогодний мандарин с листиком')+'</div><button class="cap-btn '+(ownPuck?'cap-blue':'cap-gold')+'" onclick="buyOrToggleIceSkin(\'puck\')">'+(eqPuck?tr('Снять'):(ownPuck?tr('Надеть'):'2500 🪙'))+'</button></div>' +
     '</div>';
   const promoCard = Array.from($('app').querySelectorAll('.card')).pop();
   if (promoCard) promoCard.insertAdjacentHTML('beforebegin', winterHtml);
@@ -1180,8 +1179,7 @@ paintMatch = function(){
   bd.outerHTML = '<canvas id="iceCvs" width="300" height="380" style="width:100%;max-width:330px;margin:0 auto;display:block;border-radius:14px;border:2px solid #38bdf8;touch-action:none"></canvas>';
   runIceEngine();
 };
-</script>
-<script>
+
 function runIceEngine(){
   const cvs = $('iceCvs'); if (!cvs || !match) return;
   const ctx = cvs.getContext('2d'), s = match.st, my = match.side, isHost = my === 'w';
@@ -1333,67 +1331,8 @@ finishRound = async function(winSide){
   await _origFinishIceBadge(winSide);
   if (isIceWin && !uData.iceBadge) {
     uData.iceBadge = true; uData.iceBadgeOn = true; await syncMeToDb();
-    toast('❄️ Вы получили эксклюзивный значок ❄️ к нику навсегда!');
+    toast('❄️ Вы получили значок ❄️ к нику!');
   }
-};
-</script>
-
-<script>
-// Авто-подключение Части 1 (управление Ледяным Хоккеем в Админ-панели + таймер + значок ❄️ у ника)
-const iceCss = document.createElement('style');
-iceCss.textContent = '.ice-card{grid-column:1/-1;background:linear-gradient(135deg,#09203F 0%,#1D4E89 50%,#0F2942 100%)!important;border:1.5px solid rgba(56,189,248,.55)!important;border-radius:20px;padding:18px 16px;min-height:152px;position:relative;overflow:hidden;box-shadow:0 0 24px rgba(56,189,248,.28);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;color:#f8fafc!important}.ice-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 0 0,rgba(255,255,255,.22),transparent 34%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.22),transparent 34%);pointer-events:none}.ice-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(14,165,233,.25);border:1px solid #38bdf8;color:#e0f2fe;padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:900}';
-document.head.appendChild(iceCss);
-
-function getIceCfg(){
-  const r = allRooms.find(x => x.id === 'ICE_EVENT_CFG');
-  if (!r || !r.state) return {on:false, startAt:0, endAt:0};
-  try { return JSON.parse(r.state); } catch(e){ return {on:false, startAt:0, endAt:0}; }
-}
-function isIceEventActive(){
-  const c = getIceCfg(), now = srvNow();
-  if (!c.on) return false;
-  if (c.startAt && now < Number(c.startAt)) return false;
-  if (c.endAt && now >= Number(c.endAt)) return false;
-  return true;
-}
-function fmtIceTimer(endAt){
-  if (!endAt) return '∞';
-  const tot = Math.max(0, Math.floor((Number(endAt) - srvNow()) / 1000));
-  if (tot < 3600) {
-    const m = Math.floor(tot / 60), s = tot % 60;
-    return m + (appLang==='en'?'m ':'м ') + String(s).padStart(2,'0') + (appLang==='en'?'s':'с');
-  }
-  const d = Math.floor(tot / 86400), h = Math.floor((tot % 86400) / 3600);
-  return (d > 0 ? d + (appLang==='en'?'d ':'д ') : '') + String(h).padStart(2,'0') + (appLang==='en'?'h':'ч');
-}
-setInterval(() => { const el = $('iceTimerSpan'); if (el) el.textContent = fmtIceTimer(getIceCfg().endAt); }, 1000);
-
-if (!GAMES_CAT.some(g => g.id === 'ice')) {
-  GAMES_CAT.unshift({id:'ice', n:'Ледяной Аэрохоккей', sub:'До 5 голов • Модификаторы льда', ico:'🏒', gl:'#38bdf8', cat:'event', act:"openCreateRoom('ice')"});
-}
-GAME_HELP.ice = 'Дуэль 1 на 1 до 5 голов на замёрзшем озере! Каждые 25 секунд в центре появляется усиление: 🥅 Узкие ворота (8с), 🏒 Двойная шайба (15с — 2 гола в одни ворота или по 1 в каждые) и 🛡️ Гигантская бита (7с). За победу вы получаете значок ❄️ к нику навсегда!';
-
-function openIceEventAdmin(){
-  const act = isIceEventActive();
-  openM('🏒 Управление Ледяным Хоккеем',
-    '<div style="font-size:12px;color:#94a3b8">Статус: <b style="color:'+(act?'#4ade80':'#ef4444')+'">'+(act?'🟢 АКТИВЕН':'🔴 ВЫКЛЮЧЕН')+'</b></div>'+
-    '<div style="font-size:11px;color:#94a3b8">Когда запустить (пусто = сразу):</div><input id="iceStartInp" type="datetime-local">'+
-    '<div style="font-size:11px;color:#94a3b8">Длительность:</div><select id="iceDurSel"><option value="6">6 часов</option><option value="24">24 часа</option><option value="72">3 дня</option><option value="192" selected>8 дней</option><option value="240">10 дней</option><option value="0">Бессрочно</option></select>'+
-    '<button class="btn b-green" onclick="saveIceEventCfg(true)">▶️ Запустить режим</button>'+
-    '<button class="btn b-red" onclick="saveIceEventCfg(false)">⏹ Остановить и скрыть</button>'
-  );
-}
-async function saveIceEventCfg(on){
-  if (!on) { await saveSys('ICE_EVENT_CFG','sys',JSON.stringify({on:false})); closeM(); paintLobby(); return toast('⏹ Режим остановлен'); }
-  const stVal = $('iceStartInp')?.value, startAt = stVal ? Date.parse(stVal) : srvNow();
-  const hrs = Number($('iceDurSel')?.value || 0), endAt = hrs > 0 ? (startAt + hrs * 3600000) : 0;
-  await saveSys('ICE_EVENT_CFG','sys',JSON.stringify({on:true, startAt, endAt}));
-  closeM(); paintLobby(); toast('🏒 Ледяной Аэрохоккей запущен!');
-}
-const _origDevIceBtn = openDevPanel;
-openDevPanel = function(){
-  _origDevIceBtn();
-  $('mBody')?.insertAdjacentHTML('afterbegin', '<button class="btn b-blue" onclick="openIceEventAdmin()">🏒 Новогодний режим (Ледяной хоккей)</button>');
 };
 if (me && curNav === 'play') paintLobby();
 </script>
