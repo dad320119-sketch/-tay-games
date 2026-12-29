@@ -1402,3 +1402,26 @@ runIceEngine = function(){
 // Если прямо сейчас открыт матч в Ледяном хоккее — запускаем отрисовку немедленно
 if (match && match.st && match.st.game === 'ice' && $('iceCvs')) runIceEngine();
 </script>
+<script>
+// Фикс ложного статуса "🎮 В игре": учитываем только свежие (< 35 сек) и незавершённые (!s.over) комнаты
+getFriendSt = function(u){
+  const now = Date.now();
+  const d = u.data ? JSON.parse(u.data) : {};
+  const isOnline = now - Number(d.lastSeen || 0) < 90000;
+  const rm = isOnline && allRooms.find(r => {
+    if (r.status !== 'open' && r.status !== 'playing') return false;
+    if (r.host_id !== u.id && r.guest_id !== u.id) return false;
+    if (now - Number(r.updated_at || 0) > 35000) return false;
+    try { const s = JSON.parse(r.state || '{}'); if (s.over) return false; } catch(e){}
+    return true;
+  });
+  if (rm) {
+    const g = (GAMES_CAT.find(x => x.id === rm.game) || {}).n || rm.game;
+    return {t: (appLang==='en' ? '🎮 In Game (' : '🎮 В игре (') + tr(g) + ')', c: '#38bdf8'};
+  }
+  return isOnline
+    ? {t: tr('🟢 В сети'), c: '#4ade80'}
+    : {t: tr('⚪ Не в сети'), c: '#94a3b8'};
+};
+if (me && curNav === 'friends') paintFriends();
+</script>
