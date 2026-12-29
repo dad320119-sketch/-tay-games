@@ -1425,3 +1425,21 @@ getFriendSt = function(u){
 };
 if (me && curNav === 'friends') paintFriends();
 </script>
+<script>
+// OTA-автообновление по воздуху из GitHub: APK сам подгружает свежий index.html и кеширует в телефоне
+(function(){
+  if (window.__OTA_BOOTED) return;
+  const RAW_URL = 'https://githubusercontent.com';
+  const cached = localStorage.getItem('tay_ota_html');
+  if (cached && cached.includes('TAYTEAM GAMES') && !location.search.includes('no_ota')) {
+    window.__OTA_BOOTED = true;
+    document.open(); document.write(cached); document.close();
+  }
+  fetch(RAW_URL + '?t=' + Date.now()).then(r => r.ok ? r.text() : '').then(html => {
+    if (html && html.includes('TAYTEAM GAMES') && html !== cached) {
+      localStorage.setItem('tay_ota_html', html);
+      if (!cached) { location.reload(); }
+    }
+  }).catch(()=>{});
+})();
+</script>
