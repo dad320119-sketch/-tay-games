@@ -1338,3 +1338,62 @@ finishRound = async function(winSide){
 };
 </script>
 
+<script>
+// Авто-подключение Части 1 (управление Ледяным Хоккеем в Админ-панели + таймер + значок ❄️ у ника)
+const iceCss = document.createElement('style');
+iceCss.textContent = '.ice-card{grid-column:1/-1;background:linear-gradient(135deg,#09203F 0%,#1D4E89 50%,#0F2942 100%)!important;border:1.5px solid rgba(56,189,248,.55)!important;border-radius:20px;padding:18px 16px;min-height:152px;position:relative;overflow:hidden;box-shadow:0 0 24px rgba(56,189,248,.28);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;color:#f8fafc!important}.ice-card::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 0 0,rgba(255,255,255,.22),transparent 34%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.22),transparent 34%);pointer-events:none}.ice-badge{display:inline-flex;align-items:center;gap:5px;background:rgba(14,165,233,.25);border:1px solid #38bdf8;color:#e0f2fe;padding:3px 10px;border-radius:99px;font-size:10.5px;font-weight:900}';
+document.head.appendChild(iceCss);
+
+function getIceCfg(){
+  const r = allRooms.find(x => x.id === 'ICE_EVENT_CFG');
+  if (!r || !r.state) return {on:false, startAt:0, endAt:0};
+  try { return JSON.parse(r.state); } catch(e){ return {on:false, startAt:0, endAt:0}; }
+}
+function isIceEventActive(){
+  const c = getIceCfg(), now = srvNow();
+  if (!c.on) return false;
+  if (c.startAt && now < Number(c.startAt)) return false;
+  if (c.endAt && now >= Number(c.endAt)) return false;
+  return true;
+}
+function fmtIceTimer(endAt){
+  if (!endAt) return '∞';
+  const tot = Math.max(0, Math.floor((Number(endAt) - srvNow()) / 1000));
+  if (tot < 3600) {
+    const m = Math.floor(tot / 60), s = tot % 60;
+    return m + (appLang==='en'?'m ':'м ') + String(s).padStart(2,'0') + (appLang==='en'?'s':'с');
+  }
+  const d = Math.floor(tot / 86400), h = Math.floor((tot % 86400) / 3600);
+  return (d > 0 ? d + (appLang==='en'?'d ':'д ') : '') + String(h).padStart(2,'0') + (appLang==='en'?'h':'ч');
+}
+setInterval(() => { const el = $('iceTimerSpan'); if (el) el.textContent = fmtIceTimer(getIceCfg().endAt); }, 1000);
+
+if (!GAMES_CAT.some(g => g.id === 'ice')) {
+  GAMES_CAT.unshift({id:'ice', n:'Ледяной Аэрохоккей', sub:'До 5 голов • Модификаторы льда', ico:'🏒', gl:'#38bdf8', cat:'event', act:"openCreateRoom('ice')"});
+}
+GAME_HELP.ice = 'Дуэль 1 на 1 до 5 голов на замёрзшем озере! Каждые 25 секунд в центре появляется усиление: 🥅 Узкие ворота (8с), 🏒 Двойная шайба (15с — 2 гола в одни ворота или по 1 в каждые) и 🛡️ Гигантская бита (7с). За победу вы получаете значок ❄️ к нику навсегда!';
+
+function openIceEventAdmin(){
+  const act = isIceEventActive();
+  openM('🏒 Управление Ледяным Хоккеем',
+    '<div style="font-size:12px;color:#94a3b8">Статус: <b style="color:'+(act?'#4ade80':'#ef4444')+'">'+(act?'🟢 АКТИВЕН':'🔴 ВЫКЛЮЧЕН')+'</b></div>'+
+    '<div style="font-size:11px;color:#94a3b8">Когда запустить (пусто = сразу):</div><input id="iceStartInp" type="datetime-local">'+
+    '<div style="font-size:11px;color:#94a3b8">Длительность:</div><select id="iceDurSel"><option value="6">6 часов</option><option value="24">24 часа</option><option value="72">3 дня</option><option value="192" selected>8 дней</option><option value="240">10 дней</option><option value="0">Бессрочно</option></select>'+
+    '<button class="btn b-green" onclick="saveIceEventCfg(true)">▶️ Запустить режим</button>'+
+    '<button class="btn b-red" onclick="saveIceEventCfg(false)">⏹ Остановить и скрыть</button>'
+  );
+}
+async function saveIceEventCfg(on){
+  if (!on) { await saveSys('ICE_EVENT_CFG','sys',JSON.stringify({on:false})); closeM(); paintLobby(); return toast('⏹ Режим остановлен'); }
+  const stVal = $('iceStartInp')?.value, startAt = stVal ? Date.parse(stVal) : srvNow();
+  const hrs = Number($('iceDurSel')?.value || 0), endAt = hrs > 0 ? (startAt + hrs * 3600000) : 0;
+  await saveSys('ICE_EVENT_CFG','sys',JSON.stringify({on:true, startAt, endAt}));
+  closeM(); paintLobby(); toast('🏒 Ледяной Аэрохоккей запущен!');
+}
+const _origDevIceBtn = openDevPanel;
+openDevPanel = function(){
+  _origDevIceBtn();
+  $('mBody')?.insertAdjacentHTML('afterbegin', '<button class="btn b-blue" onclick="openIceEventAdmin()">🏒 Новогодний режим (Ледяной хоккей)</button>');
+};
+if (me && curNav === 'play') paintLobby();
+</script>
