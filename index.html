@@ -1382,3 +1382,23 @@ paintChatTab = function(){
 const _origGoNavResetSig = goNav;
 goNav = function(t){ lastLobbySig = ''; _origGoNavResetSig(t); };
 </script>
+<script>
+// Фикс отрисовки ледяного поля, бит, ворот и шайбы в Ледяном Аэрохоккее
+const _origRunIce = runIceEngine;
+runIceEngine = function(){
+  if (!match || !match.st) return;
+  const s = match.st;
+  if (!s.wBat) s.wBat = {x:150, y:330};
+  if (!s.bBat) s.bBat = {x:150, y:50};
+  if (!Array.isArray(s.pucks) || !s.pucks.length) {
+    s.pucks = [{x:150, y:190, vx:2.8, vy:3.2, owner:'w'}];
+  }
+  if (typeof s.wGoals !== 'number') s.wGoals = 0;
+  if (typeof s.bGoals !== 'number') s.bGoals = 0;
+  if (!s.nextPuAt) s.nextPuAt = Date.now() + 25000;
+  _origRunIce();
+};
+
+// Если прямо сейчас открыт матч в Ледяном хоккее — запускаем отрисовку немедленно
+if (match && match.st && match.st.game === 'ice' && $('iceCvs')) runIceEngine();
+</script>
