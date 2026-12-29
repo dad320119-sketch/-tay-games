@@ -1336,3 +1336,17 @@ finishRound = async function(winSide){
 };
 if (me && curNav === 'play') paintLobby();
 </script>
+<script>
+// Добавляем в управление Ледяным Хоккеем возможность запускать режим на 30 минут (0.5 ч) и 1 час (1 ч)
+const _origIceAdminHalfHour = openIceEventAdmin;
+openIceEventAdmin = function(){
+  _origIceAdminHalfHour();
+  const sel = $('iceDurSel');
+  if (sel) {
+    sel.insertAdjacentHTML('afterbegin',
+      '<option value="0.5">30 минут</option>' +
+      '<option value="1">1 час</option>'
+    );
+  }
+};
+</script>
