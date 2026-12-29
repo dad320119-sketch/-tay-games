@@ -1443,3 +1443,66 @@ if (me && curNav === 'friends') paintFriends();
   }).catch(()=>{});
 })();
 </script>
+<script>
+// Возвращаем в Админ-панель подробную карточку любого игрока (@username, ID, баланс, победы/поражения, статус и быстрые кнопки)
+function renderAdmUserCard(){
+  const box = $('admUserCard'); if (!box) return;
+  const raw = ($('admU')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+  if (!raw) { box.innerHTML = '<div style="font-size:11px;color:#94a3b8;text-align:center;padding:6px">Выберите игрока из списка или введите @username / ник / ID</div>'; return; }
+  const u = allUsers.find(x =>
+    (x.username||'').replace(/^@+/,'').toLowerCase() === raw ||
+    (x.display_name||'').toLowerCase() === raw ||
+    getShortId(x.id).toLowerCase() === ('#' + raw).replace('##','#')
+  );
+  if (!u) { box.innerHTML = '<div style="font-size:11px;color:#f87171;text-align:center;padding:6px">Игрок не найден</div>'; return; }
+  const d = u.data ? JSON.parse(u.data) : {};
+  const isBan = Number(u.banned_at || 0) > 0;
+  const on = Date.now() - Number(d.lastSeen || 0) < 90000;
+  box.innerHTML =
+    '<div style="background:#111318;border:1px solid #323848;border-radius:12px;padding:9px;margin:6px 0;font-size:12px">' +
+      '<div class="row-sb"><b>' + esc(u.display_name) + '</b><span style="color:'+(isBan?'#ef4444':(on?'#4ade80':'#94a3b8'))+'">'+(isBan?'🚫 Забанен':(on?'🟢 В сети':'⚪ Оффлайн'))+'</span></div>' +
+      '<div style="color:#38bdf8;font-size:11px;margin:3px 0">Логин: <b>' + esc(u.username) + '</b> • ID: <b>' + getShortId(u.id) + '</b></div>' +
+      '<div class="row-sb" style="margin-top:5px;padding-top:5px;border-top:1px solid #222631"><span>🪙 <b>' + u.coins + '</b></span><span>🏆 <b>' + u.wins + '</b></span><span>💀 <b>' + u.losses + '</b></span></div>' +
+    '</div>';
+}
+
+const _origDevPanelInfo = openDevPanel;
+openDevPanel = function(){
+  _origDevPanelInfo();
+  const inp = $('admU');
+  if (!inp) return;
+  const opts = allUsers.filter(u => u.id !== '@developer').map(u =>
+    '<option value="' + esc(u.username) + '">' + esc(u.display_name) + ' (' + esc(u.username) + ' • ' + u.coins + ' 🪙)</option>'
+  ).join('');
+  inp.insertAdjacentHTML('beforebegin',
+    '<select id="admUSel" onchange="$(\'admU\').value=this.value;renderAdmUserCard()"><option value="">-- Выбрать игрока из списка (' + (allUsers.length - 1) + ') --</option>' + opts + '</select>'
+  );
+  inp.setAttribute('oninput', 'renderAdmUserCard()');
+  inp.placeholder = '@username, ник или #TAY-ID';
+  inp.insertAdjacentHTML('afterend', '<div id="admUserCard"></div>');
+  renderAdmUserCard();
+};
+
+// Обновляем поиск в admCoins и admBan, чтобы работал и по @username, и по нику, и по #TAY-ID
+function findAdmTarget(){
+  const raw = ($('admU')?.value || '').trim().replace(/^@+/, '').toLowerCase();
+  return allUsers.find(x =>
+    (x.username||'').replace(/^@+/,'').toLowerCase() === raw ||
+    (x.display_name||'').toLowerCase() === raw ||
+    getShortId(x.id).toLowerCase() === ('#' + raw).replace('##','#')
+  );
+}
+admCoins = async function(){
+  const u = findAdmTarget(); if (!u) return toast('Игрок не найден!');
+  u.coins = Math.max(0, Number(u.coins || 0) + Number($('admC')?.value || 0));
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({coins:u.coins})});
+  renderAdmUserCard(); toast('💰 Баланс ' + u.display_name + ': ' + u.coins + ' 🪙');
+};
+admBan = async function(){
+  const u = findAdmTarget(); if (!u) return toast('Игрок не найден!');
+  const nextVal = Number(u.banned_at || 0) > 0 ? 0 : Date.now();
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id), {method:'PATCH', headers:H_SB, body:JSON.stringify({banned_at:nextVal})});
+  u.banned_at = nextVal; renderAdmUserCard();
+  toast(nextVal ? '🚫 Забанен (24ч в Топе как удалённый, затем удаление)' : '✅ Бан снят');
+};
+</script>
