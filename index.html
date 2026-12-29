@@ -1350,3 +1350,35 @@ openIceEventAdmin = function(){
   }
 };
 </script>
+<script>
+// Анти-сброс экрана при фоновом обновлении: сохраняем прокрутку, текст в полях ввода и не перерисовываем без изменений
+let lastLobbySig = '';
+const _origLobbyAntiFlicker = paintLobby;
+paintLobby = function(force = false){
+  const act = document.activeElement;
+  if (!force && act && (act.tagName === 'INPUT' || act.tagName === 'TEXTAREA' || act.tagName === 'SELECT')) return;
+  const openRoomsSig = allRooms.filter(r => r.status === 'open').map(r => r.id + ':' + r.updated_at).join('|');
+  const sig = [curNav, lobbyCat, appLang, isIceEventActive(), openRoomsSig, !!getBotInfo()].join('::');
+  if (!force && sig === lastLobbySig && $('app')?.querySelector('.bento-top')) return;
+  lastLobbySig = sig;
+  const sy = window.scrollY;
+  _origLobbyAntiFlicker();
+  window.scrollTo(0, sy);
+};
+
+// В чате обновляем только ленту сообщений, не трогая поле ввода
+const _origChatAntiFlicker = paintChatTab;
+paintChatTab = function(){
+  const inp = $('gChatInp');
+  const savedVal = inp ? inp.value : '';
+  const hadFocus = (document.activeElement === inp);
+  _origChatAntiFlicker();
+  const newInp = $('gChatInp');
+  if (newInp && savedVal) newInp.value = savedVal;
+  if (newInp && hadFocus) newInp.focus();
+};
+
+// Сбрасываем кэш сигнатуры при ручном переключении вкладок или фильтров
+const _origGoNavResetSig = goNav;
+goNav = function(t){ lastLobbySig = ''; _origGoNavResetSig(t); };
+</script>
