@@ -937,3 +937,61 @@ async function enterPortal(){
 <style>
 body.light-theme .fps-box{background:linear-gradient(145deg,#ede9fe,#ddd6fe)!important;color:#1e1b4b!important;border-color:#a855f7!important}
 </style>
+<script>
+// Фикс вечного бана: 24ч в Топе светится красным "Аккаунт удалён", затем навсегда скрывается и удаляется из БД
+admBan = async function(){
+  const raw = ($('admU')?.value||'').trim().replace(/^@+/,'').toLowerCase();
+  const u = allUsers.find(x => x.username.replace(/^@+/,'').toLowerCase() === raw);
+  if (!u) return toast('Игрок не найден!');
+  const nextVal = Number(u.banned_at||0) > 0 ? 0 : Date.now();
+  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id), {
+    method:'PATCH', headers:H_SB, body:JSON.stringify({banned_at:nextVal})
+  });
+  await refreshCloud(false);
+  toast(nextVal ? '🚫 Забанен (24ч в Топе как удалённый, затем удаление)' : '✅ Бан снят');
+};
+
+paintTop = function(){
+  const now = Date.now();
+  const sorted = [...allUsers].filter(u => {
+    if (u.id === '@developer' || u.role === 'admin') return false;
+    const b = Number(u.banned_at || 0);
+    if (b > 0 && b < 9e12 && (now - b) >= 86400000) return false;
+    return true;
+  }).sort((a,b) => topSort==='coins' ? (b.coins-a.coins) : (b.wins-a.wins));
+
+  const isBanDel = u => { const b = Number(u.banned_at || 0); return b > 0 && b < 9e12; };
+  const pod = [1,0,2].map(idx => {
+    const u = sorted[idx]; if (!u) return '<div class="pod-col"></div>';
+    const d = u.data ? JSON.parse(u.data) : {}, del = isBanDel(u);
+    return '<div class="pod-col" onclick="'+(del?'':'openUserModal(\''+u.id+'\')')+'">' +
+      '<div class="pod-av p'+(idx+1)+'">'+renderAvatar(d,idx===0?48:38)+'</div>' +
+      '<div style="font-size:11px;margin-bottom:4px">'+(del?'<span style="color:#ef4444;font-weight:800">Аккаунт удалён</span>':fmtNick(u.display_name,d.nickStyle))+'</div>' +
+      '<div class="pod-step s'+(idx+1)+'"><b>'+(idx+1)+'</b><span style="font-size:10px">'+(topSort==='coins'?u.coins+' 🪙':u.wins+' 🏆')+'</span></div></div>';
+  }).join('');
+
+  const rest = sorted.slice(3,30).map((u,i) => {
+    const d = u.data ? JSON.parse(u.data) : {}, del = isBanDel(u);
+    return '<div class="top-row-card" onclick="'+(del?'':'openUserModal(\''+u.id+'\')')+'">' +
+      '<div style="display:flex;align-items:center;gap:8px"><b>#'+(i+4)+'</b>'+renderAvatar(d,32)+'<span>'+(del?'<span style="color:#ef4444;font-weight:800">Аккаунт удалён</span>':fmtNick(u.display_name,d.nickStyle))+'</span></div>' +
+      '<b>'+(topSort==='coins'?u.coins+' 🪙':u.wins+' 🏆')+'</b></div>';
+  }).join('');
+
+  const myRk = sorted.findIndex(u => u.id === me.id) + 1;
+  $('app').innerHTML = tr('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px"><button class="btn '+(topSort==='coins'?'b-gold':'b-gray')+'" onclick="topSort=\'coins\';paintTop()">🪙 По монетам</button><button class="btn '+(topSort==='wins'?'b-blue':'b-gray')+'" onclick="topSort=\'wins\';paintTop()">🏆 По победам</button></div><div class="pod-wrap">'+pod+'</div>'+(rest||'<div class="card" style="text-align:center">Остальных мест нет</div>')+(myRk?'<div class="card" style="border-color:#8b5cf6"><div class="row-sb"><b>Твоё место: #'+myRk+'</b><b>'+(topSort==='coins'?me.coins+' 🪙':me.wins+' 🏆')+'</b></div></div>':''));
+};
+
+const _origRefBanClean = refreshCloud;
+refreshCloud = async function(anim){
+  await _origRefBanClean(anim);
+  const now = Date.now();
+  for (const u of allUsers) {
+    const b = Number(u.banned_at || 0);
+    if (b > 0 && b < 9e12 && (now - b) >= 86400000) {
+      fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id), {method:'DELETE', headers:H_SB});
+    }
+  }
+  if (curNav === 'top' && me) paintTop();
+};
+if (curNav === 'top' && me) paintTop();
+</script>
