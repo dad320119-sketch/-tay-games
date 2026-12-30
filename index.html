@@ -1801,3 +1801,54 @@ const _origGoNavReveal = goNav;
 goNav = function(t){ _origGoNavReveal(t); setTimeout(bindScrollReveal, 30); };
 setTimeout(bindScrollReveal, 120);
 </script>
+<script>
+// Честный Scroll-Reveal: карточки ниже экрана (Игры, Магазин, Топ, Друзья) не прогружаются заранее, а плавно всплывают только при прокрутке вниз
+const fixRevealCss = document.createElement('style');
+fixRevealCss.textContent = `
+body:not(.no-anim) .sr-hidden {
+  animation: none !important;
+  opacity: 0 !important;
+  transform: translateY(28px) scale(0.95) !important;
+}
+body:not(.no-anim) .sr-visible {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: translateY(0) scale(1) !important;
+  transition: opacity 0.36s ease, transform 0.38s cubic-bezier(.22,.85,.3,1) !important;
+}
+`;
+document.head.appendChild(fixRevealCss);
+
+function checkScrollReveal(){
+  if (!animOn || match || crocRoom || mafiaRoom) return;
+  const limit = window.innerHeight - 16;
+  document.querySelectorAll('#app .sr-hidden').forEach(el => {
+    if (el.getBoundingClientRect().top < limit) {
+      el.classList.remove('sr-hidden');
+      el.classList.add('sr-visible');
+    }
+  });
+}
+
+function initScrollReveal(){
+  if (!animOn || match || crocRoom || mafiaRoom) return;
+  const limit = window.innerHeight - 16;
+  document.querySelectorAll('#app .g-glass, #app .s-card, #app .sh-div, #app .top-row-card, #app .card').forEach(el => {
+    if (el.dataset.srInit) return;
+    el.dataset.srInit = '1';
+    if (el.getBoundingClientRect().top >= limit) {
+      el.classList.add('sr-hidden');
+    }
+  });
+  checkScrollReveal();
+}
+
+window.addEventListener('scroll', checkScrollReveal, {passive: true});
+const _origGoNavSr = goNav;
+goNav = function(t){ _origGoNavSr(t); requestAnimationFrame(initScrollReveal); };
+const _origShopSr = paintShop;
+paintShop = function(){ _origShopSr(); requestAnimationFrame(initScrollReveal); };
+const _origLobbySr = paintLobby;
+paintLobby = function(f){ _origLobbySr(f); requestAnimationFrame(initScrollReveal); };
+requestAnimationFrame(initScrollReveal);
+</script>
