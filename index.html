@@ -50,10 +50,19 @@ body.light-theme .fps-box{background:linear-gradient(145deg,#ede9fe,#ddd6fe)!imp
 @keyframes nyHot{0%,100%{box-shadow:0 0 8px rgba(255,30,66,.35)}50%{box-shadow:0 0 18px rgba(255,30,66,.85)}}
 .ny-bar.ny-hot{border-color:#ff1e42;color:#ff2a55;background:rgba(255,30,66,.18);animation:nyHot 1.1s infinite}
 .ny-bar.ny-hny{border-color:#fde047;color:#fde047;background:linear-gradient(135deg,rgba(245,158,11,.25),rgba(236,72,153,.2));justify-content:center;font-size:13px}
+.pass-bar{background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(217,119,6,.14));border:1.5px solid rgba(245,158,11,.6);border-radius:13px;padding:8px 11px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 4px 16px rgba(245,158,11,.18);transition:transform .15s}
+.pass-bar:active{transform:scale(.97)}
+.pass-lvl-pill{background:linear-gradient(135deg,#f59e0b,#d97706);color:#111;font-weight:900;font-size:11px;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pass-track{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.pass-node{background:#1e222d;border:1px solid #2e3446;border-radius:12px;padding:8px;text-align:center}
+.pass-node.vip{background:linear-gradient(145deg,rgba(245,158,11,.16),rgba(180,83,9,.1));border-color:rgba(245,158,11,.45)}
+.pass-node.cur{box-shadow:0 0 14px rgba(56,189,248,.55);border-color:#38bdf8}
+@keyframes xpFillPop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.xp-award-box{background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(139,92,246,.14));border:1px solid rgba(56,189,248,.4);border-radius:14px;padding:11px;margin:10px 0;animation:xpFillPop .35s cubic-bezier(.2,1.2,.4,1) both}
 .day-banner{background:linear-gradient(135deg,rgba(139,92,246,.22),rgba(236,72,153,.16));border:1px solid rgba(168,85,247,.45);border-radius:16px;padding:13px;margin-bottom:10px;position:relative;overflow:hidden}
 body.light-theme .day-banner{background:linear-gradient(135deg,#ede9fe,#fce7f3);color:#1e1b4b}
 @keyframes shineSweep{0%,72%{transform:translateX(-140%) rotate(22deg)}100%{transform:translateX(260%) rotate(22deg)}}
-.day-banner::after,.ice-card::after,.s-card.eq::after{content:'';position:absolute;top:-30%;left:0;width:42%;height:160%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.22),transparent);pointer-events:none;animation:shineSweep 4.2s ease-in-out infinite}
+.day-banner::after,.ice-card::after,.s-card.eq::after,.pass-bar::after{content:'';position:absolute;top:-30%;left:0;width:42%;height:160%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.24),transparent);pointer-events:none;animation:shineSweep 4.2s ease-in-out infinite}
 @keyframes iceBreath{0%,100%{transform:scale(1);border-color:rgba(56,189,248,.55)}50%{transform:scale(1.016);border-color:#7dd3fc}}
 .ice-card{grid-column:1/-1;background:linear-gradient(135deg,#09203F 0%,#1D4E89 50%,#0F2942 100%)!important;border:1.5px solid rgba(56,189,248,.55)!important;border-radius:20px;padding:18px 16px;min-height:152px;position:relative;overflow:hidden;box-shadow:0 0 22px rgba(56,189,248,.28);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;color:#f8fafc!important;animation:waveUp .3s ease both,iceBreath 2.6s ease-in-out .35s infinite}
 .ice-card::before{content:'';position:absolute;inset:0;background:radial-gradient(circle at 0 0,rgba(255,255,255,.22),transparent 34%),radial-gradient(circle at 100% 100%,rgba(255,255,255,.22),transparent 34%);pointer-events:none}
@@ -115,6 +124,7 @@ body.light-theme .day-banner{background:linear-gradient(135deg,#ede9fe,#fce7f3);
 .nk-fire{background:linear-gradient(90deg,#ff4d4d,#f97316,#fde047,#ff4d4d);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:nickFlow 3s linear infinite;font-weight:900}
 .nk-cyber{background:linear-gradient(90deg,#38bdf8,#a855f7,#ec4899,#38bdf8);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:nickFlow 3s linear infinite;font-weight:900}
 .nk-royal{background:linear-gradient(90deg,#fde047,#ec4899,#a855f7,#fde047);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:nickFlow 2.5s linear infinite;font-weight:900}
+.nk-s1{background:linear-gradient(90deg,#fde047,#38bdf8,#f472b6,#fde047);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:nickFlow 2.6s linear infinite;font-weight:900}
 .pod-wrap{display:grid;grid-template-columns:1fr 1.12fr 1fr;gap:6px;align-items:flex-end;margin:14px 0 12px}
 .pod-wrap .pod-col:nth-child(3){animation:waveUp .32s ease .04s both}.pod-wrap .pod-col:nth-child(1){animation:waveUp .36s ease .14s both}.pod-wrap .pod-col:nth-child(2){animation:waveUp .42s cubic-bezier(.2,1.2,.4,1) .24s both}
 .pod-col{display:flex;flex-direction:column;align-items:center;text-align:center}
@@ -162,7 +172,7 @@ input,select,textarea{width:100%;padding:9px 11px;border:1px solid #323848;borde
     <button class="pill" style="position:relative" onclick="openNewsModal()">📢<span id="newsBadge" class="hidden" style="position:absolute;top:-5px;right:-4px;background:#ef4444;color:#fff;font-size:9px;padding:1px 5px;border-radius:99px">0</span></button>
     <button id="questBtn" class="pill" style="position:relative;color:#38bdf8" onclick="openQuestsModal()">🎯<span id="questBadge" class="hidden" style="position:absolute;top:-5px;right:-4px;background:#10b981;color:#fff;font-size:9px;padding:1px 5px;border-radius:99px">0</span></button>
     <button class="pill" style="color:#fde047" onclick="openDailyGift()">🎁</button>
-    <button class="pill" onclick="refreshCloud(true)">🔄</button>
+    <button class="pill" id="refBtn" onclick="refreshCloud(true)">🔄</button>
   </div>
 </div></div>
 <div class="wrap" id="app"></div>
@@ -177,13 +187,12 @@ input,select,textarea{width:100%;padding:9px 11px;border:1px solid #323848;borde
 <div id="mWrap" class="modal-bg hidden" onclick="if(event.target===this)closeM()"><div class="modal"><div class="row-sb" style="margin-bottom:8px"><h3 id="mTitle"></h3><button class="pill" onclick="closeM()">✕</button></div><div id="mBody" style="display:grid;gap:8px"></div></div></div>
 <div id="toast" class="toast hidden"></div>
 <script>
-const SB_URL='https://'+'psqyckmqtzspzqoqpzmf'+'.supabase.co';
-const SB_KEY='sb_publishable_xVz4crCzvH0vEXHH9YW_vg_5UTHQgjr';
-const H_SB={'apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+const FB_URL='https://playing-57d23-default-rtdb.asia-southeast1.'+'firebasedatabase.app/tay_games';
 const DEV_PASS='tay2026';
 const $=id=>document.getElementById(id);
 const esc=s=>String(s||'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
 const isDev=()=>me&&(me.id==='@developer'||me.role==='admin');
+const fbKey=s=>String(s||'').replace(/[.#$\[\]\/]/g,'_');
 
 let me=null,uData={},allUsers=[],allRooms=[],curNav='play',match=null,mafRoom=null,crocRoom=null,authMode='log';
 let globalSnow=true,serverMaintOff=false,lobbyCat='all',shopTab='all',topSort='coins',mBusy=false,crocLen=0;
@@ -198,16 +207,18 @@ const NY_START_TS=Date.parse('2027-01-01T00:00:00+10:00');
 const NY_HNY_END_TS=Date.parse('2027-01-02T00:00:00+10:00');
 const NY_HIDE_TS=Date.parse('2027-01-02T01:00:00+10:00');
 const QUESTS_END_TS=Date.parse('2027-01-15T23:59:59+10:00');
+const PASS_START_TS=Date.parse('2026-12-31T21:20:00+10:00');
 
 async function syncServerClock(){
   try{
-    const r=await fetch(SB_URL+'/rest/v1/tay_games_users?select=id&limit=1',{method:'HEAD',headers:H_SB});
+    const r=await fetch(FB_URL+'/rooms.json?shallow=true');
     const d=r.headers.get('Date');if(d){const ms=Date.parse(d);if(!isNaN(ms)){serverOffsetMs=ms-Date.now();serverTimeSynced=true;}}
   }catch(e){}
 }
 const srvNow=()=>Date.now()+(serverTimeSynced?serverOffsetMs:0);
 const isSeaBattleOpen=()=>srvNow()>=SB_RELEASE_TS;
 const isQuestsActive=()=>srvNow()<QUESTS_END_TS;
+const isPassStarted=()=>srvNow()>=PASS_START_TS;
 syncServerClock();
 
 function renderNyWidget(){
@@ -298,23 +309,28 @@ function setHeader3Phases(){
   setTimeout(()=>{const l=document.querySelector('#topHdr b');if(l)l.textContent='TAYTEAM';},1250);
 }
 
-const EN_DICT=[['ИГРА ДНЯ • ×2 МОНЕТ ЗА ПОБЕДУ','GAME OF THE DAY • ×2 COINS FOR WIN'],['Игра дня • ×2 монет за победу','Game of the Day • ×2 coins for win'],['РЕЖИМ ДНЯ','MODE OF THE DAY'],['Скоро появится...','Coming soon...'],['Следите за обновлениями на сервере','Stay tuned for server updates'],['Дуэли 1 на 1','1v1 Duels'],['Компания','Party'],['Ивент','Event'],['Ледяной Аэрохоккей','Ice Air Hockey'],['До 5 голов • Модификаторы льда','First to 5 goals • Ice Power-ups'],['НОВОГОДНИЙ РЕЖИМ','NEW YEAR MODE'],['Шашки','Checkers'],['Дамка • Ставки','King • Bets'],['Шахматы','Chess'],['35–40м • Ставки','35–40m • Bets'],['Крестики-нолики','Tic-Tac-Toe'],['Поле 3×3 • Быстро','3×3 Grid • Fast'],['Крокодил','Crocodile'],['Рисуй и угадывай','Draw & Guess'],['Цветные карты','Color Cards'],['По типу УНО • 2–4','UNO Style • 2–4'],['Бильярд','Billiards'],['Мини-пул • Физика','Mini-Pool • Physics'],['Память','Memory'],['Найди пары • 4×4','Match Pairs • 4×4'],['Морской бой','Sea Battle'],['Флот 10×10 • Дуэль','10×10 Fleet • Duel'],['4–19 игроков • Роли','4–19 players • Roles'],['Быстрый старт','Quick Start'],['играют','playing'],['Играть','Play'],['Войти','Join'],['Общий чат','Global Chat'],['Открыть','Open'],['Скрыть','Hide'],['Новое!','NEW!'],['НОВОЕ!','NEW!'],['Популярное!','POPULAR!'],['Админ','Admin'],['Чат','Chat'],['Все','All'],['Доски','Boards'],['Фигуры','Pieces'],['Стили ника','Nick Styles'],['Ник','Nick'],['Способности Мафии','Mafia Abilities'],['Мафия','Mafia'],['Фразы и промокоды','Phrases & Promos'],['Фразы','Phrases'],['Надет','Equipped'],['Надеть','Equip'],['Снять','Unequip'],['Куплено','Bought'],['Активировать промокод','Redeem Promo Code'],['Ввод','Redeem'],['По монетам','By Coins'],['По победам','By Wins'],['Аккаунт удалён','Account deleted'],['Остальных мест нет','No more players yet'],['Твоё место:','Your rank:'],['Ваш личный ID','Your Personal ID'],['Скопировать ID','Copy ID'],['Найти','Find'],['Предложения дружить','Friend Requests'],['Мои друзья','My Friends'],['Приглашения в игру','Game Invites'],['Возможные друзья','Suggested Friends'],['Пока никого нет','Nobody here yet'],['Пока нет недавних соперников','No recent opponents yet'],['В сети','Online'],['В игре','In Game'],['Не в сети','Offline'],['Инвентарь Мафии','Mafia Inventory'],['Поражений','Losses'],['Побед','Wins'],['Монеты','Coins'],['Выйти','Logout'],['Фото из галереи','Gallery Photo'],['Пинг','Ping'],['Скорость снега','Snow Speed'],['Анимации','Animations'],['Настройки','Settings'],['Светлая тема','Light Theme'],['Вибрация','Vibration'],['Звуки','Sounds'],['Чужие скины','Opponent Skins'],['Новости TAYTEAM','TAYTEAM News'],['ОБНОВЛЕНИЕ','UPDATE'],['БАГФИКС','BUGFIX'],['СОБЫТИЕ','EVENT'],['Развернуть полностью ▼','Read more ▼'],['Свернуть ▲','Show less ▲'],['Удалить','Delete'],['Понятно','Got it'],['Ежедневная награда','Daily Reward'],['День ','Day ']];
-function tr(s){if(appLang!=='en'||!s)return s;let r=String(s).replace(/⏳ Скоро\.\.\./g,'___SOON___');EN_DICT.forEach(([a,b])=>{if(r.includes(a))r=r.split(a).join(b);});return r.replace(/___SOON___/g,'⏳ Скоро...');}
+const EN_DICT=[['ИГРА ДНЯ • ×2 ОПЫТА ЗА ПОБЕДУ','GAME OF THE DAY • ×2 XP FOR WIN'],['Игра дня • ×2 опыта за победу','Game of the Day • ×2 XP for win'],['РЕЖИМ ДНЯ','MODE OF THE DAY'],['Скоро появится...','Coming soon...'],['Следите за обновлениями на сервере','Stay tuned for server updates'],['Дуэли 1 на 1','1v1 Duels'],['Компания','Party'],['Ивент','Event'],['Ледяной Аэрохоккей','Ice Air Hockey'],['До 5 голов • Модификаторы льда','First to 5 goals • Ice Power-ups'],['НОВОГОДНИЙ РЕЖИМ','NEW YEAR MODE'],['Шашки','Checkers'],['Дамка • Ставки','King • Bets'],['Шахматы','Chess'],['35–40м • Ставки','35–40m • Bets'],['Крестики-нолики','Tic-Tac-Toe'],['Поле 3×3 • Быстро','3×3 Grid • Fast'],['Крокодил','Crocodile'],['Рисуй и угадывай','Draw & Guess'],['Цветные карты','Color Cards'],['По типу УНО • 2–4','UNO Style • 2–4'],['Бильярд','Billiards'],['Мини-пул • Физика','Mini-Pool • Physics'],['Память','Memory'],['Найди пары • 4×4','Match Pairs • 4×4'],['Морской бой','Sea Battle'],['Флот 10×10 • Дуэль','10×10 Fleet • Duel'],['4–19 игроков • Роли','4–19 players • Roles'],['Быстрый старт','Quick Start'],['играют','playing'],['Играть','Play'],['Войти','Join'],['Общий чат','Global Chat'],['Открыть','Open'],['Скрыть','Hide'],['Новое!','NEW!'],['НОВОЕ!','NEW!'],['Популярное!','POPULAR!'],['Админ','Admin'],['Чат','Chat'],['Все','All'],['Доски','Boards'],['Фигуры','Pieces'],['Стили ника','Nick Styles'],['Ник','Nick'],['Способности Мафии','Mafia Abilities'],['Мафия','Mafia'],['Фразы и промокоды','Phrases & Promos'],['Фразы','Phrases'],['Надет','Equipped'],['Надеть','Equip'],['Снять','Unequip'],['Куплено','Bought'],['Активировать промокод','Redeem Promo Code'],['Ввод','Redeem'],['По монетам','By Coins'],['По победам','By Wins'],['Аккаунт удалён','Account deleted'],['Остальных мест нет','No more players yet'],['Твоё место:','Your rank:'],['Ваш личный ID','Your Personal ID'],['Скопировать ID','Copy ID'],['Найти','Find'],['Предложения дружить','Friend Requests'],['Мои друзья','My Friends'],['Приглашения в игру','Game Invites'],['Возможные друзья','Suggested Friends'],['Пока никого нет','Nobody here yet'],['Пока нет недавних соперников','No recent opponents yet'],['В сети','Online'],['В игре','In Game'],['Не в сети','Offline'],['Инвентарь Мафии','Mafia Inventory'],['Поражений','Losses'],['Побед','Wins'],['Монеты','Coins'],['Выйти','Logout'],['Фото из галереи','Gallery Photo'],['Пинг','Ping'],['Скорость снега','Snow Speed'],['Анимации','Animations'],['Настройки','Settings'],['Светлая тема','Light Theme'],['Вибрация','Vibration'],['Звуки','Sounds'],['Чужие скины','Opponent Skins'],['Новости TAYTEAM','TAYTEAM News'],['ОБНОВЛЕНИЕ','UPDATE'],['БАГФИКС','BUGFIX'],['СОБЫТИЕ','EVENT'],['Развернуть полностью ▼','Read more ▼'],['Свернуть ▲','Show less ▲'],['Удалить','Delete'],['Понятно','Got it'],['Ежедневная награда','Daily Reward'],['День ','Day ']];
+function tr(s){if(appLang!=='en'||!s)return s;let r=String(s).replace(/⏳ Скоро\.\.\./g,'___SOON___').replace(/⏳ Уже скоро\.\.\./g,'___SOON2___');EN_DICT.forEach(([a,b])=>{if(r.includes(a))r=r.split(a).join(b);});return r.replace(/___SOON___/g,'⏳ Скоро...').replace(/___SOON2___/g,'⏳ Уже скоро...');}
 function applyLangStatic(){document.body.classList.toggle('light-theme',appTheme==='light');document.body.classList.toggle('no-anim',!animOn);const m=appLang==='en'?{n_play:'Games',n_chat:'Chat',n_shop:'Shop',n_friends:'Friends',n_top:'Top',n_prof:'Profile'}:{n_play:'Игры',n_chat:'Чат',n_shop:'Магазин',n_friends:'Друзья',n_top:'Топ',n_prof:'Профиль'};const ic={n_play:'🎮',n_chat:'💬',n_shop:'🛒',n_friends:'👥',n_top:'🏆',n_prof:'👤'};Object.keys(m).forEach(k=>{if($(k))$(k).innerHTML='<span>'+ic[k]+'</span>'+m[k];});if($('devBtn'))$('devBtn').innerHTML='🛠️ '+(appLang==='en'?'Admin':'Админ');if($('questBtn'))$('questBtn').classList.toggle('hidden',!isQuestsActive());}
-async function sb(q){const r=await fetch(SB_URL+'/rest/v1/'+q,{headers:H_SB});return r.ok?r.json():[];}
-async function saveSys(id,game,stateStr){const ex=allRooms.find(r=>r.id===id);const row={id,game,title:id,host_id:'@developer',host_name:'@Developer',status:'sys',state:stateStr,updated_at:Date.now()};if(ex)Object.assign(ex,row);else allRooms.push(row);await fetch(SB_URL+'/rest/v1/tay_games_rooms'+(ex?('?id=eq.'+id):''),{method:ex?'PATCH':'POST',headers:H_SB,body:JSON.stringify(ex?row:[row])});}
+
+async function fbGetAll(col){const r=await fetch(FB_URL+'/'+col+'.json');const d=r.ok?await r.json():null;return d?Object.values(d).filter(Boolean):[];}
+async function fbGetOne(col,id){const r=await fetch(FB_URL+'/'+col+'/'+fbKey(id)+'.json');return r.ok?await r.json():null;}
+async function fbPut(col,id,obj){await fetch(FB_URL+'/'+col+'/'+fbKey(id)+'.json',{method:'PUT',body:JSON.stringify(obj)});}
+async function fbPatch(col,id,obj){await fetch(FB_URL+'/'+col+'/'+fbKey(id)+'.json',{method:'PATCH',body:JSON.stringify(obj)});}
+async function fbDel(col,id){await fetch(FB_URL+'/'+col+'/'+fbKey(id)+'.json',{method:'DELETE'});}
+async function saveSys(id,game,stateStr){const row={id,game,title:id,host_id:'@developer',host_name:'@Developer',status:'sys',state:stateStr,updated_at:Date.now()};const ex=allRooms.find(r=>r.id===id);if(ex)Object.assign(ex,row);else allRooms.push(row);await fbPut('rooms',id,row);}
 function toast(t){const el=$('toast');el.textContent=tr(t);el.classList.remove('hidden');clearTimeout(window._tt);window._tt=setTimeout(()=>el.classList.add('hidden'),2600);}
 function openM(t,h){$('mTitle').innerHTML=tr(t);$('mBody').innerHTML=tr(h);$('mWrap').classList.remove('hidden');}
 function closeM(){$('mWrap').classList.add('hidden');}
-function resetUData(){uData={boardSkin:'classic',pieceSkin:'classic',ownedBoards:['classic'],ownedPieces:['classic'],ownedNicks:[],nickStyle:'',ownedPacks:[],customPhrases:[],buffs:{},friends:[],recentPlayers:[],history:[],usedPromos:[],showEnemySkins:true,avatar:'🦁',avatarImg:'',streak:0};}
+function resetUData(){uData={boardSkin:'classic',pieceSkin:'classic',ownedBoards:['classic'],ownedPieces:['classic'],ownedNicks:[],nickStyle:'',ownedPacks:[],customPhrases:[],buffs:{},friends:[],recentPlayers:[],history:[],usedPromos:[],showEnemySkins:true,avatar:'🦁',avatarImg:'',streak:0,bp:{xp:0,vip:false,freeCl:{},vipCl:{}}};}
 function setInGame(on){$('botNav').classList.toggle('hidden',on);$('topHdr').classList.toggle('hidden',on);document.body.classList.toggle('in-match',!!on);scheduleSnowCaps();}
 const getShortId=id=>'#TAY-'+String(Math.abs(String(id).split('').reduce((a,c)=>((a<<5)-a)+c.charCodeAt(0),0))%9000+1000);
 function fmtNick(n,st){
-  const base=st==='fire'?'<span class="nk-fire">'+esc(n)+'</span>':(st==='cyber'?'<span class="nk-cyber">'+esc(n)+'</span>':(st==='royal'?'<span class="nk-royal">'+esc(n)+'</span>':'<b>'+esc(n)+'</b>'));
+  const base=st==='fire'?'<span class="nk-fire">'+esc(n)+'</span>':(st==='cyber'?'<span class="nk-cyber">'+esc(n)+'</span>':(st==='royal'?'<span class="nk-royal">'+esc(n)+'</span>':(st==='s1'?'<span class="nk-s1">'+esc(n)+'</span>':'<b>'+esc(n)+'</b>')));
   const u=allUsers.find(x=>x.display_name===n);
-  let showSnow=(me&&me.display_name===n&&uData.iceBadge&&uData.iceBadgeOn!==false);
-  if(!showSnow&&u&&u.data)try{const d=JSON.parse(u.data);showSnow=!!(d.iceBadge&&d.iceBadgeOn!==false);}catch(e){}
-  return base+(showSnow?' <span title="Значок Ледяного Хоккея">❄️</span>':'');
+  let showSnow=(me&&me.display_name===n&&uData.iceBadge&&uData.iceBadgeOn!==false),showCrown=(me&&me.display_name===n&&uData.s1Badge&&uData.s1BadgeOn!==false);
+  if((!showSnow||!showCrown)&&u&&u.data)try{const d=JSON.parse(u.data);if(!showSnow)showSnow=!!(d.iceBadge&&d.iceBadgeOn!==false);if(!showCrown)showCrown=!!(d.s1Badge&&d.s1BadgeOn!==false);}catch(e){}
+  return base+(showSnow?' <span title="Значок Ледяного Хоккея">❄️</span>':'')+(showCrown?' <span title="Легенда Сезона 1">👑</span>':'');
 }
 const fmtClock=s=>String(Math.floor(Math.max(0,s)/60)).padStart(2,'0')+':'+String(Math.max(0,s)%60).padStart(2,'0');
 function renderAvatar(d,sz){if(d&&d.avatarImg)return'<img src="'+d.avatarImg+'" style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;object-fit:cover;border:2px solid #f59e0b;display:block;flex-shrink:0">';return'<div style="width:'+sz+'px;height:'+sz+'px;border-radius:50%;background:linear-gradient(135deg,#ef4444,#f59e0b);display:flex;align-items:center;justify-content:center;font-size:'+Math.round(sz*.52)+'px;flex-shrink:0">'+((d&&d.avatar)||'🦁')+'</div>';}
@@ -331,7 +347,7 @@ async function syncMeToDb(){
     }else el.textContent=to;
   }
   if(isDev()){const s=JSON.stringify({coins:to,wins:Number(me.wins||0),losses:Number(me.losses||0),uData});localStorage.setItem('tay_dev_bk',s);await saveSys('DEV_PROFILE','sys',s);return;}
-  await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(me.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({display_name:me.display_name,coins:to,wins:Number(me.wins||0),losses:Number(me.losses||0),data:JSON.stringify(uData)})});
+  await fbPatch('users',me.id,{display_name:me.display_name,coins:to,wins:Number(me.wins||0),losses:Number(me.losses||0),data:JSON.stringify(uData)});
 }
 
 function paintAuth(){
@@ -348,18 +364,19 @@ async function doAuth(mode){
     me={id:'@developer',display_name:'@Developer',username:'@Developer',pass_hash:DEV_PASS,role:'admin',coins:99999,wins:0,losses:0};
     localStorage.setItem('tay_games_uid','@developer');return enterPortal();
   }
-  const uid='U_'+raw.toLowerCase(),rows=await sb('tay_games_users?id=eq.'+encodeURIComponent(uid));
+  const uid='U_'+raw.toLowerCase(),row=await fbGetOne('users',uid);
   if(mode==='reg'){
-    if(rows.length)return toast('Этот @username уже занят');
+    if(row)return toast('Этот @username уже занят');
     me={id:uid,display_name:nick,username:'@'+raw,pass_hash:pass,role:'user',coins:300,wins:0,losses:0,banned_at:0,data:JSON.stringify(uData)};
-    await fetch(SB_URL+'/rest/v1/tay_games_users',{method:'POST',headers:H_SB,body:JSON.stringify([me])});
+    await fbPut('users',uid,me);
   }else{
-    if(!rows[0]||rows[0].pass_hash!==pass)return toast('Неверный @username или пароль');
-    if(Number(rows[0].banned_at||0)>0)return toast('🚫 Аккаунт заблокирован');
-    me=rows[0];if(me.data)try{Object.assign(uData,JSON.parse(me.data));}catch(e){}
+    if(!row||row.pass_hash!==pass)return toast('Неверный @username или пароль');
+    if(Number(row.banned_at||0)>0)return toast('🚫 Аккаунт заблокирован');
+    me=row;if(me.data)try{Object.assign(uData,JSON.parse(me.data));}catch(e){}
   }
   localStorage.setItem('tay_games_uid',me.id);enterPortal();
 }
+
 const BOARD_SKINS=[{id:'classic',n:'Классика',l:'#e2e8f0',d:'#475569',price:0},{id:'neon',n:'Неон Киберпанк',l:'#1e1b4b',d:'#4338ca',price:3500},{id:'emerald',n:'Изумруд',l:'#d1fae5',d:'#059669',price:4800},{id:'gold',n:'Золотой обсидиан',l:'#fef3c7',d:'#78350f',price:6400}];
 const PIECE_SKINS=[{id:'classic',n:'Классика',w:'#f8fafc',b:'#1e293b',price:0},{id:'cyber',n:'Циан / Розовый',w:'#22d3ee',b:'#f472b6',price:3800},{id:'ruby',n:'Рубин / Сапфир',w:'#ef4444',b:'#3b82f6',price:5200},{id:'royal',n:'Золото / Аметист',w:'#facc15',b:'#9333ea',price:7000}];
 const NICK_STYLES=[{id:'fire',n:'Огненная лава',price:9000},{id:'cyber',n:'Кибер-неон',price:12500},{id:'royal',n:'Императорский',price:16000}];
@@ -369,7 +386,6 @@ const QUICK_EMOTES=['👋 Привет!','😎 Удачи!','🔥 Хороший
 const DAILY_REW=[100,150,250,400,600,900,0];
 const AVATARS=['🦁','🐺','🦊','🐉','👑','🤖','🥷','🔥'];
 const WORDS=['Кот','Ракета','Пицца','Велосипед','Дракон','Гитара','Самолёт','Снеговик','Робот','Корона'];
-
 const GAMES_CAT=[
   {id:'uno',n:'Цветные карты',sub:'По типу УНО • 2–4',ico:'🃏',gl:'#f43f5e',cat:'party',act:"openCreateRoom('uno')"},
   {id:'pool',n:'Бильярд',sub:'Мини-пул • Физика',ico:'🎱',gl:'#22c55e',cat:'duel',act:"openCreateRoom('pool')"},
@@ -395,6 +411,45 @@ const GAME_HELP={
   mafia:'Командная игра на 4–19 человек. Роли: Дон, Мафия, Комиссар, Доктор, Любовница, Маньяк, Телохранитель и Камикадзе.'
 };
 
+const PASS_TIERS=[
+  {lvl:1,free:{t:'+150 🪙',fn:()=>{me.coins+=150;}},vip:{t:'💬 VIP-фразы',fn:()=>{uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(['👑 Король арены!','❄️ Слишком холодно для тебя!'])));}}},
+  {lvl:2,free:{t:'📄 Документы ×1',fn:()=>{uData.buffs.docs=(uData.buffs.docs||0)+1;}},vip:{t:'+350 🪙',fn:()=>{me.coins+=350;}}},
+  {lvl:3,free:{t:'+200 🪙',fn:()=>{me.coins+=200;}},vip:{t:'🛡️ Защита ×2',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+2;}}},
+  {lvl:4,free:{t:'⚖️ Алиби ×1',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+1;}},vip:{t:'+450 🪙',fn:()=>{me.coins+=450;}}},
+  {lvl:5,free:{t:'+250 🪙',fn:()=>{me.coins+=250;}},vip:{t:'❄️ Доска «Кристалл»',fn:()=>{BOARD_SKINS.push({id:'s1_crystal',n:'Ледяной Кристалл',l:'#e0f2fe',d:'#0284c7',price:0});uData.ownedBoards.push('s1_crystal');uData.boardSkin='s1_crystal';}}},
+  {lvl:6,free:{t:'🔍 Детектор ×1',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+1;}},vip:{t:'+500 🪙',fn:()=>{me.coins+=500;}}},
+  {lvl:7,free:{t:'+300 🪙',fn:()=>{me.coins+=300;}},vip:{t:'🎭 Активная роль ×2',fn:()=>{uData.buffs.active=(uData.buffs.active||0)+2;}}},
+  {lvl:8,free:{t:'🛡️ Защита ×1',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+1;}},vip:{t:'+650 🪙',fn:()=>{me.coins+=650;}}},
+  {lvl:9,free:{t:'+350 🪙',fn:()=>{me.coins+=350;}},vip:{t:'🌌 Фигуры «Сияние»',fn:()=>{PIECE_SKINS.push({id:'s1_aurora',n:'Северное Сияние',w:'#38bdf8',b:'#c084fc',price:0});uData.ownedPieces.push('s1_aurora');uData.pieceSkin='s1_aurora';}}},
+  {lvl:10,free:{t:'🎨 Скин «Изумруд»',fn:()=>{uData.ownedBoards.push('emerald');uData.boardSkin='emerald';}},vip:{t:'+800 🪙',fn:()=>{me.coins+=800;}}},
+  {lvl:11,free:{t:'+400 🪙',fn:()=>{me.coins+=400;}},vip:{t:'📄 Документы ×3',fn:()=>{uData.buffs.docs=(uData.buffs.docs||0)+3;}}},
+  {lvl:12,free:{t:'🎭 Активная роль ×1',fn:()=>{uData.buffs.active=(uData.buffs.active||0)+1;}},vip:{t:'+950 🪙',fn:()=>{me.coins+=950;}}},
+  {lvl:13,free:{t:'+450 🪙',fn:()=>{me.coins+=450;}},vip:{t:'⚖️ Алиби ×3',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+3;}}},
+  {lvl:14,free:{t:'🔍 Детектор ×1',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+1;}},vip:{t:'+1100 🪙',fn:()=>{me.coins+=1100;}}},
+  {lvl:15,free:{t:'+500 🪙',fn:()=>{me.coins+=500;}},vip:{t:'✨ Градиент «Сезон 1»',fn:()=>{uData.ownedNicks.push('s1');uData.nickStyle='s1';}}},
+  {lvl:16,free:{t:'🛡️ Защита ×2',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+2;}},vip:{t:'+1300 🪙',fn:()=>{me.coins+=1300;}}},
+  {lvl:17,free:{t:'+550 🪙',fn:()=>{me.coins+=550;}},vip:{t:'🔍 Детектор ×3',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+3;}}},
+  {lvl:18,free:{t:'⚖️ Алиби ×2',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+2;}},vip:{t:'+1500 🪙',fn:()=>{me.coins+=1500;}}},
+  {lvl:19,free:{t:'+600 🪙',fn:()=>{me.coins+=600;}},vip:{t:'💬 Фразы Легенды',fn:()=>{uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(['🏆 Сезон 1 мой!','💎 Легендарный ход!'])));}}},
+  {lvl:20,free:{t:'+1000 🪙',fn:()=>{me.coins+=1000;}},vip:{t:'👑 Значок Сезона 1 к нику',fn:()=>{uData.s1Badge=true;uData.s1BadgeOn=true;}}}
+];
+
+function getPassState(){uData.bp=uData.bp||{xp:0,vip:false,freeCl:{},vipCl:{}};const lvl=Math.min(20,Math.floor((uData.bp.xp||0)/100)+1),curXp=(uData.bp.xp||0)%100;let ready=0;if(isPassStarted())for(let i=1;i<=lvl;i++){if(!uData.bp.freeCl[i])ready++;if(uData.bp.vip&&!uData.bp.vipCl[i])ready++;}return{bp:uData.bp,lvl,curXp,ready};}
+function renderPassBanner(){
+  if(!isPassStarted())return'<div class="pass-bar" onclick="openSeasonPassModal()"><div style="display:flex;align-items:center;gap:8px"><span class="pass-lvl-pill">👑 СЕЗОН 1</span><b style="font-size:12.5px">'+(appLang==='en'?'New Year Pass':'Новогодний пропуск')+'</b></div><span class="pill" style="background:rgba(15,23,42,.65);border-color:#f59e0b;color:#fde047">⏳ Уже скоро...</span></div>';
+  const{lvl,curXp,ready}=getPassState(),pct=lvl>=20?100:curXp;
+  return'<div class="pass-bar" onclick="openSeasonPassModal()"><div style="flex:1"><div class="row-sb"><span class="pass-lvl-pill">👑 '+(appLang==='en'?'Season 1 • Lvl ':'Сезон 1 • Ур. ')+lvl+'</span><span style="font-size:11px;color:#fde047;font-weight:800">'+(lvl>=20?'MAX XP':(curXp+'/100 XP'))+'</span></div><div style="height:6px;background:rgba(15,23,42,.7);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#fde047);transition:width .4s"></div></div></div>'+(ready>0?'<span style="background:#ef4444;color:#fff;font-size:11px;font-weight:900;padding:3px 8px;border-radius:99px;animation:badgePulse 1.4s infinite">+'+ready+'</span>':'<span class="pill" style="color:#fde047">›</span>')+'</div>';
+}
+function openSeasonPassModal(){
+  if(!isPassStarted())return openM('👑 Сезон 1: Новогодний','<div style="text-align:center;padding:18px 8px"><div style="font-size:42px;margin-bottom:8px">👑</div><h3 style="color:#fde047;margin-bottom:6px">⏳ Уже скоро...</h3><div style="font-size:12.5px;color:#cbd5e1;line-height:1.45">20 уровней наград, эксклюзивный градиент ника, ледяные скины, фразы и корона сезона 👑 рядом с вашим именем!</div></div><button class="btn b-blue" onclick="closeM()">Понятно</button>');
+  const{bp,lvl,curXp}=getPassState();
+  const vipBox=bp.vip?'<div style="background:rgba(16,185,129,.16);border:1px solid #10b981;border-radius:12px;padding:8px;text-align:center;color:#4ade80;font-weight:800;font-size:12px">✓ VIP-пропуск Сезона 1 активирован!</div>':'<button class="btn b-gold" onclick="buyVipPass()">👑 Активировать VIP-пропуск — 9 000 🪙</button>';
+  const rows=PASS_TIERS.map(t=>{const unl=lvl>=t.lvl,fCl=!!bp.freeCl[t.lvl],vCl=!!bp.vipCl[t.lvl];const fBtn=fCl?'<span style="color:#4ade80;font-size:11px;font-weight:800">✓ Получено</span>':(unl?'<button class="btn b-green" style="padding:4px 8px;font-size:11px" onclick="claimPassNode('+t.lvl+',false)">Забрать</button>':'<span style="font-size:10px;color:#64748b">🔒 Ур. '+t.lvl+'</span>');const vBtn=!bp.vip?'<span style="font-size:10px;color:#f59e0b">🔒 VIP</span>':(vCl?'<span style="color:#4ade80;font-size:11px;font-weight:800">✓ Получено</span>':(unl?'<button class="btn b-gold" style="padding:4px 8px;font-size:11px" onclick="claimPassNode('+t.lvl+',true)">Забрать</button>':'<span style="font-size:10px;color:#64748b">🔒 Ур. '+t.lvl+'</span>'));return'<div style="font-size:11px;font-weight:800;color:'+(unl?'#38bdf8':'#94a3b8')+';margin-top:8px">Уровень '+t.lvl+'</div><div class="pass-track"><div class="pass-node '+(lvl===t.lvl?'cur':'')+'"><div style="font-size:10px;color:#94a3b8">Бесплатно</div><b style="font-size:12px;display:block;margin:4px 0">'+t.free.t+'</b>'+fBtn+'</div><div class="pass-node vip '+(lvl===t.lvl?'cur':'')+'"><div style="font-size:10px;color:#fde047">👑 VIP</div><b style="font-size:12px;display:block;margin:4px 0;color:#fde047">'+t.vip.t+'</b>'+vBtn+'</div></div>';}).join('');
+  openM('👑 Сезон 1: Новогодний','<div class="row-sb" style="font-size:12px"><b>Уровень '+lvl+' / 20</b><span style="color:#38bdf8">'+(lvl>=20?'MAX':(curXp+' / 100 XP'))+'</span></div>'+vipBox+'<div style="max-height:54vh;overflow-y:auto;padding-right:2px">'+rows+'</div>');
+}
+async function buyVipPass(){const{bp}=getPassState();if(bp.vip)return;if(Number(me.coins||0)<9000)return toast('Не хватает монет (нужно 9 000 🪙)!');me.coins-=9000;bp.vip=true;playSfx('win');launchConfetti();await syncMeToDb();openSeasonPassModal();paintLobby(true);toast('👑 VIP-пропуск Сезона 1 активирован!');}
+async function claimPassNode(lvl,isVip){const{bp,lvl:curLvl}=getPassState(),tier=PASS_TIERS.find(x=>x.lvl===lvl);if(!tier||curLvl<lvl)return;if(isVip){if(!bp.vip||bp.vipCl[lvl])return;bp.vipCl[lvl]=true;tier.vip.fn();}else{if(bp.freeCl[lvl])return;bp.freeCl[lvl]=true;tier.free.fn();}playSfx('coin');await syncMeToDb();openSeasonPassModal();paintLobby(true);toast('🎁 Награда уровня '+lvl+' получена!');}
+
 function getIceCfg(){const r=allRooms.find(x=>x.id==='ICE_EVENT_CFG');if(!r||!r.state)return{on:false,startAt:0,endAt:0};try{return JSON.parse(r.state);}catch(e){return{on:false,startAt:0,endAt:0};}}
 function isIceEventActive(){const c=getIceCfg(),now=srvNow();if(!c.on)return false;if(c.startAt&&now<Number(c.startAt))return false;if(c.endAt&&now>=Number(c.endAt))return false;return true;}
 function fmtIceTimer(endAt){if(!endAt)return'∞';const tot=Math.max(0,Math.floor((Number(endAt)-srvNow())/1000));if(tot<3600)return Math.floor(tot/60)+(appLang==='en'?'m ':'м ')+String(tot%60).padStart(2,'0')+(appLang==='en'?'s':'с');const d=Math.floor(tot/86400),h=Math.floor((tot%86400)/3600);return(d>0?d+(appLang==='en'?'d ':'д '):'')+String(h).padStart(2,'0')+(appLang==='en'?'h':'ч');}
@@ -407,7 +462,7 @@ const QUEST_POOL=[
   {id:'uno1',t:'Победи в Цветных картах',en:'Win in Color Cards',goal:1,rew:220},{id:'pool1',t:'Победи в Бильярде',en:'Win in Billiards',goal:1,rew:240},
   {id:'mem1',t:'Найди все пары и победи в Памяти',en:'Win a Memory match',goal:1,rew:200},{id:'chk1',t:'Победи в Шашках',en:'Win in Checkers',goal:1,rew:220},
   {id:'chs1',t:'Победи в Шахматах',en:'Win in Chess',goal:1,rew:300},{id:'ttt1',t:'Победи в Крестиках-ноликах',en:'Win in Tic-Tac-Toe',goal:1,rew:150},
-  {id:'day1',t:'Победи в «Игре дня» (×2 монеты)',en:'Win Game of the Day',goal:1,rew:280},{id:'chat1',t:'Напиши сообщение в Общий чат',en:'Send a Global Chat message',goal:1,rew:100},
+  {id:'day1',t:'Победи в «Игре дня» (×2 опыта)',en:'Win Game of the Day',goal:1,rew:280},{id:'chat1',t:'Напиши сообщение в Общий чат',en:'Send a Global Chat message',goal:1,rew:100},
   {id:'emote2',t:'Отправь 2 фразы во время матча',en:'Send 2 match emotes',goal:2,rew:120},{id:'shop1',t:'Загляни в Магазин скинов',en:'Visit the Skin Shop',goal:1,rew:90},
   {id:'news1',t:'Прочитай Новости TAYTEAM',en:'Open TAYTEAM News',goal:1,rew:90},{id:'streak2',t:'Сделай серию из 2 побед подряд',en:'Get a 2-win streak',goal:2,rew:350}
 ];
@@ -415,69 +470,35 @@ function getTodayQuests(){const today=new Date(srvNow()+36000000).toISOString().
 function addQuestProg(id,step=1){if(!me||!isQuestsActive())return;const dq=getTodayQuests();if(!dq.ids.includes(id)||dq.claimed[id])return;const q=QUEST_POOL.find(x=>x.id===id);if(q){dq.prog[id]=Math.min(q.goal,Number(dq.prog[id]||0)+step);updateQuestBadge();}}
 function updateQuestBadge(){const btn=$('questBtn');if(!btn)return;if(!isQuestsActive()){btn.classList.add('hidden');return;}const dq=getTodayQuests(),ready=dq.ids.filter(id=>{const q=QUEST_POOL.find(x=>x.id===id);return q&&!dq.claimed[id]&&Number(dq.prog[id]||0)>=q.goal;}).length,b=$('questBadge');if(b){b.textContent=ready;b.classList.toggle('hidden',ready<=0);}}
 
-function getBotInfo(){
-  const cyc=Math.floor(Date.now()/300000),inCyc=Date.now()%300000;if(inCyc>=100000)return null;
-  const names=['Никита_Гейм','Максим_ВЛ','Артём_Про','Дима_Шах'];
-  const diffs=[{id:'easy',n:'Лёгкая',b:20},{id:'mid',n:'Средняя',b:25},{id:'hard',n:'Высокая / Агрессивная',b:32}];
-  const pool=['checkers','chess','ttt','uno','pool','mem'];
-  return{name:names[cyc%names.length],rounds:(cyc%3)+1,leftSec:Math.ceil((100000-inCyc)/1000),diff:diffs[cyc%3],game:pool[cyc%pool.length]};
-}
-
-function getGameDay(){
-  const ov=allRooms.find(r=>r.id==='GAME_OF_DAY');
-  if(ov&&ov.state){try{const p=JSON.parse(ov.state);if(p.gameId==='none')return null;if(p.gameId==='ice'&&isIceEventActive())return{id:'ice',n:'Ледяной Аэрохоккей',sub:'До 5 голов • Модификаторы льда',ico:'🏒',act:"openCreateRoom('ice')"};const f=GAMES_CAT.find(g=>g.id===p.gameId);if(f)return f;}catch(e){}}
-  const el=GAMES_CAT.filter(g=>g.id!=='sb'||isSeaBattleOpen());
-  return el[Math.floor((Date.now()+36000000)/86400000)%el.length];
-}
-
-function getRealPlaying(gid){
-  const now=Date.now();let tot=0;
-  allRooms.forEach(r=>{if(r.game!==gid||r.status!=='playing'||now-Number(r.updated_at||0)>120000)return;try{const s=JSON.parse(r.state||'{}');if(!s.over)tot+=(gid==='mafia'||gid==='croc')?Math.max(2,(s.players||[]).filter(p=>!p.isBot).length):2;}catch(e){}});
-  return tot;
-}
-
-function openGameHelp(gid){
-  const g=gid==='ice'?{n:'Ледяной Аэрохоккей'}:(GAMES_CAT.find(x=>x.id===gid)||GAMES_CAT[0]);
-  const hasBot=['checkers','chess','ttt','uno','pool','mem'].includes(gid),bot=getBotInfo();
-  const bTxt=!hasBot?'В этом режиме игра идёт с живыми игроками или ботом комнаты.':'🤖 <b>Сложности бота в режиме:</b><br>• <b>Лёгкая</b> (+20 🪙 за победу)<br>• <b>Средняя</b> (+25 🪙 за победу)<br>• <b>Высокая / Агрессивная</b> (+32 🪙 за победу)'+(bot&&bot.game===gid?('<br><div style="margin-top:4px;color:#fde047">Сейчас в сети: <b>'+bot.name+'</b> ('+bot.diff.n+')</div>'):'');
-  openM('❓ Правила: '+g.n,'<div style="font-size:13px;line-height:1.45;color:#cbd5e1">'+(GAME_HELP[gid]||'')+'</div><div style="padding:9px;background:#222631;border-radius:10px;font-size:12px">'+bTxt+'</div><button class="btn b-blue" onclick="closeM()">Понятно</button>');
-}
+function getBotInfo(){const cyc=Math.floor(Date.now()/300000),inCyc=Date.now()%300000;if(inCyc>=100000)return null;const names=['Никита_Гейм','Максим_ВЛ','Артём_Про','Дима_Шах'];const diffs=[{id:'easy',n:'Лёгкая'},{id:'mid',n:'Средняя'},{id:'hard',n:'Высокая / Агрессивная'}];const pool=['checkers','chess','ttt','uno','pool','mem'];return{name:names[cyc%names.length],rounds:(cyc%3)+1,leftSec:Math.ceil((100000-inCyc)/1000),diff:diffs[cyc%3],game:pool[cyc%pool.length]};}
+function getGameDay(){const ov=allRooms.find(r=>r.id==='GAME_OF_DAY');if(ov&&ov.state){try{const p=JSON.parse(ov.state);if(p.gameId==='none')return null;if(p.gameId==='ice'&&isIceEventActive())return{id:'ice',n:'Ледяной Аэрохоккей',sub:'До 5 голов • Модификаторы льда',ico:'🏒',act:"openCreateRoom('ice')"};const f=GAMES_CAT.find(g=>g.id===p.gameId);if(f)return f;}catch(e){}}const el=GAMES_CAT.filter(g=>g.id!=='sb'||isSeaBattleOpen());return el[Math.floor((Date.now()+36000000)/86400000)%el.length];}
+function getRealPlaying(gid){const now=Date.now();let tot=0;allRooms.forEach(r=>{if(r.game!==gid||r.status!=='playing'||now-Number(r.updated_at||0)>120000)return;try{const s=JSON.parse(r.state||'{}');if(!s.over)tot+=(gid==='mafia'||gid==='croc')?Math.max(2,(s.players||[]).filter(p=>!p.isBot).length):2;}catch(e){}});return tot;}
+function openGameHelp(gid){const g=gid==='ice'?{n:'Ледяной Аэрохоккей'}:(GAMES_CAT.find(x=>x.id===gid)||GAMES_CAT[0]);const hasBot=['checkers','chess','ttt','uno','pool','mem'].includes(gid),bot=getBotInfo();const bTxt=!hasBot?'В этом режиме игра идёт с живыми игроками или ботом комнаты.':'🤖 <b>Сложности бота в режиме:</b><br>• <b>Лёгкая</b> (+XP и шанс бонуса 🪙)<br>• <b>Средняя</b> (+XP и шанс бонуса 🪙)<br>• <b>Высокая / Агрессивная</b> (+XP и шанс бонуса 🪙)'+(bot&&bot.game===gid?('<br><div style="margin-top:4px;color:#fde047">Сейчас в сети: <b>'+bot.name+'</b> ('+bot.diff.n+')</div>'):'');openM('❓ Правила: '+g.n,'<div style="font-size:13px;line-height:1.45;color:#cbd5e1">'+(GAME_HELP[gid]||'')+'</div><div style="padding:9px;background:#222631;border-radius:10px;font-size:12px">'+bTxt+'</div><button class="btn b-blue" onclick="closeM()">Понятно</button>');}
 
 function paintLobby(force=false){
   if(!me)return paintAuth();
-  const act=document.activeElement;
-  if(!force&&act&&(act.tagName==='INPUT'||act.tagName==='TEXTAREA'||act.tagName==='SELECT'))return;
+  const act=document.activeElement;if(!force&&act&&(act.tagName==='INPUT'||act.tagName==='TEXTAREA'||act.tagName==='SELECT'))return;
   const iceAct=isIceEventActive();if(!iceAct&&lobbyCat==='event')lobbyCat='all';
   const openRoomsSig=allRooms.filter(r=>r.status==='open').map(r=>r.id+':'+r.updated_at).join('|');
-  const sig=[curNav,lobbyCat,appLang,iceAct,openRoomsSig,!!getBotInfo()].join('::');
+  const sig=[curNav,lobbyCat,appLang,iceAct,isPassStarted(),getPassState().ready,openRoomsSig,!!getBotInfo()].join('::');
   if(!force&&sig===lastLobbySig&&$('app')?.querySelector('.bento-top'))return;
   lastLobbySig=sig;const sy=window.scrollY;
-
-  const sbOpen=isSeaBattleOpen();
-  const ord=sbOpen?{sb:0,uno:1,pool:2,mem:3,mafia:4,checkers:5,chess:6,croc:7,ttt:8}:{uno:1,pool:2,mem:3,mafia:4,checkers:5,chess:6,croc:7,ttt:8,sb:99};
+  const sbOpen=isSeaBattleOpen(),ord=sbOpen?{sb:0,uno:1,pool:2,mem:3,mafia:4,checkers:5,chess:6,croc:7,ttt:8}:{uno:1,pool:2,mem:3,mafia:4,checkers:5,chess:6,croc:7,ttt:8,sb:99};
   GAMES_CAT.sort((a,b)=>(ord[a.id]??50)-(ord[b.id]??50));
-
   const now=Date.now(),bot=getBotInfo(),lock=allRooms.find(r=>r.id==='BOT_GLOBAL_LOCK'&&r.status==='busy'&&now-Number(r.updated_at||0)<2700000);
   const openList=allRooms.filter(r=>r.status==='open'&&r.game!=='sys'&&r.game!=='news'&&r.game!=='chat');
-  const gDay=getGameDay(),stRow=allRooms.find(r=>r.id==='GAME_STATS');
-  let st={newUntil:now+216000000,plays:{}};if(stRow&&stRow.state)try{st=JSON.parse(stRow.state);}catch(e){}
-  const isNew=now<Number(st.newUntil||0);let topG='',maxP=12;
-  Object.keys(st.plays||{}).forEach(k=>{if(Number(st.plays[k]||0)>maxP){maxP=Number(st.plays[k]);topG=k;}});
-
-  const banner=gDay?'<div class="day-banner"><div class="row-sb"><div><span style="font-size:10px;font-weight:900;color:#fde047;text-transform:uppercase">🔥 Игра дня • ×2 монет за победу</span><div style="font-size:16px;font-weight:900;margin:2px 0">'+gDay.ico+' '+gDay.n+'</div><div style="font-size:11px;color:#cbd5e1">'+gDay.sub+'</div></div><button class="btn b-purp" style="width:auto;padding:9px 16px" onclick="'+gDay.act+'">Играть</button></div></div>'
+  const gDay=getGameDay(),stRow=allRooms.find(r=>r.id==='GAME_STATS');let st={newUntil:now+216000000,plays:{}};if(stRow&&stRow.state)try{st=JSON.parse(stRow.state);}catch(e){}
+  const isNew=now<Number(st.newUntil||0);let topG='',maxP=12;Object.keys(st.plays||{}).forEach(k=>{if(Number(st.plays[k]||0)>maxP){maxP=Number(st.plays[k]);topG=k;}});
+  const banner=gDay?'<div class="day-banner"><div class="row-sb"><div><span style="font-size:10px;font-weight:900;color:#fde047;text-transform:uppercase">🔥 Игра дня • ×2 опыта за победу</span><div style="font-size:16px;font-weight:900;margin:2px 0">'+gDay.ico+' '+gDay.n+'</div><div style="font-size:11px;color:#cbd5e1">'+gDay.sub+'</div></div><button class="btn b-purp" style="width:auto;padding:9px 16px" onclick="'+gDay.act+'">Играть</button></div></div>'
     :'<div class="day-banner"><div class="row-sb"><div><span style="font-size:10px;font-weight:900;color:#94a3b8;text-transform:uppercase">🔥 Режим дня</span><div style="font-size:15px;font-weight:900;margin:2px 0;color:#cbd5e1">⏳ Скоро появится...</div><div style="font-size:11px;color:#94a3b8">Следите за обновлениями на сервере</div></div><span class="pill" style="opacity:.7">⏳ Скоро</span></div></div>';
-
-  const tabItems=[['all','Все'],['duel','Дуэли 1 на 1'],['party','Компания'],['soon','Скоро']];
-  if(iceAct)tabItems.push(['event','🎄 Ивент']);
+  const tabItems=[['all','Все'],['duel','Дуэли 1 на 1'],['party','Компания'],['soon','Скоро']];if(iceAct)tabItems.push(['event','🎄 Ивент']);
   const tabs=tabItems.map(([id,l])=>'<button class="pill" style="white-space:nowrap;'+(lobbyCat===id?'background:#8b5cf6;color:#fff;border-color:#8b5cf6':'')+'" onclick="lobbyCat=\''+id+'\';paintLobby(true)">'+l+'</button>').join('');
-
   let bigIce='';
   if(iceAct&&(lobbyCat==='all'||lobbyCat==='event')){
     const tStr=fmtIceTimer(getIceCfg().endAt),iceOpen=openList.filter(r=>r.game==='ice');
     const rmsH=iceOpen.slice(0,2).map(r=>'<div class="mini-rm" style="margin-top:6px" onclick="event.stopPropagation();joinOnlineRoom(\''+r.id+'\')"><span>👤 <b>'+esc(r.host_name)+'</b> · '+r.rounds_total+'р</span><button class="mini-rm-btn">'+tr('Войти')+'</button></div>').join('');
     bigIce='<div class="ice-card" onclick="openCreateRoom(\'ice\')"><div class="row-sb"><span class="ice-badge">❄️ '+tr('НОВОГОДНИЙ РЕЖИМ')+' • <span id="iceTimerSpan">'+tStr+'</span></span><button class="pill" style="background:rgba(15,23,42,.6);border-color:#38bdf8;color:#fff;padding:2px 9px" onclick="event.stopPropagation();openGameHelp(\'ice\')">?</button></div><div style="margin:10px 0 6px"><div style="font-size:18px;font-weight:900">🏒 '+tr('Ледяной Аэрохоккей')+'</div><div style="font-size:12px;color:#bae6fd;margin-top:3px">'+(appLang==='en'?'Win on the ice and get the exclusive ❄️ badge next to your nick!':'Побеждай на льду и получи эксклюзивный значок ❄️ к нику!')+'</div></div>'+(rmsH||'<div class="row-sb" style="margin-top:4px"><span style="font-size:11px;color:#7dd3fc;font-weight:800">⚡ '+tr('До 5 голов • Модификаторы льда')+'</span><span class="btn b-blue" style="width:auto;padding:6px 14px">'+tr('Играть')+'</span></div>')+'</div>';
   }
-
   const list=lobbyCat==='event'?[]:GAMES_CAT.filter(g=>lobbyCat==='all'||(lobbyCat==='soon'?(g.id==='sb'&&!sbOpen):g.cat===lobbyCat));
   const cards=list.map(g=>{
     const sbClosed=g.id==='sb'&&!sbOpen,gOpen=openList.filter(r=>r.game===g.id),hasBot=!lock&&bot&&bot.game===g.id,realCnt=getRealPlaying(g.id);
@@ -488,10 +509,10 @@ function paintLobby(force=false){
     const foot=sbClosed?'<span style="font-size:11px;font-weight:800;color:#94a3b8">⏳ Скоро...</span>':(rms?'<div class="card-rooms">'+rms+'</div>':('<span style="font-size:11px;font-weight:700;color:#38bdf8">⚡ Быстрый старт</span>'+(realCnt>0?' <span style="font-size:9.5px;color:#4ade80;font-weight:800">• 🟢 '+realCnt+' играют</span>':'')));
     return'<div class="g-glass" style="--gl:'+g.gl+'" onclick="'+(sbClosed?"toast('🚢 Режим откроется совсем скоро...')":g.act)+'"><div class="row-sb" style="align-items:flex-start"><div class="ico-glow" style="--gl:'+g.gl+'"><span>'+g.ico+'</span></div><button class="pill" style="padding:2px 8px;font-size:11px" onclick="event.stopPropagation();openGameHelp(\''+g.id+'\')">?</button></div><div style="margin:8px 0 6px"><b style="font-size:14px;display:block">'+g.n+'</b><span style="font-size:11px;color:#94a3b8">'+g.sub+'</span><div>'+tag+'</div></div><div>'+foot+'</div></div>';
   }).join('');
-
-  $('app').innerHTML=renderNyWidget()+tr(banner)+'<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:9px">'+tr(tabs)+'</div><div class="bento-top">'+bigIce+tr(cards)+'</div>';
+  $('app').innerHTML=renderNyWidget()+renderPassBanner()+tr(banner)+'<div style="display:flex;gap:6px;overflow-x:auto;margin-bottom:9px">'+tr(tabs)+'</div><div class="bento-top">'+bigIce+tr(cards)+'</div>';
   window.scrollTo(0,sy);
 }
+
 function paintChatTab(){
   const inp=$('gChatInp'),savedVal=inp?inp.value:'',hadFocus=document.activeElement===inp;
   const cRow=allRooms.find(r=>r.id==='GLOBAL_CHAT'),cMsgs=cRow&&cRow.state?JSON.parse(cRow.state):[];
@@ -524,23 +545,23 @@ function initBoardSt(g,rounds,bet,isBot,botName,seats=2){
   if(g==='sb'){st.wFleet=buildFleet10();st.bFleet=buildFleet10();st.wShots=Array(100).fill(0);st.bShots=Array(100).fill(0);}
   return st;
 }
-
 async function startIceBot(){await trackGamePlay('ice');const st=initBoardSt('ice',1,0,true,'Морозко_PRO');startSession({id:'ICEBOT_'+Date.now(),game:'ice',host_id:me.id,host_name:me.display_name,guest_id:'BOT',guest_name:'Морозко_PRO',rounds_total:1,status:'playing',state:JSON.stringify(st)},'w',true);}
-async function createBoardRoom(g){const rounds=Number($('crR').value||1),bet=Number($('crBet').value||0),seats=Number($('crSeats')?.value||2);if(bet>0&&me.coins<bet)return toast('Недостаточно монет для ставки!');if(bet>0){me.coins-=bet;await syncMeToDb();}closeM();await trackGamePlay(g);const id='RM_'+Date.now(),st=initBoardSt(g,rounds,bet,false,'',seats);const room={id,game:g,title:me.display_name,host_id:me.id,host_name:me.display_name,guest_id:'',guest_name:'',rounds_total:rounds,status:'open',state:JSON.stringify(st),updated_at:Date.now()};await fetch(SB_URL+'/rest/v1/tay_games_rooms',{method:'POST',headers:H_SB,body:JSON.stringify([room])});startSession(room,'w',false);}
-async function joinOnlineRoom(id){if(serverMaintOff&&!isDev())return showNoConn();const rows=await sb('tay_games_rooms?id=eq.'+encodeURIComponent(id));const r=rows[0];if(!r||r.status!=='open'){toast('Комната уже занята!');return refreshCloud();}if(r.game==='sb'&&!isSeaBattleOpen())return toast('🚢 Морской бой откроется совсем скоро...');const st=JSON.parse(r.state);if(st.bet>0&&me.coins<st.bet)return toast('Не хватает монет на ставку ('+st.bet+' 🪙)!');if(st.bet>0){me.coins-=st.bet;await syncMeToDb();}st.guestSkin=uData.pieceSkin;if(r.game==='ice'){st.bBatSkin=uData.iceBatSkin||'';st.bPuckSkin=uData.icePuckSkin||'';}let newSt='playing';if(r.game==='uno'&&(st.unoMaxP||2)>2){if(!st.unoSeats.some(p=>p.id===me.id)){if(!st.unoDeck||st.unoDeck.length<7)st.unoDeck=buildUnoDeck();st.unoSeats.push({id:me.id,name:me.display_name,hand:st.unoDeck.splice(0,7)});}newSt=st.unoSeats.length>=st.unoMaxP?'playing':'open';}await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:H_SB,body:JSON.stringify({guest_id:me.id,guest_name:me.display_name,status:newSt,state:JSON.stringify(st),updated_at:Date.now()})});r.guest_id=me.id;r.guest_name=me.display_name;r.status=newSt;r.state=JSON.stringify(st);startSession(r,'b',false);}
-async function claimBot(g,botName,rounds){if(serverMaintOff&&!isDev())return showNoConn();const now=Date.now(),rows=await sb('tay_games_rooms?id=eq.BOT_GLOBAL_LOCK');if(rows[0]&&rows[0].status==='busy'&&now-Number(rows[0].updated_at||0)<2700000){toast('Бот уже играет с другим игроком!');return refreshCloud();}const bot=getBotInfo();await trackGamePlay(g);await saveSys('BOT_GLOBAL_LOCK','sys',JSON.stringify({by:me.id,ts:now}));await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.BOT_GLOBAL_LOCK',{method:'PATCH',headers:H_SB,body:JSON.stringify({status:'busy',updated_at:now})});const st=initBoardSt(g,rounds,0,true,botName);st.botDiff=bot?bot.diff.id:'mid';startSession({id:'BOT_'+now,game:g,host_id:me.id,host_name:me.display_name,guest_id:'BOT',guest_name:botName,rounds_total:rounds,status:'playing',state:JSON.stringify(st)},'w',true);}
+async function createBoardRoom(g){const rounds=Number($('crR').value||1),bet=Number($('crBet').value||0),seats=Number($('crSeats')?.value||2);if(bet>0&&me.coins<bet)return toast('Недостаточно монет для ставки!');if(bet>0){me.coins-=bet;await syncMeToDb();}closeM();await trackGamePlay(g);const id='RM_'+Date.now(),st=initBoardSt(g,rounds,bet,false,'',seats);const room={id,game:g,title:me.display_name,host_id:me.id,host_name:me.display_name,guest_id:'',guest_name:'',rounds_total:rounds,status:'open',state:JSON.stringify(st),updated_at:Date.now()};await fbPut('rooms',id,room);startSession(room,'w',false);}
+async function joinOnlineRoom(id){if(serverMaintOff&&!isDev())return showNoConn();const r=await fbGetOne('rooms',id);if(!r||r.status!=='open'){toast('Комната уже занята!');return refreshCloud();}if(r.game==='sb'&&!isSeaBattleOpen())return toast('🚢 Морской бой откроется совсем скоро...');const st=JSON.parse(r.state);if(st.bet>0&&me.coins<st.bet)return toast('Не хватает монет на ставку ('+st.bet+' 🪙)!');if(st.bet>0){me.coins-=st.bet;await syncMeToDb();}st.guestSkin=uData.pieceSkin;if(r.game==='ice'){st.bBatSkin=uData.iceBatSkin||'';st.bPuckSkin=uData.icePuckSkin||'';}let newSt='playing';if(r.game==='uno'&&(st.unoMaxP||2)>2){if(!st.unoSeats.some(p=>p.id===me.id)){if(!st.unoDeck||st.unoDeck.length<7)st.unoDeck=buildUnoDeck();st.unoSeats.push({id:me.id,name:me.display_name,hand:st.unoDeck.splice(0,7)});}newSt=st.unoSeats.length>=st.unoMaxP?'playing':'open';}const upd={guest_id:me.id,guest_name:me.display_name,status:newSt,state:JSON.stringify(st),updated_at:Date.now()};await fbPatch('rooms',id,upd);Object.assign(r,upd);startSession(r,'b',false);}
+async function claimBot(g,botName,rounds){if(serverMaintOff&&!isDev())return showNoConn();const now=Date.now(),lk=await fbGetOne('rooms','BOT_GLOBAL_LOCK');if(lk&&lk.status==='busy'&&now-Number(lk.updated_at||0)<2700000){toast('Бот уже играет с другим игроком!');return refreshCloud();}const bot=getBotInfo();await trackGamePlay(g);await saveSys('BOT_GLOBAL_LOCK','sys',JSON.stringify({by:me.id,ts:now}));await fbPatch('rooms','BOT_GLOBAL_LOCK',{status:'busy',updated_at:now});const st=initBoardSt(g,rounds,0,true,botName);st.botDiff=bot?bot.diff.id:'mid';startSession({id:'BOT_'+now,game:g,host_id:me.id,host_name:me.display_name,guest_id:'BOT',guest_name:botName,rounds_total:rounds,status:'playing',state:JSON.stringify(st)},'w',true);}
+
 let mPoll=null,mTick=null,botThinkEnd=0,remIv=null,lastConfetti='',iceRaf=null,icePushT=0;
 function startSession(room,side,isBot){
   lastMatchVisualSig='';match={room,side,isBot,st:JSON.parse(room.state),lastTurn:''};setInGame(true);paintMatch(true);
   clearInterval(mPoll);clearInterval(mTick);
   if(!isBot)mPoll=setInterval(async()=>{
-    if(!match)return;const rows=await sb('tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id));
-    if(!rows[0]){toast('Комната закрыта');return leaveMatch(true);}
-    const prevSt=match.st,prev=match.room.status,srvSt=JSON.parse(rows[0].state);
-    if(prev==='playing'&&rows[0].status==='playing'&&prevSt.curRound===srvSt.curRound&&prevSt.turn===srvSt.turn&&!srvSt.over&&!srvSt.roundBreak){
+    if(!match)return;const r=await fbGetOne('rooms',match.room.id);
+    if(!r){toast('Комната закрыта');return leaveMatch(true);}
+    const prevSt=match.st,prev=match.room.status,srvSt=JSON.parse(r.state);
+    if(prev==='playing'&&r.status==='playing'&&prevSt.curRound===srvSt.curRound&&prevSt.turn===srvSt.turn&&!srvSt.over&&!srvSt.roundBreak){
       srvSt.wTime=Math.min(prevSt.wTime,srvSt.wTime);srvSt.bTime=Math.min(prevSt.bTime,srvSt.bTime);srvSt.turnLeft=Math.min(prevSt.turnLeft,srvSt.turnLeft);
     }
-    match.room=rows[0];match.st=srvSt;if(prev==='open'&&match.room.status==='playing')playSfx('win');paintMatch();
+    match.room=r;match.st=srvSt;if(prev==='open'&&match.room.status==='playing')playSfx('win');paintMatch();
   },2000);
   mTick=setInterval(()=>{
     if(!match)return;const s=match.st;
@@ -556,14 +577,13 @@ function startSession(room,side,isBot){
 }
 
 function schedBot(){botThinkEnd=Date.now()+5000;clearTimeout(window._bt);window._bt=setTimeout(botStep,5000);}
-async function pushMatch(){if(!match||match.isBot)return;await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({state:JSON.stringify(match.st),updated_at:Date.now()})});}
-
+async function pushMatch(){if(!match||match.isBot)return;await fbPatch('rooms',match.room.id,{state:JSON.stringify(match.st),updated_at:Date.now()});}
 async function leaveMatch(silent){
   clearInterval(mPoll);clearInterval(mTick);clearInterval(remIv);clearTimeout(window._bt);cancelAnimationFrame(iceRaf);
   if(match){
-    if(match.isBot)await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.BOT_GLOBAL_LOCK',{method:'PATCH',headers:H_SB,body:JSON.stringify({status:'free',updated_at:0})});
+    if(match.isBot)await fbPatch('rooms','BOT_GLOBAL_LOCK',{status:'free',updated_at:0});
     else if(match.st&&match.st.over&&!silent){match.st.oppLeftOver=true;await pushMatch();}
-    else if(!silent)await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id),{method:'DELETE',headers:H_SB});
+    else if(!silent)await fbDel('rooms',match.room.id);
   }
   match=null;setInGame(false);goNav('play');
 }
@@ -575,13 +595,19 @@ async function finishRound(winSide){
   const s=match.st;if(s.over||s.roundBreak)return;cancelAnimationFrame(iceRaf);
   if(winSide==='w')s.wScore++;else s.bScore++;
   const won=winSide===match.side,gDay=getGameDay();
-  const baseRew=match.isBot?(s.botDiff==='hard'?32:(s.botDiff==='mid'?25:20)):(s.bet>0?s.bet*2:40);
-  const rew=won&&gDay&&gDay.id===s.game?baseRew*2:baseRew;
+  let xpGain=won?(25+Math.floor(Math.random()*16)):(3+Math.floor(Math.random()*5));
+  if(won&&gDay&&gDay.id===s.game)xpGain*=2;
+  if(!isPassStarted())xpGain=0;
+  const roll=Math.random(),luckyCoins=roll<.04?15:(roll<.22?5:0);
   if(s.curRound>=s.rounds){
-    s.over={win:winSide,delta:won?rew:(s.bet>0?-s.bet:0)};
+    const prevLvl=getPassState().lvl;
+    if(xpGain>0){uData.bp=uData.bp||{xp:0,vip:false,freeCl:{},vipCl:{}};uData.bp.xp=(uData.bp.xp||0)+xpGain;}
+    const newLvl=getPassState().lvl;
+    s.over={win:winSide,xpGain,luckyCoins,lvlUp:newLvl>prevLvl?newLvl:0,newPct:getPassState().curXp};
     addQuestProg('play2',1);addQuestProg('play4',1);if(s.game==='ice')addQuestProg('ice2',1);
+    if(luckyCoins>0)me.coins=Number(me.coins||0)+luckyCoins;
     if(won){
-      me.coins+=rew;me.wins++;uData.streak=(uData.streak||0)+1;playSfx('win');
+      me.wins++;uData.streak=(uData.streak||0)+1;playSfx('win');
       addQuestProg('win1',1);addQuestProg('win3',1);
       const qMap={ice:'ice1',uno:'uno1',pool:'pool1',mem:'mem1',checkers:'chk1',chess:'chs1',ttt:'ttt1'};
       if(qMap[s.game])addQuestProg(qMap[s.game],1);
@@ -593,15 +619,9 @@ async function finishRound(winSide){
     await syncMeToDb();await pushMatch();return paintMatch(true);
   }
   const brkSec=5+Math.floor(Math.random()*6);
-  s.roundBreak={r:s.curRound,winName:winSide==='w'?match.room.host_name:(match.room.guest_name||s.botName),coins:rew,endAt:Date.now()+brkSec*1000};
-  if(won){me.coins+=rew;await syncMeToDb();}
+  s.roundBreak={r:s.curRound,winName:winSide==='w'?match.room.host_name:(match.room.guest_name||s.botName),endAt:Date.now()+brkSec*1000};
   await pushMatch();paintMatch(true);
-  setTimeout(async()=>{
-    if(!match||!match.st.roundBreak)return;
-    const nxt=initBoardSt(s.game,s.rounds,s.bet,match.isBot,s.botName,s.unoMaxP||2);
-    Object.assign(nxt,{curRound:s.curRound+1,wScore:s.wScore,bScore:s.bScore,hostSkin:s.hostSkin,guestSkin:s.guestSkin,botDiff:s.botDiff});
-    match.st=nxt;await pushMatch();paintMatch(true);
-  },brkSec*1000);
+  setTimeout(async()=>{if(!match||!match.st.roundBreak)return;const nxt=initBoardSt(s.game,s.rounds,s.bet,match.isBot,s.botName,s.unoMaxP||2);Object.assign(nxt,{curRound:s.curRound+1,wScore:s.wScore,bScore:s.bScore,hostSkin:s.hostSkin,guestSkin:s.guestSkin,botDiff:s.botDiff});match.st=nxt;await pushMatch();paintMatch(true);},brkSec*1000);
 }
 
 async function requestRematch10s(){if(!match||!match.st.over)return;const s=match.st;if(s.bet>0&&me.coins<s.bet)return toast('Не хватает монет на ставку реванша!');s.rematchReq={from:match.side,exp:Date.now()+10000,expired:false};await pushMatch();paintMatch(true);clearInterval(remIv);remIv=setInterval(async()=>{if(!match||!match.st.over||!match.st.rematchReq)return clearInterval(remIv);if(Date.now()>=match.st.rematchReq.exp){clearInterval(remIv);match.st.rematchReq.expired=true;await pushMatch();return paintMatch(true);}paintMatch(true);},1000);if(match.isBot)setTimeout(()=>{if(!match||!match.st.over||!match.st.rematchReq)return;if(Math.random()<.78)acceptRematch10s();else{clearInterval(remIv);match.st.oppLeftOver=true;paintMatch(true);}},2500);}
@@ -611,37 +631,38 @@ async function sendLiveEmote(t){if(!match)return;match.st.emote={u:me.display_na
 
 function paintMatch(force=false){
   if(!match)return;const s=match.st,my=match.side,wait=!match.isBot&&match.room.status==='open';
-  const sig=JSON.stringify([match.room.status,s.curRound,s.turn,s.sel,s.wScore,s.bScore,s.over,s.roundBreak,s.rematchReq,s.oppLeftOver,s.emote?.ts,s.game==='ice'?'ice':s.board,s.memDeck?.map(c=>(c.open?1:0)+(c.done?2:0)).join(''),s.unoTop,s.activeCol,s.wHand?.length,s.bHand?.length,s.wShots?.join(''),s.bShots?.join('')]);
+  const sig=[match.room.status,s.curRound,s.turn,String(s.sel||''),s.wScore,s.bScore,s.wGoals||0,s.bGoals||0,s.over?1:0,s.roundBreak?1:0,s.rematchReq?.exp||0,s.oppLeftOver?1:0,s.emote?.ts||0,s.game==='ice'?'ice':JSON.stringify(s.board||''),s.memDeck?.map(c=>(c.open?1:0)+(c.done?2:0)).join('')||'',s.unoTop?.v||'',s.activeCol||'',s.wHand?.length||0,s.bHand?.length||0,s.wShots?.join('')||'',s.bShots?.join('')||''].join('|');
   if(!force&&sig===lastMatchVisualSig&&$('app')?.querySelector('.card'))return;
   lastMatchVisualSig=sig;cancelAnimationFrame(iceRaf);
   if(s.turn===my&&match.lastTurn!==my&&!s.over&&!s.roundBreak&&!wait&&s.game!=='ice')showTurnPop();
   match.lastTurn=s.turn;
   if(s.over){
-    setInGame(false);const won=s.over.win===my,rq=s.rematchReq,left=!!s.oppLeftOver;
+    setInGame(false);const o=s.over,won=o.win===my,rq=s.rematchReq,left=!!s.oppLeftOver;
     if(won&&lastConfetti!==match.room.id+'_'+s.curRound){lastConfetti=match.room.id+'_'+s.curRound;launchConfetti();}
+    const xpHtml=o.xpGain>0?'<div class="xp-award-box"><div class="row-sb"><b style="color:#38bdf8">👑 Опыт пропуска</b><b id="xpAnimNum" style="color:#fde047;font-size:15px">+0 XP</b></div><div style="height:7px;background:#111318;border-radius:99px;overflow:hidden;margin-top:6px"><div id="xpAnimBar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#a855f7);transition:width .65s cubic-bezier(.2,.9,.3,1)"></div></div>'+(o.lvlUp?'<div style="color:#4ade80;font-weight:900;font-size:12px;margin-top:5px">🎉 НОВЫЙ УРОВЕНЬ ПРОПУСКА: '+o.lvlUp+'!</div>':'')+'</div>':'<div style="font-size:12px;color:#fde047;margin:6px 0">👑 Сезон 1: Новогодний скоро откроется</div>';
+    const luckHtml=o.luckyCoins>0?'<div class="coin-bump" style="display:inline-block;background:rgba(16,185,129,.18);border:1px solid #10b981;color:#4ade80;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:900;margin-bottom:6px">'+(o.luckyCoins>=15?'💎 ДЖЕКПОТ УДАЧИ! +15 🪙':'🍀 ПОВЕЗЛО! БОНУС +5 🪙')+'</div>':'';
     let rb='<button class="btn b-green btn-rematch" onclick="requestRematch10s()">'+tr('🔄 Играть снова')+'</button>',note='';
     if(left||(rq&&rq.expired)){rb='<button class="btn b-gray btn-fall-away" disabled>'+tr('🔄 Играть снова')+'</button>';note='<div style="font-size:11px;color:#94a3b8;margin-top:4px">'+tr(left?'Соперник вышел из комнаты':'Время на реванш вышло')+'</div>';}
     else if(rq&&Date.now()<rq.exp){const sec=Math.max(1,Math.ceil((rq.exp-Date.now())/1000));rb=rq.from===my?'<button class="btn b-gold" disabled>'+tr('⏳ Ждём (')+sec+'с)...</button>':'<button class="btn b-green btn-rematch" onclick="acceptRematch10s()">'+tr('✅ Принять (')+sec+'с)</button>';}
-    $('app').innerHTML='<div class="card" style="text-align:center;padding:24px"><h2>'+tr(won?'🏆 Победа!':'😔 Поражение')+'</h2><div style="margin:8px 0;color:#fde047;font-weight:800">'+(won?'+':'')+s.over.delta+' 🪙</div>'+note+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+rb+'<button class="btn b-gray" onclick="leaveMatch()">'+tr('В меню')+'</button></div></div>';return;
+    $('app').innerHTML='<div class="card" style="text-align:center;padding:24px"><h2>'+tr(won?'🏆 Победа!':'😔 Поражение')+'</h2>'+xpHtml+luckHtml+note+'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">'+rb+'<button class="btn b-gray" onclick="leaveMatch()">'+tr('В меню')+'</button></div></div>';
+    if(o.xpGain>0){const numEl=$('xpAnimNum'),barEl=$('xpAnimBar'),t0=performance.now();requestAnimationFrame(()=>{if(barEl)barEl.style.width=(o.newPct||100)+'%';});function tickXp(now){const p=Math.min(1,(now-t0)/650);if(numEl)numEl.textContent='+'+Math.round(o.xpGain*(1-Math.pow(1-p,3)))+' XP';if(p<1)requestAnimationFrame(tickXp);}requestAnimationFrame(tickXp);}
+    return;
   }
-  if(s.roundBreak){const rb=s.roundBreak,sec=Math.max(1,Math.ceil((rb.endAt-Date.now())/1000));$('app').innerHTML='<div class="card" style="text-align:center;padding:24px"><h2 style="color:#fde047">⏳ '+tr('Раунд ')+rb.r+tr(' завершён!')+'</h2><div style="margin:6px 0">'+tr('Победил: ')+'<b>'+esc(rb.winName)+'</b> (+'+rb.coins+' 🪙)</div><div class="pill">'+tr('Раунд ')+(rb.r+1)+tr(' через ')+sec+'с</div></div>';return;}
+  if(s.roundBreak){const rb=s.roundBreak,sec=Math.max(1,Math.ceil((rb.endAt-Date.now())/1000));$('app').innerHTML='<div class="card" style="text-align:center;padding:24px"><h2 style="color:#fde047">⏳ '+tr('Раунд ')+rb.r+tr(' завершён!')+'</h2><div style="margin:6px 0">'+tr('Победил: ')+'<b>'+esc(rb.winName)+'</b></div><div class="pill">'+tr('Раунд ')+(rb.r+1)+tr(' через ')+sec+'с</div></div>';return;}
   const opp=my==='w'?(match.room.guest_name||'Ожидание...'):match.room.host_name;
   const em=s.emote&&(Date.now()-Number(s.emote.ts||0)<6000)?s.emote:null;
-  const oppEm=(em&&em.u!==me.display_name)?('<span class="nick-em">'+esc(em.t)+'</span>'):'';
-  const myEm=(em&&em.u===me.display_name)?('<span class="nick-em">'+esc(em.t)+'</span>'):'';
+  const oppEm=(em&&em.u!==me.display_name)?('<span class="nick-em">'+esc(em.t)+'</span>'):'',myEm=(em&&em.u===me.display_name)?('<span class="nick-em">'+esc(em.t)+'</span>'):'';
   let fld='';
   if(wait){
     const isUnoM=s.game==='uno'&&(s.unoMaxP||2)>2,seats=s.unoSeats||[];
     fld='<div style="text-align:center;padding:24px 10px;color:#f59e0b"><div>'+(isUnoM?(tr('⏳ Ожидание игроков (')+seats.length+'/'+s.unoMaxP+')'):tr('⏳ Ожидание соперника...'))+'</div>'+(isUnoM?'<div style="font-size:12px;color:#cbd5e1;margin:6px 0">'+seats.map(p=>'🟢 '+esc(p.name)).join(' • ')+'</div>':'')+'<div style="display:flex;gap:6px;justify-content:center;margin-top:10px"><button class="btn b-purp" style="width:auto;padding:8px 14px" onclick="openRoomInviteModal()">'+tr('👥 Позвать друга')+'</button>'+(isUnoM&&my==='w'&&seats.length>=2?'<button class="btn b-green" style="width:auto;padding:8px 14px" onclick="startUnoMultiNow()">▶️ Старт</button>':'')+'</div></div>';
-  }else if(s.game==='ice'){
-    fld='<canvas id="iceCvs" width="300" height="380" style="width:100%;max-width:330px;margin:0 auto;display:block;border-radius:14px;border:2px solid #38bdf8;background:#09203F;touch-action:none"></canvas>';
-  }else if(s.game==='mem')fld=renderMemory(s,my);
+  }else if(s.game==='ice')fld='<canvas id="iceCvs" width="300" height="380" style="width:100%;max-width:330px;margin:0 auto;display:block;border-radius:14px;border:2px solid #38bdf8;background:#09203F;touch-action:none"></canvas>';
+  else if(s.game==='mem')fld=renderMemory(s,my);
   else if(s.game==='uno')fld=renderUno(s,my);
   else if(s.game==='pool')fld=renderPool(s,my);
   else if(s.game==='sb')fld=renderSea(s,my);
   else if(s.game==='ttt')fld='<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:290px;margin:8px auto">'+s.board.map((v,i)=>'<div onclick="tapTtt('+i+')" style="aspect-ratio:1/1;background:#1e293b;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:42px;font-weight:900;cursor:pointer;color:'+(v==='w'?'#a855f7':'#22d3ee')+'">'+(v==='w'?'✕':(v==='b'?'◯':''))+'</div>').join('')+'</div>';
   else fld=renderBoard8x8(s,my,wait);
-
   const tTxt=s.game==='ice'?tr('До 5 голов'):((match.isBot&&s.turn==='b')?(tr('🤔 Бот думает')+' (5с)...'):tr(s.turn===my?'Ваш ход':'Ход соперника'));
   const ems=QUICK_EMOTES.concat(uData.customPhrases||[]).map(e=>'<button class="pill" style="white-space:nowrap" onclick="sendLiveEmote(\''+esc(e)+'\')">'+esc(e)+'</button>').join('');
   $('app').innerHTML='<div class="card"><div class="row-sb" style="margin-bottom:6px"><div><b>👤 '+esc(opp)+' ('+(my==='w'?s.bScore:s.wScore)+')</b>'+oppEm+'</div><button class="btn '+(wait?'b-gray':'b-red')+'" style="width:auto;padding:4px 10px" onclick="confirmExitMatch('+(wait?1:0)+')">'+tr(wait?'Выйти':'Сдаться')+'</button></div><div class="row-sb" style="font-size:11px;color:#94a3b8;margin-bottom:6px"><span>'+tr('Раунд ')+s.curRound+'/'+s.rounds+(s.bet?' • '+s.bet+' 🪙':'')+'</span><span id="mClk">'+fmtClock(s.bTime)+' | '+tr('Ход: ')+s.turnLeft+'с | '+fmtClock(s.wTime)+'</span></div>'+fld+'<div class="row-sb" style="margin-top:6px"><div><b>👤 '+esc(me.display_name)+' ('+(my==='w'?s.wScore:s.bScore)+')</b>'+myEm+'</div><span class="pill">'+tTxt+'</span></div><div style="display:flex;gap:5px;overflow-x:auto;padding-top:6px;margin-top:6px;border-top:1px solid #282d3a">'+ems+'</div></div>';
@@ -675,7 +696,7 @@ function bindIce(){
         if(s.powerup&&Math.hypot(pk.x-s.powerup.x,pk.y-s.powerup.y)<24){const t=s.powerup.type,who=pk.owner||'w';s.powerup=null;s.nextPuAt=now+25000;playSfx('win');if(t==='smallGoal'){if(who==='w')s.wSmallGoalUntil=now+8000;else s.bSmallGoalUntil=now+8000;toast('🥅 Узкие ворота на 8с!');}if(t==='bigBat'){if(who==='w')s.wBigBatUntil=now+7000;else s.bBigBatUntil=now+7000;toast('🛡️ Гигантская бита на 7с!');}if(t==='dblPuck'&&s.pucks.length<2){s.dblPuckUntil=now+15000;s.pucks.push({x:pk.x,y:pk.y,vx:-pk.vx,vy:pk.vy,owner:who});toast('🏒 Двойная шайба на 15с!');}}
       }
       if(!match.isBot&&now-icePushT>160){icePushT=now;pushMatch();}
-    }else if(!match.isBot&&now-icePushT>180){icePushT=now;fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({state:JSON.stringify(s)})});}
+    }else if(!match.isBot&&now-icePushT>180){icePushT=now;fbPatch('rooms',match.room.id,{state:JSON.stringify(s)});}
     ctx.save();if(!isHost){ctx.translate(300,380);ctx.rotate(Math.PI);}
     const bg=ctx.createLinearGradient(0,0,0,380);bg.addColorStop(0,'#09203F');bg.addColorStop(.5,'#133863');bg.addColorStop(1,'#09203F');ctx.fillStyle=bg;ctx.fillRect(0,0,300,380);
     ctx.strokeStyle='rgba(56,189,248,.35)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,190);ctx.lineTo(300,190);ctx.stroke();ctx.beginPath();ctx.arc(150,190,42,0,Math.PI*2);ctx.stroke();
@@ -693,42 +714,25 @@ function bindIce(){
   }
   iceRaf=requestAnimationFrame(loop);
 }
+
 const CHESS_G={wK:'♔',wQ:'♕',wR:'♖',wB:'♗',wN:'♘',wP:'♙',bK:'♚',bQ:'♛',bR:'♜',bB:'♝',bN:'♞',bP:'♟'};
 function renderBoard8x8(s,my,wait){
-  const bSk=BOARD_SKINS.find(x=>x.id===uData.boardSkin)||BOARD_SKINS[0];
-  const wSk=PIECE_SKINS.find(x=>x.id===(uData.showEnemySkins!==false?s.hostSkin:uData.pieceSkin))||PIECE_SKINS[0];
-  const bSkP=PIECE_SKINS.find(x=>x.id===(uData.showEnemySkins!==false?s.guestSkin:uData.pieceSkin))||PIECE_SKINS[0];
+  const bSk=BOARD_SKINS.find(x=>x.id===uData.boardSkin)||BOARD_SKINS[0],wSk=PIECE_SKINS.find(x=>x.id===(uData.showEnemySkins!==false?s.hostSkin:uData.pieceSkin))||PIECE_SKINS[0],bSkP=PIECE_SKINS.find(x=>x.id===(uData.showEnemySkins!==false?s.guestSkin:uData.pieceSkin))||PIECE_SKINS[0];
   const mvs=s.sel?getMoves(s,s.sel[0],s.sel[1]):[];let cells='';
-  for(let i=0;i<64;i++){
-    const r=my==='w'?Math.floor(i/8):(7-Math.floor(i/8)),c=my==='w'?(i%8):(7-(i%8));
-    const p=s.board[r][c],sel=s.sel&&s.sel[0]===r&&s.sel[1]===c,mv=mvs.some(m=>m.tr===r&&m.tc===c);
-    let ph='';if(p)ph=s.game==='checkers'?'<div class="piece" style="background:'+(p.s==='w'?wSk.w:bSkP.b)+';color:'+(p.s==='w'?'#111':'#fff')+';border:2px solid #000">'+(p.k?'👑':'')+'</div>':'<span style="font-size:min(7vw,28px);color:'+(p.s==='w'?wSk.w:bSkP.b)+';text-shadow:0 1px 3px #000">'+CHESS_G[p.s+p.t]+'</span>';
-    else if(mv)ph='<div class="dot"></div>';
-    cells+='<div class="cell" onclick="tapCell('+r+','+c+')" style="background:'+((r+c)%2?bSk.d:bSk.l)+(sel?';box-shadow:inset 0 0 0 3px #f59e0b':'')+'">'+ph+'</div>';
-  }
+  for(let i=0;i<64;i++){const r=my==='w'?Math.floor(i/8):(7-Math.floor(i/8)),c=my==='w'?(i%8):(7-(i%8)),p=s.board[r][c],sel=s.sel&&s.sel[0]===r&&s.sel[1]===c,mv=mvs.some(m=>m.tr===r&&m.tc===c);let ph='';if(p)ph=s.game==='checkers'?'<div class="piece" style="background:'+(p.s==='w'?wSk.w:bSkP.b)+';color:'+(p.s==='w'?'#111':'#fff')+';border:2px solid #000">'+(p.k?'👑':'')+'</div>':'<span style="font-size:min(7vw,28px);color:'+(p.s==='w'?wSk.w:bSkP.b)+';text-shadow:0 1px 3px #000">'+CHESS_G[p.s+p.t]+'</span>';else if(mv)ph='<div class="dot"></div>';cells+='<div class="cell" onclick="tapCell('+r+','+c+')" style="background:'+((r+c)%2?bSk.d:bSk.l)+(sel?';box-shadow:inset 0 0 0 3px #f59e0b':'')+'">'+ph+'</div>';}
   return'<div class="board'+(!wait&&s.turn===my?' board-my-turn':'')+'">'+cells+'</div>';
 }
-
 function getMoves(st,r,c){
   const b=st.board,p=b[r]?.[c];if(!p)return[];const res=[],inB=(x,y)=>x>=0&&x<8&&y>=0&&y<8;
-  if(st.game==='checkers'){
-    const dirs=[[-1,-1],[-1,1],[1,-1],[1,1]];
-    dirs.forEach(([dr,dc])=>{
-      if(p.k){let x=r+dr,y=c+dc,cap=null;while(inB(x,y)){if(!b[x][y]){res.push({fr:r,fc:c,tr:x,tc:y,cap});}else{if(b[x][y].s===p.s||cap)break;cap=[x,y];}x+=dr;y+=dc;}}
-      else{const mr=r+dr,mc=c+dc,jr=r+dr*2,jc=c+dc*2;if(inB(jr,jc)&&b[mr][mc]&&b[mr][mc].s!==p.s&&!b[jr][jc])res.push({fr:r,fc:c,tr:jr,tc:jc,cap:[mr,mc]});if(((p.s==='w'&&dr===-1)||(p.s==='b'&&dr===1))&&inB(mr,mc)&&!b[mr][mc])res.push({fr:r,fc:c,tr:mr,tc:mc});}
-    });
-    return res;
-  }
+  if(st.game==='checkers'){[[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([dr,dc])=>{if(p.k){let x=r+dr,y=c+dc,cap=null;while(inB(x,y)){if(!b[x][y])res.push({fr:r,fc:c,tr:x,tc:y,cap});else{if(b[x][y].s===p.s||cap)break;cap=[x,y];}x+=dr;y+=dc;}}else{const mr=r+dr,mc=c+dc,jr=r+dr*2,jc=c+dc*2;if(inB(jr,jc)&&b[mr][mc]&&b[mr][mc].s!==p.s&&!b[jr][jc])res.push({fr:r,fc:c,tr:jr,tc:jc,cap:[mr,mc]});if(((p.s==='w'&&dr===-1)||(p.s==='b'&&dr===1))&&inB(mr,mc)&&!b[mr][mc])res.push({fr:r,fc:c,tr:mr,tc:mc});}});return res;}
   const add=(tr,tc)=>{if(!inB(tr,tc))return false;if(!b[tr][tc]){res.push({fr:r,fc:c,tr,tc});return true;}if(b[tr][tc].s!==p.s)res.push({fr:r,fc:c,tr,tc});return false;};
   const slide=ds=>ds.forEach(([dr,dc])=>{let x=r+dr,y=c+dc;while(add(x,y)){x+=dr;y+=dc;}});
   if(p.t==='P'){const d=p.s==='w'?-1:1,stR=p.s==='w'?6:1;if(inB(r+d,c)&&!b[r+d][c]){res.push({fr:r,fc:c,tr:r+d,tc:c});if(r===stR&&!b[r+d*2][c])res.push({fr:r,fc:c,tr:r+d*2,tc:c});}[-1,1].forEach(dc=>{if(inB(r+d,c+dc)&&b[r+d][c+dc]&&b[r+d][c+dc].s!==p.s)res.push({fr:r,fc:c,tr:r+d,tc:c+dc});});}
   if(p.t==='N')[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]].forEach(([dr,dc])=>add(r+dr,c+dc));
-  if(p.t==='B'||p.t==='Q')slide([[-1,-1],[-1,1],[1,-1],[1,1]]);
-  if(p.t==='R'||p.t==='Q')slide([[-1,0],[1,0],[0,-1],[0,1]]);
+  if(p.t==='B'||p.t==='Q')slide([[-1,-1],[-1,1],[1,-1],[1,1]]);if(p.t==='R'||p.t==='Q')slide([[-1,0],[1,0],[0,-1],[0,1]]);
   if(p.t==='K'){[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]].forEach(([dr,dc])=>add(r+dr,c+dc));if(!p.moved&&c===4&&(r===7||r===0)){if(b[r][7]?.t==='R'&&b[r][7].s===p.s&&!b[r][7].moved&&!b[r][5]&&!b[r][6])res.push({fr:r,fc:c,tr:r,tc:6,castle:'R'});if(b[r][0]?.t==='R'&&b[r][0].s===p.s&&!b[r][0].moved&&!b[r][1]&&!b[r][2]&&!b[r][3])res.push({fr:r,fc:c,tr:r,tc:2,castle:'L'});}}
   return res;
 }
-
 function allSideMoves(st,side){let all=[];for(let r=0;r<8;r++)for(let c=0;c<8;c++)if(st.board[r][c]?.s===side)all=all.concat(getMoves(st,r,c));if(st.game==='checkers'&&all.some(m=>m.cap))return all.filter(m=>m.cap);return all;}
 async function applyBoardMove(m){const s=match.st,b=s.board,p=b[m.fr][m.fc];if(m.castle==='R'){b[m.tr][5]=b[m.tr][7];b[m.tr][7]=null;if(b[m.tr][5])b[m.tr][5].moved=true;}if(m.castle==='L'){b[m.tr][3]=b[m.tr][0];b[m.tr][0]=null;if(b[m.tr][3])b[m.tr][3].moved=true;}b[m.tr][m.tc]=p;b[m.fr][m.fc]=null;if(p)p.moved=true;if(m.cap)b[m.cap[0]][m.cap[1]]=null;if(s.game==='checkers'&&(m.tr===0||m.tr===7))p.k=true;if(s.game==='chess'&&p.t==='P'&&(m.tr===0||m.tr===7))p.t='Q';playSfx('move');if(s.game==='checkers'&&m.cap){const nxt=getMoves(s,m.tr,m.tc).filter(x=>x.cap);if(nxt.length){s.sel=[m.tr,m.tc];s.mustChain=[m.tr,m.tc];await pushMatch();return paintMatch(true);}}s.sel=null;s.mustChain=null;let wC=0,bC=0,wK=0,bK=0;for(let r=0;r<8;r++)for(let c=0;c<8;c++){const x=b[r][c];if(x){if(x.s==='w'){wC++;if(x.t==='K')wK++;}else{bC++;if(x.t==='K')bK++;}}}if(s.game==='checkers'){if(!wC)return finishRound('b');if(!bC)return finishRound('w');}else{if(!wK)return finishRound('b');if(!bK)return finishRound('w');}s.turn=s.turn==='w'?'b':'w';s.turnLeft=s.turnLimit;await pushMatch();paintMatch(true);if(match.isBot&&s.turn==='b')schedBot();}
 async function tapCell(r,c){const s=match.st;if(s.over||s.roundBreak||s.turn!==match.side)return;const p=s.board[r][c];if(s.mustChain){const m=getMoves(s,s.mustChain[0],s.mustChain[1]).find(x=>x.cap&&x.tr===r&&x.tc===c);return m?applyBoardMove(m):toast('Завершите серию взятия!');}if(s.sel){const m=allSideMoves(s,match.side).find(x=>x.fr===s.sel[0]&&x.fc===s.sel[1]&&x.tr===r&&x.tc===c);if(m)return applyBoardMove(m);}if(p&&p.s===match.side){s.sel=[r,c];paintMatch(true);}else{s.sel=null;paintMatch(true);}}
@@ -740,11 +744,10 @@ async function tapMem(i){const s=match.st;if(s.over||s.roundBreak||s.turn!==matc
 function buildUnoDeck(){const cs=['r','g','b','y'],d=[];cs.forEach(c=>{for(let v=0;v<=9;v++)d.push({c,v:String(v)});['🚫','🔄','+2'].forEach(v=>{d.push({c,v});d.push({c,v});});});for(let i=0;i<4;i++){d.push({c:'w',v:'🌈'});d.push({c:'w',v:'+4'});}return d.sort(()=>Math.random()-.5);}
 const unoColHex=c=>c==='r'?'#ef4444':(c==='g'?'#10b981':(c==='b'?'#3b82f6':(c==='y'?'#eab308':'#8b5cf6')));
 function renderUno(s,my){const multi=(s.unoMaxP||2)>2;const myIdx=multi?Math.max(0,(s.unoSeats||[]).findIndex(p=>p.id===me.id)):(my==='w'?0:1);const hand=multi?((s.unoSeats[myIdx]||{}).hand||[]):(my==='w'?s.wHand:s.bHand);const oppCnt=multi?(s.unoSeats||[]).filter((_,i)=>i!==myIdx).map(p=>p.name+': '+p.hand.length).join(' • '):(my==='w'?s.bHand.length:s.wHand.length)+' карт';const top=s.unoTop,h='<div style="display:flex;justify-content:center;align-items:center;gap:14px;padding:12px"><div style="width:68px;height:96px;border-radius:12px;background:'+unoColHex(s.activeCol)+';display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:900;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.45)">'+top.v+'</div><button class="btn b-gray" style="width:auto;padding:10px 14px" onclick="unoDraw()">+ Взять ('+s.unoDeck.length+')</button></div><div style="text-align:center;font-size:11px;color:#94a3b8;margin-bottom:6px">'+tr('У соперника: ')+oppCnt+'</div>';return h+'<div style="display:flex;gap:5px;flex-wrap:wrap;justify-content:center">'+hand.map((c,i)=>'<div onclick="playUnoCard('+i+')" style="width:46px;height:68px;border-radius:9px;background:'+unoColHex(c.c)+';color:#fff;display:flex;align-items:center;justify-content:center;font-weight:900;cursor:pointer;border:2px solid rgba(255,255,255,.35);transition:.18s;transform:translateY(-2px)">'+c.v+'</div>').join('')+'</div>';}
-async function startUnoMultiNow(){if(!match||match.side!=='w')return;match.room.status='playing';await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(match.room.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({status:'playing',updated_at:Date.now()})});paintMatch(true);}
+async function startUnoMultiNow(){if(!match||match.side!=='w')return;match.room.status='playing';await fbPatch('rooms',match.room.id,{status:'playing',updated_at:Date.now()});paintMatch(true);}
 async function unoDraw(){const s=match.st,multi=(s.unoMaxP||2)>2;const myIdx=multi?(s.unoSeats||[]).findIndex(p=>p.id===me.id):(match.side==='w'?0:1);if(multi?s.unoTurnIdx!==myIdx:s.turn!==match.side)return;if(!s.unoDeck.length)s.unoDeck=buildUnoDeck();const c=s.unoDeck.pop();if(multi)s.unoSeats[myIdx].hand.push(c);else(match.side==='w'?s.wHand:s.bHand).push(c);if(multi){s.unoTurnIdx=(myIdx+(s.unoDir||1)+s.unoSeats.length)%s.unoSeats.length;s.turn=s.unoTurnIdx===0?'w':'b';}else s.turn=s.turn==='w'?'b':'w';s.turnLeft=s.turnLimit;await pushMatch();paintMatch(true);if(match.isBot&&s.turn==='b')schedBot();}
 async function playUnoCard(i,col=null){
-  const s=match.st,multi=(s.unoMaxP||2)>2;
-  const myIdx=multi?(s.unoSeats||[]).findIndex(p=>p.id===me.id):(match.side==='w'?0:1);
+  const s=match.st,multi=(s.unoMaxP||2)>2;const myIdx=multi?(s.unoSeats||[]).findIndex(p=>p.id===me.id):(match.side==='w'?0:1);
   if(multi?s.unoTurnIdx!==myIdx:s.turn!==match.side)return;
   const h=multi?s.unoSeats[myIdx].hand:(match.side==='w'?s.wHand:s.bHand),c=h[i];
   if(!c||c.c!=='w'&&c.c!==s.activeCol&&c.v!==s.unoTop.v)return toast('Карта не подходит!');
@@ -755,7 +758,6 @@ async function playUnoCard(i,col=null){
   else{const opp=match.side==='w'?s.bHand:s.wHand;if(drawN)for(let k=0;k<drawN;k++){if(!s.unoDeck.length)s.unoDeck=buildUnoDeck();opp.push(s.unoDeck.pop());}if(c.v!=='🚫')s.turn=s.turn==='w'?'b':'w';}
   s.turnLeft=s.turnLimit;playSfx('move');await pushMatch();paintMatch(true);if(match.isBot&&s.turn==='b')schedBot();
 }
-
 function renderPool(s,my){const wL=s.balls.filter(b=>b.side==='w'&&!b.out).length,bL=s.balls.filter(b=>b.side==='b'&&!b.out).length;return'<div style="text-align:center;font-size:11px;color:#cbd5e1;margin-bottom:5px">'+tr('Ваши шары')+' (<b style="color:'+(my==='w'?'#ef4444':'#3b82f6')+'">'+tr(my==='w'?'Красные':'Синие')+'</b>): <b>'+(my==='w'?wL:bL)+'</b> • '+tr('Соперник ')+'<b>'+(my==='w'?bL:wL)+'</b> • '+tr('Затем 🎱')+'</div><canvas id="poolCvs" width="310" height="190" style="width:100%;background:#15803d;border:6px solid #78350f;border-radius:12px;touch-action:none;display:block"></canvas>';}
 function bindPool(){const c=$('poolCvs');if(!c||!match||match.st.game!=='pool')return;const s=match.st,ctx=c.getContext('2d');const pks=[[8,8],[155,5],[302,8],[8,182],[155,185],[302,182]];let dr=false,ax=0,ay=0;const draw=()=>{ctx.clearRect(0,0,310,190);ctx.fillStyle='#0f172a';pks.forEach(([px,py])=>{ctx.beginPath();ctx.arc(px,py,11,0,Math.PI*2);ctx.fill();});s.balls.forEach(b=>{if(b.out)return;ctx.fillStyle=b.col;ctx.beginPath();ctx.arc(b.x,b.y,7.5,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff';ctx.lineWidth=1;ctx.stroke();if(b.side==='8'){ctx.fillStyle='#fff';ctx.font='bold 8px sans-serif';ctx.fillText('8',b.x-2.5,b.y+3);}});const cue=s.balls[0];if(dr&&cue&&!cue.out&&s.turn===match.side){ctx.strokeStyle='#fde047';ctx.setLineDash([4,4]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cue.x,cue.y);ctx.lineTo(cue.x+(cue.x-ax)*1.6,cue.y+(cue.y-ay)*1.6);ctx.stroke();ctx.setLineDash([]);}};draw();const pos=e=>{const r=c.getBoundingClientRect(),t=e.touches?e.touches[0]:e;return[(t.clientX-r.left)*(310/r.width),(t.clientY-r.top)*(190/r.height)];};c.onpointerdown=e=>{if(s.turn!==match.side||s.poolMoving||s.over)return;dr=true;[ax,ay]=pos(e);draw();};c.onpointermove=e=>{if(!dr)return;[ax,ay]=pos(e);draw();};c.onpointerup=()=>{if(!dr)return;dr=false;const cue=s.balls[0],dx=cue.x-ax,dy=cue.y-ay,d=Math.hypot(dx,dy);if(d<6)return draw();const sp=Math.min(13,d*.16);shootPool(dx/d*sp,dy/d*sp);};}
 async function shootPool(vx,vy){const s=match.st,cue=s.balls[0];if(!cue||s.poolMoving)return;cue.vx=vx;cue.vy=vy;s.poolMoving=true;playSfx('move');const pks=[[8,8],[155,5],[302,8],[8,182],[155,185],[302,182]];let scMy=false,eightIn=false;const sim=setInterval(async()=>{let mv=false;s.balls.forEach(b=>{if(b.out)return;b.x+=b.vx;b.y+=b.vy;b.vx*=.965;b.vy*=.965;if(Math.hypot(b.vx,b.vy)<.08){b.vx=0;b.vy=0;}else mv=true;if(b.x<10){b.x=10;b.vx*=-.85;}if(b.x>300){b.x=300;b.vx*=-.85;}if(b.y<10){b.y=10;b.vy*=-.85;}if(b.y>180){b.y=180;b.vy*=-.85;}pks.forEach(([px,py])=>{if(Math.hypot(b.x-px,b.y-py)<12){if(b.side==='cue'){b.x=75;b.y=95;b.vx=0;b.vy=0;}else{b.out=true;playSfx('coin');if(b.side===s.turn)scMy=true;if(b.side==='8')eightIn=true;}}});});for(let i=0;i<s.balls.length;i++)for(let j=i+1;j<s.balls.length;j++){const a=s.balls[i],b=s.balls[j];if(a.out||b.out)continue;const dx=b.x-a.x,dy=b.y-a.y,d=Math.hypot(dx,dy);if(d>0&&d<15){const nx=dx/d,ny=dy/d,p=(a.vx*nx+a.vy*ny)-(b.vx*nx+b.vy*ny);a.vx-=p*nx;a.vy-=p*ny;b.vx+=p*nx;b.vy+=p*ny;const ov=(15-d)/2;a.x-=nx*ov;a.y-=ny*ov;b.x+=nx*ov;b.y+=ny*ov;}}bindPool();if(!mv){clearInterval(sim);s.poolMoving=false;const left=s.balls.filter(b=>b.side===s.turn&&!b.out).length;if(eightIn)return finishRound(left===0?s.turn:(s.turn==='w'?'b':'w'));if(!scMy)s.turn=s.turn==='w'?'b':'w';s.turnLeft=s.turnLimit;await pushMatch();paintMatch(true);if(match.isBot&&s.turn==='b')schedBot();}},24);}
@@ -775,12 +777,12 @@ function botStep(){
 function tapTttBot(i){const s=match.st;s.board[i]='b';const ls=[[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];if(ls.some(([a,b,c])=>s.board[a]&&s.board[a]===s.board[b]&&s.board[a]===s.board[c]))return finishRound('b');if(s.board.every(Boolean))return finishRound('w');s.turn='w';s.turnLeft=s.turnLimit;paintMatch(true);}
 
 let crocPoll=null,crocTick=null,crocCol='#ffffff',crocW=4;
-async function createCrocRoom(){if(serverMaintOff&&!isDev())return showNoConn();await trackGamePlay('croc');const id='CROC_'+Date.now(),maxR=Math.random()<.5?4:5,rSec=60+Math.floor(Math.random()*61);const st={phase:'wait',round:1,maxR,rSec,roundEnd:0,drawer:me.id,word:WORDS[Math.floor(Math.random()*WORDS.length)],strokes:[],players:[{id:me.id,name:me.display_name,pts:0}],chat:[{sys:true,text:'🐊 Комната Крокодила ('+maxR+' раундов)'}],brk:null,over:false};const r={id,game:'croc',title:'Крокодил • '+me.display_name,host_id:me.id,host_name:me.display_name,rounds_total:maxR,status:'open',state:JSON.stringify(st),updated_at:Date.now()};await fetch(SB_URL+'/rest/v1/tay_games_rooms',{method:'POST',headers:H_SB,body:JSON.stringify([r])});openCroc(r);}
-async function joinCrocRoom(id){if(serverMaintOff&&!isDev())return showNoConn();const rows=await sb('tay_games_rooms?id=eq.'+encodeURIComponent(id));const r=rows[0];if(!r)return toast('Комната закрыта');const s=JSON.parse(r.state);if(!s.players.some(p=>p.id===me.id)){s.players.push({id:me.id,name:me.display_name,pts:0});s.chat.push({sys:true,text:'🟢 '+me.display_name+' вошёл'});}r.state=JSON.stringify(s);await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:H_SB,body:JSON.stringify({state:r.state,updated_at:Date.now()})});openCroc(r);}
-function openCroc(r){crocRoom=r;crocLen=0;setInGame(true);paintCroc();clearInterval(crocPoll);clearInterval(crocTick);crocPoll=setInterval(async()=>{if(!crocRoom)return;const rows=await sb('tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id));if(!rows[0]){clearInterval(crocPoll);crocRoom=null;setInGame(false);return goNav('play');}const prev=JSON.parse(crocRoom.state),nxt=JSON.parse(rows[0].state);crocRoom=rows[0];if(prev.phase===nxt.phase&&prev.round===nxt.round&&!prev.brk===!nxt.brk&&!nxt.over&&nxt.phase==='play'){drawCroc(nxt.strokes||[]);const cb=$('cChatBox');if(cb)cb.innerHTML=(nxt.chat||[]).slice(-10).map(m=>'<div style="font-size:12px">'+(m.sys?'<b style="color:#f59e0b">'+esc(m.text)+'</b>':'<b>'+esc(m.u)+':</b> '+esc(m.text))+'</div>').join('');}else paintCroc();},1600);crocTick=setInterval(async()=>{if(!crocRoom)return;const s=JSON.parse(crocRoom.state);if(s.brk){const p=$('brkSecPill');if(p)p.textContent=tr('Следующий раунд (')+(s.brk.r+1)+tr(') через ')+Math.max(1,Math.ceil(((s.brk.endAt||Date.now())-Date.now())/1000))+'с';return;}if(s.phase!=='play'||s.over)return;const l=Math.max(0,Math.ceil(((s.roundEnd||0)-Date.now())/1000));const el=$('cClk');if(el)el.textContent='⏳ '+fmtClock(l);if(l===0&&crocRoom.host_id===me.id)finishCrocRound(s,null);},1000);}
-async function pushCroc(s){crocRoom.state=JSON.stringify(s);await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({status:s.phase==='play'?'playing':'open',state:crocRoom.state,updated_at:Date.now()})});}
+async function createCrocRoom(){if(serverMaintOff&&!isDev())return showNoConn();await trackGamePlay('croc');const id='CROC_'+Date.now(),maxR=Math.random()<.5?4:5,rSec=60+Math.floor(Math.random()*61);const st={phase:'wait',round:1,maxR,rSec,roundEnd:0,drawer:me.id,word:WORDS[Math.floor(Math.random()*WORDS.length)],strokes:[],players:[{id:me.id,name:me.display_name,pts:0}],chat:[{sys:true,text:'🐊 Комната Крокодила ('+maxR+' раундов)'}],brk:null,over:false};const r={id,game:'croc',title:'Крокодил • '+me.display_name,host_id:me.id,host_name:me.display_name,rounds_total:maxR,status:'open',state:JSON.stringify(st),updated_at:Date.now()};await fbPut('rooms',id,r);openCroc(r);}
+async function joinCrocRoom(id){if(serverMaintOff&&!isDev())return showNoConn();const r=await fbGetOne('rooms',id);if(!r)return toast('Комната закрыта');const s=JSON.parse(r.state);if(!s.players.some(p=>p.id===me.id)){s.players.push({id:me.id,name:me.display_name,pts:0});s.chat.push({sys:true,text:'🟢 '+me.display_name+' вошёл'});}r.state=JSON.stringify(s);await fbPatch('rooms',id,{state:r.state,updated_at:Date.now()});openCroc(r);}
+function openCroc(r){crocRoom=r;crocLen=0;setInGame(true);paintCroc();clearInterval(crocPoll);clearInterval(crocTick);crocPoll=setInterval(async()=>{if(!crocRoom)return;const nr=await fbGetOne('rooms',crocRoom.id);if(!nr){clearInterval(crocPoll);crocRoom=null;setInGame(false);return goNav('play');}const prev=JSON.parse(crocRoom.state),nxt=JSON.parse(nr.state);crocRoom=nr;if(prev.phase===nxt.phase&&prev.round===nxt.round&&!prev.brk===!nxt.brk&&!nxt.over&&nxt.phase==='play'){drawCroc(nxt.strokes||[]);const cb=$('cChatBox');if(cb)cb.innerHTML=(nxt.chat||[]).slice(-10).map(m=>'<div style="font-size:12px">'+(m.sys?'<b style="color:#f59e0b">'+esc(m.text)+'</b>':'<b>'+esc(m.u)+':</b> '+esc(m.text))+'</div>').join('');}else paintCroc();},1600);crocTick=setInterval(async()=>{if(!crocRoom)return;const s=JSON.parse(crocRoom.state);if(s.brk){const p=$('brkSecPill');if(p)p.textContent=tr('Следующий раунд (')+(s.brk.r+1)+tr(') через ')+Math.max(1,Math.ceil(((s.brk.endAt||Date.now())-Date.now())/1000))+'с';return;}if(s.phase!=='play'||s.over)return;const l=Math.max(0,Math.ceil(((s.roundEnd||0)-Date.now())/1000));const el=$('cClk');if(el)el.textContent='⏳ '+fmtClock(l);if(l===0&&crocRoom.host_id===me.id)finishCrocRound(s,null);},1000);}
+async function pushCroc(s){crocRoom.state=JSON.stringify(s);await fbPatch('rooms',crocRoom.id,{status:s.phase==='play'?'playing':'open',state:crocRoom.state,updated_at:Date.now()});}
 async function startCroc(){const s=JSON.parse(crocRoom.state);if(s.players.length<2)return toast('Минимум 2 игрока!');s.phase='play';s.round=1;s.drawer=s.players[0].id;s.word=WORDS[Math.floor(Math.random()*WORDS.length)];s.strokes=[];s.roundEnd=Date.now()+s.rSec*1000;s.chat.push({sys:true,text:'🎨 Раунд 1! Рисует '+s.players[0].name});await pushCroc(s);paintCroc();}
-async function finishCrocRound(s,winner){if(s.brk||s.over)return;const gDay=getGameDay(),mult=(gDay&&gDay.id==='croc')?2:1;if(winner){const p=s.players.find(x=>x.id===winner.id);if(p)p.pts+=30*mult;if(winner.id===me.id){me.coins+=30*mult;me.wins++;await syncMeToDb();}}const brkSec=5+Math.floor(Math.random()*6);s.brk={r:s.round,word:s.word,winnerName:winner?winner.name:'',endAt:Date.now()+brkSec*1000};await pushCroc(s);paintCroc();setTimeout(async()=>{if(!crocRoom)return;const cur=JSON.parse(crocRoom.state);if(!cur.brk)return;if(cur.round>=cur.maxR){cur.over=true;cur.brk=null;await pushCroc(cur);return paintCroc();}cur.round++;cur.brk=null;cur.drawer=cur.players[(cur.round-1)%cur.players.length].id;cur.word=WORDS[Math.floor(Math.random()*WORDS.length)];cur.strokes=[];cur.roundEnd=Date.now()+cur.rSec*1000;cur.chat.push({sys:true,text:'🎨 Раунд '+cur.round+'!'});await pushCroc(cur);paintCroc();},brkSec*1000);}
+async function finishCrocRound(s,winner){if(s.brk||s.over)return;if(winner){const p=s.players.find(x=>x.id===winner.id);if(p)p.pts+=30;if(winner.id===me.id){me.wins++;await syncMeToDb();}}const brkSec=5+Math.floor(Math.random()*6);s.brk={r:s.round,word:s.word,winnerName:winner?winner.name:'',endAt:Date.now()+brkSec*1000};await pushCroc(s);paintCroc();setTimeout(async()=>{if(!crocRoom)return;const cur=JSON.parse(crocRoom.state);if(!cur.brk)return;if(cur.round>=cur.maxR){cur.over=true;cur.brk=null;await pushCroc(cur);return paintCroc();}cur.round++;cur.brk=null;cur.drawer=cur.players[(cur.round-1)%cur.players.length].id;cur.word=WORDS[Math.floor(Math.random()*WORDS.length)];cur.strokes=[];cur.roundEnd=Date.now()+cur.rSec*1000;cur.chat.push({sys:true,text:'🎨 Раунд '+cur.round+'!'});await pushCroc(cur);paintCroc();},brkSec*1000);}
 function paintCroc(){
   const s=JSON.parse(crocRoom.state);if(s.over){setInGame(false);const top=[...s.players].sort((a,b)=>b.pts-a.pts)[0];return $('app').innerHTML='<div class="card" style="text-align:center;padding:22px"><h2>🏆 '+tr('Крокодил завершён!')+'</h2><div style="margin:8px 0;color:#fde047">👑 '+esc(top?.name||'')+' ('+(top?.pts||0)+' '+tr('очков')+')</div><button class="btn b-blue" onclick="exitCroc()">'+tr('В меню')+'</button></div>';}
   if(s.brk){const sec=Math.max(1,Math.ceil(((s.brk.endAt||Date.now())-Date.now())/1000));return $('app').innerHTML='<div class="card" style="text-align:center;padding:22px"><h2 style="color:#fde047">⏳ '+tr('Раунд ')+s.brk.r+tr(' завершён!')+'</h2><div style="margin:6px 0">'+tr('Слово было: ')+'<b>'+esc(s.brk.word)+'</b>'+(s.brk.winnerName?' • '+tr('Угадал: ')+'<b>'+esc(s.brk.winnerName)+'</b>':'')+'</div><span id="brkSecPill" class="pill">'+tr('Следующий раунд (')+(s.brk.r+1)+tr(') через ')+sec+'с</span></div>';}
@@ -796,14 +798,13 @@ function bindCroc(isD){const c=$('cCvs');if(!c)return;let dr=false,cur=null;cons
 function drawCroc(st){const c=$('cCvs');if(!c)return;const ctx=c.getContext('2d');ctx.clearRect(0,0,320,200);st.forEach(l=>{if(!l.pts||l.pts.length<2)return;ctx.strokeStyle=l.c;ctx.lineWidth=l.w;ctx.lineCap='round';ctx.lineJoin='round';ctx.beginPath();ctx.moveTo(l.pts[0][0],l.pts[0][1]);l.pts.forEach(p=>ctx.lineTo(p[0],p[1]));ctx.stroke();});}
 async function clearCroc(){const s=JSON.parse(crocRoom.state);s.strokes=[];await pushCroc(s);drawCroc([]);}
 async function sendCroc(){const inp=$('cInp'),t=(inp?.value||'').trim();if(!t)return;inp.value='';const s=JSON.parse(crocRoom.state);if(s.drawer===me.id&&t.toLowerCase().includes(s.word.toLowerCase()))return toast('Нельзя писать слово в чат!');s.chat.push({u:me.display_name,text:t});if(s.drawer!==me.id&&t.toLowerCase()===s.word.toLowerCase()){s.chat.push({sys:true,text:'🎉 '+me.display_name+' угадал слово '+s.word+'!'});await pushCroc(s);return finishCrocRound(s,{id:me.id,name:me.display_name});}await pushCroc(s);paintCroc();}
-async function exitCroc(){clearInterval(crocPoll);clearInterval(crocTick);if(crocRoom&&crocRoom.host_id===me.id)await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(crocRoom.id),{method:'DELETE',headers:H_SB});crocRoom=null;setInGame(false);goNav('play');}
-
+async function exitCroc(){clearInterval(crocPoll);clearInterval(crocTick);if(crocRoom&&crocRoom.host_id===me.id)await fbDel('rooms',crocRoom.id);crocRoom=null;setInGame(false);goNav('play');}
 let mafiaPoll=null;
 const MAF_ROLES={don:'👑 Дон',mafia:'🕶️ Мафия',comm:'🕵️ Комиссар',doc:'🩺 Доктор',lover:'💋 Любовница',maniac:'🔪 Маньяк',guard:'🛡️ Телохранитель',kami:'💣 Камикадзе',civ:'🧑 Мирный'};
-async function createMafiaRoom(){if(serverMaintOff&&!isDev())return showNoConn();await trackGamePlay('mafia');const mins=5+Math.floor(Math.random()*4),id='MAF_'+Date.now(),st={phase:'lobby',day:1,waitEnd:Date.now()+mins*60000,players:[{id:me.id,name:me.display_name,role:'civ',alive:true,shield:(uData.buffs?.shield||0)>0,alibi:(uData.buffs?.alibi||0)>0}],actions:{},votes:{},log:['🎭 Комната Мафии ('+mins+' мин на сбор)']};const r={id,game:'mafia',title:'Мафия • '+me.display_name,host_id:me.id,host_name:me.display_name,rounds_total:1,status:'open',state:JSON.stringify(st),updated_at:Date.now()};await fetch(SB_URL+'/rest/v1/tay_games_rooms',{method:'POST',headers:H_SB,body:JSON.stringify([r])});openMafia(r);}
-async function joinMafiaRoom(id){if(serverMaintOff&&!isDev())return showNoConn();const rows=await sb('tay_games_rooms?id=eq.'+encodeURIComponent(id));const r=rows[0];if(!r)return toast('Комната закрыта');const s=JSON.parse(r.state);if(s.players.length>=19)return toast('Максимум 19 игроков!');if(!s.players.some(p=>p.id===me.id)){s.players.push({id:me.id,name:me.display_name,role:'civ',alive:true,shield:(uData.buffs?.shield||0)>0,alibi:(uData.buffs?.alibi||0)>0});s.log.push('🟢 '+me.display_name+' вошёл');}r.state=JSON.stringify(s);await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(id),{method:'PATCH',headers:H_SB,body:JSON.stringify({state:r.state,updated_at:Date.now()})});openMafia(r);}
-function openMafia(r){mafiaRoom=r;setInGame(true);paintMafia();clearInterval(mafiaPoll);mafiaPoll=setInterval(async()=>{if(!mafiaRoom)return;const rows=await sb('tay_games_rooms?id=eq.'+encodeURIComponent(mafiaRoom.id));if(!rows[0]){clearInterval(mafiaPoll);mafiaRoom=null;setInGame(false);return goNav('play');}mafiaRoom=rows[0];paintMafia();},2000);}
-async function pushMaf(s){mafiaRoom.state=JSON.stringify(s);await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(mafiaRoom.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({status:s.phase==='lobby'?'open':'playing',state:mafiaRoom.state,updated_at:Date.now()})});}
+async function createMafiaRoom(){if(serverMaintOff&&!isDev())return showNoConn();await trackGamePlay('mafia');const mins=5+Math.floor(Math.random()*4),id='MAF_'+Date.now(),st={phase:'lobby',day:1,waitEnd:Date.now()+mins*60000,players:[{id:me.id,name:me.display_name,role:'civ',alive:true,shield:(uData.buffs?.shield||0)>0,alibi:(uData.buffs?.alibi||0)>0}],actions:{},votes:{},log:['🎭 Комната Мафии ('+mins+' мин на сбор)']};const r={id,game:'mafia',title:'Мафия • '+me.display_name,host_id:me.id,host_name:me.display_name,rounds_total:1,status:'open',state:JSON.stringify(st),updated_at:Date.now()};await fbPut('rooms',id,r);openMafia(r);}
+async function joinMafiaRoom(id){if(serverMaintOff&&!isDev())return showNoConn();const r=await fbGetOne('rooms',id);if(!r)return toast('Комната закрыта');const s=JSON.parse(r.state);if(s.players.length>=19)return toast('Максимум 19 игроков!');if(!s.players.some(p=>p.id===me.id)){s.players.push({id:me.id,name:me.display_name,role:'civ',alive:true,shield:(uData.buffs?.shield||0)>0,alibi:(uData.buffs?.alibi||0)>0});s.log.push('🟢 '+me.display_name+' вошёл');}r.state=JSON.stringify(s);await fbPatch('rooms',id,{state:r.state,updated_at:Date.now()});openMafia(r);}
+function openMafia(r){mafiaRoom=r;setInGame(true);paintMafia();clearInterval(mafiaPoll);mafiaPoll=setInterval(async()=>{if(!mafiaRoom)return;const nr=await fbGetOne('rooms',mafiaRoom.id);if(!nr){clearInterval(mafiaPoll);mafiaRoom=null;setInGame(false);return goNav('play');}mafiaRoom=nr;paintMafia();},2000);}
+async function pushMaf(s){mafiaRoom.state=JSON.stringify(s);await fbPatch('rooms',mafiaRoom.id,{status:s.phase==='lobby'?'open':'playing',state:mafiaRoom.state,updated_at:Date.now()});}
 function addMafBot(){const s=JSON.parse(mafiaRoom.state);if(s.players.filter(p=>p.isBot).length>=2)return toast('Максимум 2 бота!');if(s.players.length>=19)return toast('Максимум 19 игроков!');const n=s.players.filter(p=>p.isBot).length+1;s.players.push({id:'BOT_'+Date.now()+'_'+n,name:'Бот_'+n,role:'civ',alive:true,isBot:true});s.log.push('🤖 Бот_'+n+' вошёл');pushMaf(s);paintMafia();}
 async function startMaf(){const s=JSON.parse(mafiaRoom.state);if(s.players.length<4)return toast('Минимум 4 игрока!');const rPool=['don','mafia','comm','doc','lover','maniac','guard','kami'];const sh=[...s.players].sort(()=>Math.random()-.5);sh.forEach((p,i)=>p.role=rPool[i]||'civ');s.phase='night';s.day=1;s.actions={};s.log.push('🌙 Ночь 1 — активные роли делают ход');await pushMaf(s);paintMafia();}
 async function mafAct(tid){const s=JSON.parse(mafiaRoom.state);s.actions[me.id]=tid;const meP=s.players.find(p=>p.id===me.id);if(meP?.role==='comm')toast('🕵️ Роль игрока: '+(MAF_ROLES[s.players.find(p=>p.id===tid)?.role]||'Мирный'));await pushMaf(s);paintMafia();}
@@ -811,12 +812,12 @@ async function mafVote(tid){const s=JSON.parse(mafiaRoom.state);s.votes[me.id]=t
 async function nextMafPhase(){const s=JSON.parse(mafiaRoom.state);if(s.phase==='night'){const killId=Object.entries(s.actions).map(([u,t])=>({r:s.players.find(p=>p.id===u)?.role,t})).find(x=>x.r==='don'||x.r==='mafia'||x.r==='maniac')?.t;const healId=Object.entries(s.actions).map(([u,t])=>({r:s.players.find(p=>p.id===u)?.role,t})).find(x=>x.r==='doc'||x.r==='guard')?.t;if(killId&&killId!==healId){const v=s.players.find(p=>p.id===killId);if(v&&!v.shield){v.alive=false;s.log.push('💀 Ночью погиб '+v.name);}}s.phase='day';s.votes={};s.log.push('☀️ День '+s.day+' — город голосует');}else{const cnt={};Object.entries(s.votes).forEach(([u,v])=>{const p=s.players.find(x=>x.id===u);cnt[v]=(cnt[v]||0)+(p?.alibi?2:1);});const out=Object.entries(cnt).sort((a,b)=>b[1]-a[1])[0]?.[0];if(out){const v=s.players.find(p=>p.id===out);if(v){v.alive=false;s.log.push('⚖️ На голосовании изгнан '+v.name);}}s.phase='night';s.day++;s.actions={};s.log.push('🌙 Ночь '+s.day);}const mafAlive=s.players.filter(p=>p.alive&&(p.role==='don'||p.role==='mafia')).length,civAlive=s.players.filter(p=>p.alive&&p.role!=='don'&&p.role!=='mafia').length;if(!mafAlive||mafAlive>=civAlive){s.phase='over';s.win=mafAlive?'Мафия':'Мирные';}await pushMaf(s);paintMafia();}
 function paintMafia(){
   const s=JSON.parse(mafiaRoom.state),meP=s.players.find(p=>p.id===me.id),host=mafiaRoom.host_id===me.id;
-  if(s.phase==='over'){setInGame(false);if(meP?.alive){me.coins+=120;me.wins++;syncMeToDb();}return $('app').innerHTML='<div class="card" style="text-align:center;padding:22px"><h2>🏆 Победили: '+esc(s.win)+'!</h2><button class="btn b-blue" style="margin-top:10px" onclick="exitMafia()">В меню</button></div>';}
+  if(s.phase==='over'){setInGame(false);if(meP?.alive){me.wins++;syncMeToDb();}return $('app').innerHTML='<div class="card" style="text-align:center;padding:22px"><h2>🏆 Победили: '+esc(s.win)+'!</h2><button class="btn b-blue" style="margin-top:10px" onclick="exitMafia()">В меню</button></div>';}
   const pls=s.players.map(p=>'<div class="row-sb" style="padding:5px 0;border-bottom:1px solid #282d3a"><span>'+(p.alive?'🟢':'💀')+' <b>'+esc(p.name)+'</b>'+(p.id===me.id?' ('+(MAF_ROLES[p.role]||'')+')':'')+'</span>'+(p.alive&&p.id!==me.id&&s.phase!=='lobby'?'<button class="pill" onclick="'+(s.phase==='night'?'mafAct':'mafVote')+'(\''+p.id+'\')">'+(s.phase==='night'?'🎯 Выбрать':'🗳 Голос')+'</button>':'')+'</div>').join('');
   const hBtns=host?(s.phase==='lobby'?'<button class="btn b-green" onclick="startMaf()">▶️ Старт ('+s.players.length+'/19)</button><div style="display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px"><button class="btn b-purp" onclick="addMafBot()">+ Бот</button><button class="btn b-blue" onclick="openRoomInviteModal()">👥 Позвать</button></div>':'<button class="btn b-gold" onclick="nextMafPhase()">⏭ Следующая фаза</button>'):'';
   $('app').innerHTML='<div class="card"><div class="row-sb" style="margin-bottom:6px"><b>🎭 Мафия • '+(s.phase==='lobby'?'Набор':(s.phase==='night'?'🌙 Ночь '+s.day:'☀️ День '+s.day))+'</b><button class="btn b-red" style="width:auto;padding:4px 9px" onclick="exitMafia()">✕</button></div>'+pls+'<div style="max-height:80px;overflow-y:auto;background:#111318;border-radius:8px;padding:6px;margin:7px 0;font-size:11px">'+(s.log||[]).slice(-6).map(l=>'<div>'+esc(l)+'</div>').join('')+'</div>'+hBtns+'</div>';
 }
-async function exitMafia(){clearInterval(mafiaPoll);if(mafiaRoom&&mafiaRoom.host_id===me.id)await fetch(SB_URL+'/rest/v1/tay_games_rooms?id=eq.'+encodeURIComponent(mafiaRoom.id),{method:'DELETE',headers:H_SB});mafiaRoom=null;setInGame(false);goNav('play');}
+async function exitMafia(){clearInterval(mafiaPoll);if(mafiaRoom&&mafiaRoom.host_id===me.id)await fbDel('rooms',mafiaRoom.id);mafiaRoom=null;setInGame(false);goNav('play');}
 
 function goNav(t){
   if(!me)return paintAuth();curNav=t;lastLobbySig='';
@@ -865,7 +866,7 @@ function getFriendSt(u){
 }
 function openUserModal(uid){const u=allUsers.find(x=>x.id===uid);if(!u)return;const d=u.data?JSON.parse(u.data):{},isFr=(uData.friends||[]).includes(uid),st=getFriendSt(u);openM(esc(u.display_name),'<div style="text-align:center">'+renderAvatar(d,52)+'<div style="margin-top:6px">'+fmtNick(u.display_name,d.nickStyle)+'</div><div style="font-size:11px;color:#94a3b8">ID: '+getShortId(u.id)+(isFr?' • <span style="color:'+st.c+'">'+st.t+'</span>':'')+'</div></div><div class="stat-grid"><div class="stat-box"><b>'+u.coins+'</b><div style="font-size:10px">Монеты</div></div><div class="stat-box"><b>'+u.wins+'</b><div style="font-size:10px">Побед</div></div><div class="stat-box"><b>'+u.losses+'</b><div style="font-size:10px">Поражений</div></div></div>'+(!isFr&&uid!==me.id?'<button class="btn b-green" onclick="sendFriendReq(\''+uid+'\');closeM()">+ Добавить в друзья</button>':''));}
 async function sendFriendReq(toId){const r=allRooms.find(x=>x.id==='FRIEND_REQS');const list=r&&r.state?JSON.parse(r.state):[];if(!list.some(x=>x.from===me.id&&x.to===toId))list.push({from:me.id,to:toId,ts:Date.now()});await saveSys('FRIEND_REQS','sys',JSON.stringify(list));toast('📨 Заявка отправлена!');}
-async function acceptFriend(fromId){const r=allRooms.find(x=>x.id==='FRIEND_REQS');const list=(r&&r.state?JSON.parse(r.state):[]).filter(x=>!(x.from===fromId&&x.to===me.id));await saveSys('FRIEND_REQS','sys',JSON.stringify(list));uData.friends=Array.from(new Set((uData.friends||[]).concat([fromId])));await syncMeToDb();const u=allUsers.find(x=>x.id===fromId);if(u){const d=u.data?JSON.parse(u.data):{};d.friends=Array.from(new Set((d.friends||[]).concat([me.id])));await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(fromId),{method:'PATCH',headers:H_SB,body:JSON.stringify({data:JSON.stringify(d)})});}toast('🤝 Теперь вы друзья!');paintFriends();}
+async function acceptFriend(fromId){const r=allRooms.find(x=>x.id==='FRIEND_REQS');const list=(r&&r.state?JSON.parse(r.state):[]).filter(x=>!(x.from===fromId&&x.to===me.id));await saveSys('FRIEND_REQS','sys',JSON.stringify(list));uData.friends=Array.from(new Set((uData.friends||[]).concat([fromId])));await syncMeToDb();const u=allUsers.find(x=>x.id===fromId);if(u){const d=u.data?JSON.parse(u.data):{};d.friends=Array.from(new Set((d.friends||[]).concat([me.id])));await fbPatch('users',fromId,{data:JSON.stringify(d)});}toast('🤝 Теперь вы друзья!');paintFriends();}
 async function openRoomInviteModal(){const fids=uData.friends||[];if(!fids.length)return toast('У вас пока нет друзей!');openM('👥 Позвать друга в комнату',fids.map(id=>{const u=allUsers.find(x=>x.id===id);return u?'<div class="row-sb" style="padding:6px 0"><b>'+esc(u.display_name)+'</b><button class="btn b-purp" style="width:auto;padding:5px 12px" onclick="sendGameInvite(\''+id+'\');closeM()">Позвать</button></div>':'';}).join(''));}
 async function sendGameInvite(toId){const rmId=match?.room?.id||crocRoom?.id||mafiaRoom?.id;const gId=match?.room?.game||(crocRoom?'croc':'mafia');if(!rmId)return;const r=allRooms.find(x=>x.id==='GAME_INVITES');const list=(r&&r.state?JSON.parse(r.state):[]).filter(x=>Date.now()<x.exp);list.push({id:'INV_'+Date.now(),from:me.id,fromName:me.display_name,to:toId,roomId:rmId,game:gId,exp:Date.now()+15000});await saveSys('GAME_INVITES','sys',JSON.stringify(list));toast('📨 Приглашение отправлено!');}
 
@@ -883,11 +884,13 @@ function findFriendById(){const q=($('frSearch')?.value||'').trim().toUpperCase(
 function paintProfile(){
   const d=uData,bCnt=Object.values(d.buffs||{}).reduce((a,b)=>a+Number(b||0),0),avList=AVATARS.map(a=>'<span style="font-size:22px;cursor:pointer;padding:3px" onclick="uData.avatar=\''+a+'\';uData.avatarImg=\'\';syncMeToDb();paintProfile()">'+a+'</span>').join('');
   const iceRow=d.iceBadge?('<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(56,189,248,.08);border:1px solid rgba(56,189,248,.3);border-radius:10px"><span>❄️ '+(appLang==='en'?'Ice Hockey Badge':'Значок «Ледяной хоккей»')+'</span><button class="pill" onclick="uData.iceBadgeOn=(uData.iceBadgeOn===false);syncMeToDb();paintProfile()">'+tr(d.iceBadgeOn!==false?'Снять':'Надеть')+'</button></div>'):'';
-  $('app').innerHTML=tr('<div class="card"><div class="row-sb"><div style="display:flex;align-items:center;gap:10px">'+renderAvatar(d,54)+'<div>'+fmtNick(me.display_name,d.nickStyle)+'<div style="font-size:11px;color:#94a3b8">ID: '+getShortId(me.id)+' • 🔥 Серия: '+(d.streak||0)+'</div></div></div><button class="pill" onclick="openSettings()">⚙️</button></div><div style="margin-top:8px"><label class="pill" style="cursor:pointer">📷 Фото из галереи<input type="file" accept="image/*" class="hidden" onchange="uploadAvatar(this)"></label></div><div style="margin-top:6px">'+avList+'</div><div class="stat-grid"><div class="stat-box"><b>'+me.coins+'</b><div style="font-size:10px">Монеты</div></div><div class="stat-box"><b>'+me.wins+'</b><div style="font-size:10px">Побед</div></div><div class="stat-box"><b>'+me.losses+'</b><div style="font-size:10px">Поражений</div></div></div>'+iceRow+'<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(255,255,255,.04);border-radius:10px"><span>🎭 Инвентарь Мафии ('+bCnt+')</span><button class="pill" onclick="openMafInv()">Открыть</button></div><div style="display:flex;gap:6px"><input id="newNickInp" style="margin:0" placeholder="'+tr('Новое имя')+'"><button class="btn b-blue" style="width:auto;padding:0 14px" onclick="changeMyName()">OK</button></div><button class="btn b-red" style="margin-top:8px" onclick="localStorage.removeItem(\'tay_games_uid\');me=null;paintAuth()">Выйти</button></div>');
+  const s1Row=d.s1Badge?('<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);border-radius:10px"><span>👑 '+(appLang==='en'?'Season 1 Crown':'Значок «Сезон 1»')+'</span><button class="pill" onclick="uData.s1BadgeOn=(uData.s1BadgeOn===false);syncMeToDb();paintProfile()">'+tr(d.s1BadgeOn!==false?'Снять':'Надеть')+'</button></div>'):'';
+  $('app').innerHTML=tr('<div class="card"><div class="row-sb"><div style="display:flex;align-items:center;gap:10px">'+renderAvatar(d,54)+'<div>'+fmtNick(me.display_name,d.nickStyle)+'<div style="font-size:11px;color:#94a3b8">ID: '+getShortId(me.id)+' • 🔥 Серия: '+(d.streak||0)+'</div></div></div><button class="pill" onclick="openSettings()">⚙️</button></div><div style="margin-top:8px"><label class="pill" style="cursor:pointer">📷 Фото из галереи<input type="file" accept="image/*" class="hidden" onchange="uploadAvatar(this)"></label></div><div style="margin-top:6px">'+avList+'</div><div class="stat-grid"><div class="stat-box"><b>'+me.coins+'</b><div style="font-size:10px">Монеты</div></div><div class="stat-box"><b>'+me.wins+'</b><div style="font-size:10px">Побед</div></div><div class="stat-box"><b>'+me.losses+'</b><div style="font-size:10px">Поражений</div></div></div>'+iceRow+s1Row+'<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(255,255,255,.04);border-radius:10px"><span>🎭 Инвентарь Мафии ('+bCnt+')</span><button class="pill" onclick="openMafInv()">Открыть</button></div><div style="display:flex;gap:6px"><input id="newNickInp" style="margin:0" placeholder="'+tr('Новое имя')+'"><button class="btn b-blue" style="width:auto;padding:0 14px" onclick="changeMyName()">OK</button></div><button class="btn b-red" style="margin-top:8px" onclick="localStorage.removeItem(\'tay_games_uid\');me=null;paintAuth()">Выйти</button></div>');
 }
 function openMafInv(){openM('🎭 Инвентарь Мафии',MAFIA_BUFFS.map(b=>'<div class="row-sb" style="padding:6px 0;border-bottom:1px solid #282d3a"><span>'+b.ico+' <b>'+b.n+'</b></span><span class="pill">×'+((uData.buffs||{})[b.id]||0)+'</span></div>').join('')+'<button class="btn b-blue" onclick="closeM()">Понятно</button>');}
 function uploadAvatar(inp){const f=inp.files?.[0];if(!f)return;const rd=new FileReader();rd.onload=e=>{const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=140;c.height=140;const s=Math.min(img.width,img.height);c.getContext('2d').drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,140,140);uData.avatarImg=c.toDataURL('image/jpeg',.8);syncMeToDb();paintProfile();};img.src=e.target.result;};rd.readAsDataURL(f);}
 async function changeMyName(){const n=($('newNickInp')?.value||'').trim();if(n.length<2)return toast('Минимум 2 символа!');me.display_name=n;await syncMeToDb();paintProfile();}
+
 function openSettings(){
   openM('⚙️ Настройки',
     '<div class="row-sb"><span>🌗 Светлая тема</span><button class="tgl '+(appTheme==='light'?'on':'')+'" onclick="appTheme=appTheme===\'light\'?\'dark\':\'light\';localStorage.setItem(\'tay_theme\',appTheme);applyLangStatic();openSettings()"></button></div>'+
@@ -901,7 +904,7 @@ function openSettings(){
     '<div class="fps-box"><div class="row-sb"><b>⚡ FPS: <span id="fpsV">'+appFps+'</span></b><span style="font-size:10px;color:#94a3b8">20 — 45 — 70</span></div><input type="range" min="20" max="70" value="'+appFps+'" oninput="appFps=Number(this.value);localStorage.setItem(\'tay_fps\',appFps);$(\'fpsV\').textContent=appFps"><canvas id="fpsBall" width="260" height="44" style="width:100%;height:44px"></canvas></div>'
   );
   const t0=performance.now();
-  fetch(SB_URL+'/rest/v1/tay_games_users?select=id&limit=1',{method:'HEAD',headers:H_SB}).then(()=>{if($('pingVal'))$('pingVal').textContent=Math.max(12,Math.round(performance.now()-t0))+(appLang==='en'?' ms':' мс');}).catch(()=>{if($('pingVal'))$('pingVal').textContent='Offline';});
+  fetch(FB_URL+'/rooms.json?shallow=true').then(()=>{if($('pingVal'))$('pingVal').textContent=Math.max(12,Math.round(performance.now()-t0))+(appLang==='en'?' ms':' мс');}).catch(()=>{if($('pingVal'))$('pingVal').textContent='Offline';});
   let bx=20,vx=3.2;const anim=()=>{const c=$('fpsBall');if(!c||$('mWrap').classList.contains('hidden'))return;const ctx=c.getContext('2d');ctx.clearRect(0,0,260,44);bx+=vx;if(bx<12||bx>248)vx*=-1;ctx.fillStyle='#a855f7';ctx.beginPath();ctx.arc(bx,22+Math.sin(bx*.08)*10,9,0,Math.PI*2);ctx.fill();requestAnimationFrame(anim);};requestAnimationFrame(anim);
 }
 
@@ -911,7 +914,6 @@ function openQuestsModal(){
   openM(appLang==='en'?'🎯 New Year Quests':'🎯 Новогодние задания',h);
 }
 async function claimQuest(id){const dq=getTodayQuests(),q=QUEST_POOL.find(x=>x.id===id);if(!q||dq.claimed[id]||Number(dq.prog[id]||0)<q.goal)return;dq.claimed[id]=true;me.coins=Number(me.coins||0)+q.rew;playSfx('coin');await syncMeToDb();updateQuestBadge();openQuestsModal();toast('🎯 +'+q.rew+' 🪙!');}
-
 function openDailyGift(){const today=new Date().toISOString().slice(0,10),claimed=uData.lastGift===today||localStorage.getItem('tay_gift_'+me.id)===today,day=(uData.giftDay||0)%7,rew=DAILY_REW[day]||100;openM('🎁 Ежедневная награда','<div style="text-align:center"><b>День '+(day+1)+' / 7</b><div style="font-size:22px;color:#fde047;margin:8px 0">+'+rew+' 🪙</div>'+(claimed?'<div style="color:#4ade80">✓ Сегодняшняя награда уже получена! Возвращайтесь завтра.</div>':'<button id="clGftB" class="btn b-green" onclick="claimGift('+rew+')">Забрать награду</button>')+'</div>');}
 async function claimGift(rew){const today=new Date().toISOString().slice(0,10);if(uData.lastGift===today||localStorage.getItem('tay_gift_'+me.id)===today)return toast('Уже получено!');if($('clGftB'))$('clGftB').disabled=true;uData.lastGift=today;localStorage.setItem('tay_gift_'+me.id,today);uData.giftDay=(uData.giftDay||0)+1;me.coins+=rew;playSfx('coin');await syncMeToDb();closeM();toast('🎁 +'+rew+' 🪙 получено!');}
 
@@ -942,20 +944,20 @@ async function forceReloadAll(){await saveSys('FORCE_RELOAD','sys',JSON.stringif
 async function setGameDaySrv(){await saveSys('GAME_OF_DAY','sys',JSON.stringify({gameId:$('devDaySel').value}));toast('🔥 Игра дня обновлена!');}
 async function pubNews(){const title=$('nwT').value.trim(),text=$('nwB').value.trim(),forcePop=!!$('nwForce')?.checked;if(!title||!text)return;const r=allRooms.find(x=>x.id==='NEWS_FEED');const list=r&&r.state?JSON.parse(r.state):[];list.unshift({id:'NW_'+Date.now(),title,text,body:text,forcePop,ts:Date.now(),reacts:{fire:0,heart:0,like:0}});await saveSys('NEWS_FEED','news',JSON.stringify(list.slice(0,25)));toast('📢 Опубликовано!');openNewsModal();}
 async function addPromoSrv(){const code=$('prC').value.trim().toUpperCase(),coins=Number($('prV').value||0),max=Math.max(0,Number($('prM').value||0)),hrs=Number($('prH').value||0);if(!code||!coins)return;const r=allRooms.find(x=>x.id==='PROMO_LIST');const list=r&&r.state?JSON.parse(r.state):[];list.unshift({code,coins,max,used:0,exp:hrs>0?(Date.now()+hrs*3600000):0});await saveSys('PROMO_LIST','promo',JSON.stringify(list));toast('🎟️ Промокод '+code+' создан!');}
-async function admCoins(){const u=findAdmTarget();if(!u)return toast('Игрок не найден!');u.coins=Math.max(0,Number(u.coins||0)+Number($('admC').value||0));await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({coins:u.coins})});renderAdmUserCard();toast('💰 Баланс '+u.display_name+': '+u.coins+' 🪙');}
-async function admBan(){const u=findAdmTarget();if(!u)return toast('Игрок не найден!');const nv=Number(u.banned_at||0)>0?0:Date.now();await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({banned_at:nv})});u.banned_at=nv;renderAdmUserCard();toast(nv?'🚫 Забанен (24ч в Топе как удалённый, затем удаление)':'✅ Бан снят');}
+async function admCoins(){const u=findAdmTarget();if(!u)return toast('Игрок не найден!');u.coins=Math.max(0,Number(u.coins||0)+Number($('admC').value||0));await fbPatch('users',u.id,{coins:u.coins});renderAdmUserCard();toast('💰 Баланс '+u.display_name+': '+u.coins+' 🪙');}
+async function admBan(){const u=findAdmTarget();if(!u)return toast('Игрок не найден!');const nv=Number(u.banned_at||0)>0?0:Date.now();await fbPatch('users',u.id,{banned_at:nv});u.banned_at=nv;renderAdmUserCard();toast(nv?'🚫 Забанен (24ч в Топе как удалённый, затем удаление)':'✅ Бан снят');}
 
 let shownInv={};
 async function refreshCloud(anim){
   if(anim){setHeader3Phases();const rb=$('refBtn');if(rb&&animOn){rb.classList.remove('spin-once');void rb.offsetWidth;rb.classList.add('spin-once');}}
-  const[us,rms]=await Promise.all([sb('tay_games_users?select=*'),sb('tay_games_rooms?select=*')]);
+  const[us,rms]=await Promise.all([fbGetAll('users'),fbGetAll('rooms')]);
   if(us.length)allUsers=us;if(rms.length)allRooms=rms;
   const now=Date.now();
-  for(const u of allUsers){const b=Number(u.banned_at||0);if(b>0&&b<9e12&&(now-b)>=86400000)await fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(u.id),{method:'DELETE',headers:H_SB});}
+  for(const u of allUsers){const b=Number(u.banned_at||0);if(b>0&&b<9e12&&(now-b)>=86400000)await fbDel('users',u.id);}
   const mCfg=allRooms.find(x=>x.id==='SERVER_MAINT');if(mCfg&&mCfg.state)try{serverMaintOff=!!JSON.parse(mCfg.state).off;}catch(e){}
   const sCfg=allRooms.find(x=>x.id==='SNOW_CFG');if(sCfg&&sCfg.state)try{globalSnow=JSON.parse(sCfg.state).on!==false;scheduleSnowCaps();}catch(e){}
   const rCfg=allRooms.find(x=>x.id==='FORCE_RELOAD');if(rCfg&&rCfg.state)try{const ts=JSON.parse(rCfg.state).ts;if(lastReloadSig&&ts>lastReloadSig){localStorage.setItem('tay_reload_ts',ts);location.reload();}lastReloadSig=ts;localStorage.setItem('tay_reload_ts',ts);}catch(e){}
-  if(me&&!isDev()){const fresh=allUsers.find(x=>x.id===me.id);if(fresh){if(Number(fresh.banned_at||0)>0){localStorage.removeItem('tay_games_uid');me=null;return paintAuth();}me=fresh;$('vCoins').textContent=me.coins;uData.lastSeen=now;fetch(SB_URL+'/rest/v1/tay_games_users?id=eq.'+encodeURIComponent(me.id),{method:'PATCH',headers:H_SB,body:JSON.stringify({data:JSON.stringify(uData)})});}}
+  if(me&&!isDev()){const fresh=allUsers.find(x=>x.id===me.id);if(fresh){if(Number(fresh.banned_at||0)>0){localStorage.removeItem('tay_games_uid');me=null;return paintAuth();}me=fresh;$('vCoins').textContent=me.coins;uData.lastSeen=now;fbPatch('users',me.id,{data:JSON.stringify(uData)});}}
   const nw=allRooms.find(x=>x.id==='NEWS_FEED');if(nw&&nw.state){const list=JSON.parse(nw.state),seen=JSON.parse(localStorage.getItem('tay_seen_nw_'+(me?.id||''))||'[]'),cnt=list.filter(x=>!seen.includes(x.id)).length;$('newsBadge').textContent=cnt;$('newsBadge').classList.toggle('hidden',cnt<=0);if(me&&!match&&!crocRoom&&!mafiaRoom&&list.some(x=>x.forcePop&&!seen.includes(x.id))&&$('mWrap').classList.contains('hidden'))openNewsModal(true);}
   const invR=allRooms.find(x=>x.id==='GAME_INVITES');if(me&&!match&&!crocRoom&&!mafiaRoom&&invR&&invR.state){const inv=JSON.parse(invR.state).find(v=>v.to===me.id&&now<v.exp&&!shownInv[v.id]&&allRooms.some(rm=>rm.id===v.roomId&&rm.status==='open'));if(inv){shownInv[inv.id]=true;playSfx('win');const box=document.createElement('div');box.className='inv-toast';box.innerHTML='<div class="row-sb"><div><b>🎮 '+esc(inv.fromName)+'</b><div style="font-size:11px">'+tr('Зовёт в игру: ')+inv.game+'</div></div><button class="btn b-green" style="width:auto;padding:5px 11px" onclick="this.closest(\'.inv-toast\').remove();'+(inv.game==='mafia'?"joinMafiaRoom('"+inv.roomId+"')":(inv.game==='croc'?"joinCrocRoom('"+inv.roomId+"')":"joinOnlineRoom('"+inv.roomId+"')"))+'">'+tr('Войти')+'</button></div>';document.body.appendChild(box);setTimeout(()=>box.remove(),14000);}}
   if(me){updateQuestBadge();const today=new Date().toISOString().slice(0,10),claimed=uData.lastGift===today||localStorage.getItem('tay_gift_'+me.id)===today,gb=document.querySelector('#topHdr button[onclick*="openDailyGift"]');if(gb)gb.classList.toggle('gift-ready',!claimed&&animOn);}
@@ -972,306 +974,9 @@ async function enterPortal(){
 (async function boot(){
   applyLangStatic();const uid=localStorage.getItem('tay_games_uid');if(!uid)return paintAuth();
   if(uid==='@developer'){me={id:'@developer',username:'@Developer',display_name:'@Developer',coins:99999,wins:0,losses:0,role:'admin'};return enterPortal();}
-  const rows=await sb('tay_games_users?id=eq.'+encodeURIComponent(uid));if(!rows[0])return paintAuth();
-  me=rows[0];if(me.data)try{Object.assign(uData,JSON.parse(me.data));}catch(e){}enterPortal();
+  const row=await fbGetOne('users',uid);if(!row)return paintAuth();
+  me=row;if(me.data)try{Object.assign(uData,JSON.parse(me.data));}catch(e){}enterPortal();
 })();
-</script>
-<script>
-const _pmClean = paintMatch;
-paintMatch = function(force = false){
-  if (!match) return;
-  const s = match.st;
-  const sig = [
-    match.room.status, s.curRound, s.turn, String(s.sel || ''),
-    s.wScore, s.bScore, s.wGoals || 0, s.bGoals || 0,
-    s.over ? 1 : 0, s.roundBreak ? 1 : 0, s.rematchReq?.exp || 0,
-    s.oppLeftOver ? 1 : 0, s.emote?.ts || 0,
-    s.game === 'ice' ? 'ice' : JSON.stringify(s.board || ''),
-    s.memDeck?.map(c => (c.open ? 1 : 0) + (c.done ? 2 : 0)).join('') || '',
-    s.unoTop?.v || '', s.activeCol || '',
-    s.wHand?.length || 0, s.bHand?.length || 0,
-    s.wShots?.join('') || '', s.bShots?.join('') || ''
-  ].join('|');
-  if (!force && sig === lastMatchVisualSig && $('app')?.querySelector('.card')) return;
-  lastMatchVisualSig = sig;
-  _pmClean(true);
-};
-</script>
-<script>
-// 1. ПОЛНЫЙ ПЕРЕЕЗД НА СЕРВЕР FIREBASE (playing-57d23-default-rtdb.asia-southeast1.firebasedatabase.app)
-const FB_BASE = 'https://playing-57d23-default-rtdb.asia-southeast1.' + 'firebasedatabase.app/tay_games';
-const _origFetch = window.fetch.bind(window);
-const fbKey = s => decodeURIComponent(String(s || '')).replace(/[.#$\[\]\/]/g, '_');
-
-window.fetch = async function(url, opts = {}) {
-  const u = String(url || '');
-  if (!u.includes('/rest/v1/tay_games_')) return _origFetch(url, opts);
-  const isUsers = u.includes('tay_games_users');
-  const col = isUsers ? 'users' : 'rooms';
-  const m = (opts.method || 'GET').toUpperCase();
-  const idMatch = u.match(/id=eq\.([^&]+)/);
-  const itemId = idMatch ? decodeURIComponent(idMatch[1]) : null;
-  const okJson = data => new Response(JSON.stringify(data), {status: 200, headers: {'Content-Type': 'application/json'}});
-
-  if (m === 'HEAD') {
-    const r = await _origFetch(FB_BASE + '/' + col + '.json?shallow=true');
-    return new Response('', {status: r.ok ? 200 : 500, headers: {'Date': r.headers.get('Date') || new Date().toUTCString()}});
-  }
-  if (m === 'GET') {
-    const target = itemId ? (FB_BASE + '/' + col + '/' + fbKey(itemId) + '.json') : (FB_BASE + '/' + col + '.json');
-    const r = await _origFetch(target);
-    const raw = r.ok ? await r.json() : null;
-    if (itemId) return okJson(raw ? [raw] : []);
-    return okJson(raw ? Object.values(raw).filter(Boolean) : []);
-  }
-  if (m === 'POST') {
-    const arr = JSON.parse(opts.body || '[]');
-    for (const row of arr) {
-      if (row && row.id) await _origFetch(FB_BASE + '/' + col + '/' + fbKey(row.id) + '.json', {method: 'PUT', body: JSON.stringify(row)});
-    }
-    return okJson(arr);
-  }
-  if (m === 'PATCH' && itemId) {
-    const patch = JSON.parse(opts.body || '{}');
-    await _origFetch(FB_BASE + '/' + col + '/' + fbKey(itemId) + '.json', {method: 'PATCH', body: JSON.stringify(patch)});
-    return okJson([patch]);
-  }
-  if (m === 'DELETE' && itemId) {
-    await _origFetch(FB_BASE + '/' + col + '/' + fbKey(itemId) + '.json', {method: 'DELETE'});
-    return okJson([]);
-  }
-  return okJson([]);
-};
-
-// 2. БОЕВОЙ ПРОПУСК «👑 СЕЗОН 1: НОВОГОДНИЙ» (Старт: 31.12.2026 21:20 ВЛД, VIP за 9000 🪙, 20 уровней)
-const PASS_START_TS = Date.parse('2026-12-31T21:20:00+10:00');
-const isPassStarted = () => srvNow() >= PASS_START_TS;
-
-const passCss = document.createElement('style');
-passCss.textContent = `
-.pass-bar{background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(217,119,6,.14));border:1.5px solid rgba(245,158,11,.6);border-radius:13px;padding:8px 11px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 4px 16px rgba(245,158,11,.18);transition:transform .15s}
-.pass-bar:active{transform:scale(.97)}
-.pass-bar::after{content:'';position:absolute;top:-30%;left:0;width:38%;height:160%;background:linear-gradient(90deg,transparent,rgba(253,224,71,.35),transparent);pointer-events:none;animation:shineSweep 3.8s ease-in-out infinite}
-.pass-lvl-pill{background:linear-gradient(135deg,#f59e0b,#d97706);color:#111;font-weight:900;font-size:11px;padding:3px 9px;border-radius:99px;white-space:nowrap}
-.pass-track{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
-.pass-node{background:#1e222d;border:1px solid #2e3446;border-radius:12px;padding:8px;text-align:center;position:relative;transition:transform .16s}
-.pass-node.vip{background:linear-gradient(145deg,rgba(245,158,11,.16),rgba(180,83,9,.1));border-color:rgba(245,158,11,.45)}
-.pass-node.cur{box-shadow:0 0 14px rgba(56,189,248,.55);border-color:#38bdf8}
-@keyframes xpFillPop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
-.xp-award-box{background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(139,92,246,.14));border:1px solid rgba(56,189,248,.4);border-radius:14px;padding:11px;margin:10px 0;animation:xpFillPop .35s cubic-bezier(.2,1.2,.4,1) both}
-.nk-s1{background:linear-gradient(90deg,#fde047,#38bdf8,#f472b6,#fde047);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:nickFlow 2.6s linear infinite;font-weight:900}
-`;
-document.head.appendChild(passCss);
-
-const PASS_TIERS = [
-  {lvl:1, free:{t:'+150 🪙',fn:()=>{me.coins+=150;}}, vip:{t:'💬 VIP-фразы',fn:()=>{uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(['👑 Король арены!','❄️ Слишком холодно для тебя!'])));}}},
-  {lvl:2, free:{t:'📄 Документы ×1',fn:()=>{uData.buffs.docs=(uData.buffs.docs||0)+1;}}, vip:{t:'+350 🪙',fn:()=>{me.coins+=350;}}},
-  {lvl:3, free:{t:'+200 🪙',fn:()=>{me.coins+=200;}}, vip:{t:'🛡️ Защита ×2',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+2;}}},
-  {lvl:4, free:{t:'⚖️ Алиби ×1',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+1;}}, vip:{t:'+450 🪙',fn:()=>{me.coins+=450;}}},
-  {lvl:5, free:{t:'+250 🪙',fn:()=>{me.coins+=250;}}, vip:{t:'❄️ Доска «Кристалл»',fn:()=>{BOARD_SKINS.push({id:'s1_crystal',n:'Ледяной Кристалл',l:'#e0f2fe',d:'#0284c7',price:0});uData.ownedBoards.push('s1_crystal');uData.boardSkin='s1_crystal';}}},
-  {lvl:6, free:{t:'🔍 Детектор ×1',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+1;}}, vip:{t:'+500 🪙',fn:()=>{me.coins+=500;}}},
-  {lvl:7, free:{t:'+300 🪙',fn:()=>{me.coins+=300;}}, vip:{t:'🎭 Активная роль ×2',fn:()=>{uData.buffs.active=(uData.buffs.active||0)+2;}}},
-  {lvl:8, free:{t:'🛡️ Защита ×1',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+1;}}, vip:{t:'+650 🪙',fn:()=>{me.coins+=650;}}},
-  {lvl:9, free:{t:'+350 🪙',fn:()=>{me.coins+=350;}}, vip:{t:'🌌 Фигуры «Сияние»',fn:()=>{PIECE_SKINS.push({id:'s1_aurora',n:'Северное Сияние',w:'#38bdf8',b:'#c084fc',price:0});uData.ownedPieces.push('s1_aurora');uData.pieceSkin='s1_aurora';}}},
-  {lvl:10, free:{t:'🎨 Скин «Изумруд»',fn:()=>{uData.ownedBoards.push('emerald');uData.boardSkin='emerald';}}, vip:{t:'+800 🪙',fn:()=>{me.coins+=800;}}},
-  {lvl:11, free:{t:'+400 🪙',fn:()=>{me.coins+=400;}}, vip:{t:'📄 Документы ×3',fn:()=>{uData.buffs.docs=(uData.buffs.docs||0)+3;}}},
-  {lvl:12, free:{t:'🎭 Активная роль ×1',fn:()=>{uData.buffs.active=(uData.buffs.active||0)+1;}}, vip:{t:'+950 🪙',fn:()=>{me.coins+=950;}}},
-  {lvl:13, free:{t:'+450 🪙',fn:()=>{me.coins+=450;}}, vip:{t:'⚖️ Алиби ×3',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+3;}}},
-  {lvl:14, free:{t:'🔍 Детектор ×1',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+1;}}, vip:{t:'+1100 🪙',fn:()=>{me.coins+=1100;}}},
-  {lvl:15, free:{t:'+500 🪙',fn:()=>{me.coins+=500;}}, vip:{t:'✨ Градиент «Сезон 1»',fn:()=>{uData.ownedNicks.push('s1');uData.nickStyle='s1';}}},
-  {lvl:16, free:{t:'🛡️ Защита ×2',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+2;}}, vip:{t:'+1300 🪙',fn:()=>{me.coins+=1300;}}},
-  {lvl:17, free:{t:'+550 🪙',fn:()=>{me.coins+=550;}}, vip:{t:'🔍 Детектор ×3',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+3;}}},
-  {lvl:18, free:{t:'⚖️ Алиби ×2',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+2;}}, vip:{t:'+1500 🪙',fn:()=>{me.coins+=1500;}}},
-  {lvl:19, free:{t:'+600 🪙',fn:()=>{me.coins+=600;}}, vip:{t:'💬 Фразы Легенды',fn:()=>{uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(['🏆 Сезон 1 мой!','💎 Легендарный ход!'])));}}},
-  {lvl:20, free:{t:'+1000 🪙',fn:()=>{me.coins+=1000;}}, vip:{t:'👑 Значок Сезона 1 к нику',fn:()=>{uData.s1Badge=true;uData.s1BadgeOn=true;}}}
-];
-<script>
-// КУСОК 2/2: Интерфейс «👑 Сезон 1: Новогодний», VIP за 9000 🪙, значок 👑 у ника и начисление XP + бонус удачи с анимацией
-function getPassState(){
-  uData.bp = uData.bp || {xp:0, vip:false, freeCl:{}, vipCl:{}};
-  const lvl = Math.min(20, Math.floor((uData.bp.xp || 0) / 100) + 1);
-  const curXp = (uData.bp.xp || 0) % 100;
-  let ready = 0;
-  if (isPassStarted()) {
-    for (let i = 1; i <= lvl; i++) {
-      if (!uData.bp.freeCl[i]) ready++;
-      if (uData.bp.vip && !uData.bp.vipCl[i]) ready++;
-    }
-  }
-  return {bp: uData.bp, lvl, curXp, ready};
-}
-
-function renderPassBanner(){
-  if (!isPassStarted()) {
-    return '<div class="pass-bar" onclick="openSeasonPassModal()">' +
-      '<div style="display:flex;align-items:center;gap:8px"><span class="pass-lvl-pill">👑 СЕЗОН 1</span><b style="font-size:12.5px">'+(appLang==='en'?'New Year Pass':'Новогодний пропуск')+'</b></div>' +
-      '<span class="pill" style="background:rgba(15,23,42,.65);border-color:#f59e0b;color:#fde047">⏳ Уже скоро...</span>' +
-    '</div>';
-  }
-  const {bp, lvl, curXp, ready} = getPassState();
-  const pct = lvl >= 20 ? 100 : curXp;
-  return '<div class="pass-bar" onclick="openSeasonPassModal()">' +
-    '<div style="flex:1">' +
-      '<div class="row-sb"><span class="pass-lvl-pill">👑 '+(appLang==='en'?'Season 1 • Lvl ':'Сезон 1 • Ур. ')+lvl+'</span><span style="font-size:11px;color:#fde047;font-weight:800">'+(lvl>=20?'MAX XP':(curXp+'/100 XP'))+'</span></div>' +
-      '<div style="height:6px;background:rgba(15,23,42,.7);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#fde047);transition:width .4s"></div></div>' +
-    '</div>' +
-    (ready > 0 ? '<span style="background:#ef4444;color:#fff;font-size:11px;font-weight:900;padding:3px 8px;border-radius:99px;animation:badgePulse 1.4s infinite">+'+ready+'</span>' : '<span class="pill" style="color:#fde047">›</span>') +
-  '</div>';
-}
-
-function openSeasonPassModal(){
-  if (!isPassStarted()) {
-    return openM('👑 Сезон 1: Новогодний',
-      '<div style="text-align:center;padding:18px 8px">' +
-        '<div style="font-size:42px;margin-bottom:8px">👑</div>' +
-        '<h3 style="color:#fde047;margin-bottom:6px">⏳ Уже скоро...</h3>' +
-        '<div style="font-size:12.5px;color:#cbd5e1;line-height:1.45">20 уровней наград, эксклюзивный градиент ника, ледяные скины, фразы и корона сезона 👑 рядом с вашим именем!</div>' +
-      '</div><button class="btn b-blue" onclick="closeM()">Понятно</button>'
-    );
-  }
-  const {bp, lvl, curXp} = getPassState();
-  const vipBox = bp.vip
-    ? '<div style="background:rgba(16,185,129,.16);border:1px solid #10b981;border-radius:12px;padding:8px;text-align:center;color:#4ade80;font-weight:800;font-size:12px">✓ VIP-пропуск Сезона 1 активирован!</div>'
-    : '<button class="btn b-gold" style="position:relative;overflow:hidden" onclick="buyVipPass()">👑 Активировать VIP-пропуск — 9 000 🪙</button>';
-
-  const rows = PASS_TIERS.map(t => {
-    const unl = lvl >= t.lvl, fCl = !!bp.freeCl[t.lvl], vCl = !!bp.vipCl[t.lvl];
-    const fBtn = fCl ? '<span style="color:#4ade80;font-size:11px;font-weight:800">✓ Получено</span>'
-      : (unl ? '<button class="btn b-green" style="padding:4px 8px;font-size:11px" onclick="claimPassNode('+t.lvl+',false)">Забрать</button>' : '<span style="font-size:10px;color:#64748b">🔒 Ур. '+t.lvl+'</span>');
-    const vBtn = !bp.vip ? '<span style="font-size:10px;color:#f59e0b">🔒 VIP</span>'
-      : (vCl ? '<span style="color:#4ade80;font-size:11px;font-weight:800">✓ Получено</span>'
-      : (unl ? '<button class="btn b-gold" style="padding:4px 8px;font-size:11px" onclick="claimPassNode('+t.lvl+',true)">Забрать</button>' : '<span style="font-size:10px;color:#64748b">🔒 Ур. '+t.lvl+'</span>'));
-    return '<div style="font-size:11px;font-weight:800;color:'+(unl?'#38bdf8':'#94a3b8')+';margin-top:8px">Уровень '+t.lvl+'</div>' +
-      '<div class="pass-track">' +
-        '<div class="pass-node '+(lvl===t.lvl?'cur':'')+'"><div style="font-size:10px;color:#94a3b8">Бесплатно</div><b style="font-size:12px;display:block;margin:4px 0">'+t.free.t+'</b>'+fBtn+'</div>' +
-        '<div class="pass-node vip '+(lvl===t.lvl?'cur':'')+'"><div style="font-size:10px;color:#fde047">👑 VIP</div><b style="font-size:12px;display:block;margin:4px 0;color:#fde047">'+t.vip.t+'</b>'+vBtn+'</div>' +
-      '</div>';
-  }).join('');
-
-  openM('👑 Сезон 1: Новогодний',
-    '<div class="row-sb" style="font-size:12px"><b>Уровень '+lvl+' / 20</b><span style="color:#38bdf8">'+(lvl>=20?'MAX':(curXp+' / 100 XP'))+'</span></div>' +
-    vipBox + '<div style="max-height:54vh;overflow-y:auto;padding-right:2px">'+rows+'</div>'
-  );
-}
-
-async function buyVipPass(){
-  const {bp} = getPassState();
-  if (bp.vip) return;
-  if (Number(me.coins || 0) < 9000) return toast('Не хватает монет (нужно 9 000 🪙)!');
-  me.coins -= 9000; bp.vip = true; playSfx('win'); launchConfetti();
-  await syncMeToDb(); openSeasonPassModal(); paintLobby(true); toast('👑 VIP-пропуск Сезона 1 активирован!');
-}
-
-async function claimPassNode(lvl, isVip){
-  const {bp, lvl: curLvl} = getPassState();
-  const tier = PASS_TIERS.find(x => x.lvl === lvl);
-  if (!tier || curLvl < lvl) return;
-  if (isVip) { if (!bp.vip || bp.vipCl[lvl]) return; bp.vipCl[lvl] = true; tier.vip.fn(); }
-  else { if (bp.freeCl[lvl]) return; bp.freeCl[lvl] = true; tier.free.fn(); }
-  playSfx('coin'); await syncMeToDb(); openSeasonPassModal(); paintLobby(true); toast('🎁 Награда уровня '+lvl+' получена!');
-}
-
-// Значок 👑 Сезона 1 рядом с ником + переключатель в Профиле + баннер пропуска в Лобби
-const _origFmtNickS1 = fmtNick;
-fmtNick = function(n, st){
-  const base = (st === 's1' ? '<span class="nk-s1">'+esc(n)+'</span>' : _origFmtNickS1(n, st));
-  const u = allUsers.find(x => x.display_name === n);
-  let showCrown = (me && me.display_name === n && uData.s1Badge && uData.s1BadgeOn !== false);
-  if (!showCrown && u && u.data) try { const d = JSON.parse(u.data); showCrown = !!(d.s1Badge && d.s1BadgeOn !== false); } catch(e){}
-  return base + (showCrown ? ' <span title="Легенда Сезона 1">👑</span>' : '');
-};
-
-const _origProfS1 = paintProfile;
-paintProfile = function(){
-  _origProfS1();
-  if (!uData.s1Badge) return;
-  const invRow = $('app')?.querySelector('.card div[style*="rgba(255,255,255,.04)"]');
-  if (invRow) {
-    const on = uData.s1BadgeOn !== false;
-    invRow.insertAdjacentHTML('afterend', '<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);border-radius:10px"><span>👑 Значок «Сезон 1»</span><button class="pill" onclick="uData.s1BadgeOn=(uData.s1BadgeOn===false);syncMeToDb();paintProfile()">'+tr(on?'Снять':'Надеть')+'</button></div>');
-  }
-};
-
-const _origLobbyS1 = paintLobby;
-paintLobby = function(force = false){
-  _origLobbyS1(force);
-  const ny = $('nyBox') || $('app')?.querySelector('.day-banner');
-  if (ny && !$('app')?.querySelector('.pass-bar')) ny.insertAdjacentHTML('afterend', renderPassBanner());
-};
-
-// Новая экономика боёв: БЕЗ обычных монет за победы/поражения — только XP для пропуска (+3..7 при поражении) и редкий бонус везучести +5 / +15 🪙
-finishRound = async function(winSide){
-  const s = match.st; if (s.over || s.roundBreak) return; cancelAnimationFrame(iceRaf);
-  if (winSide === 'w') s.wScore++; else s.bScore++;
-  const won = winSide === match.side, gDay = getGameDay();
-
-  // Начисление XP (при поражении не снимается, а даёт 3-7 XP; при победе 25-40 XP, ×2 в Игре дня)
-  let xpGain = won ? (25 + Math.floor(Math.random() * 16)) : (3 + Math.floor(Math.random() * 5));
-  if (won && gDay && gDay.id === s.game) xpGain *= 2;
-  if (!isPassStarted()) xpGain = 0;
-
-  // Бонус везучести: редкий шанс +5 🪙 (18%) или джекпот +15 🪙 (4%)
-  const roll = Math.random();
-  const luckyCoins = roll < 0.04 ? 15 : (roll < 0.22 ? 5 : 0);
-
-  if (s.curRound >= s.rounds) {
-    const prevLvl = getPassState().lvl;
-    if (xpGain > 0) { uData.bp = uData.bp || {xp:0, vip:false, freeCl:{}, vipCl:{}}; uData.bp.xp = (uData.bp.xp || 0) + xpGain; }
-    const newLvl = getPassState().lvl;
-    s.over = {win: winSide, xpGain, luckyCoins, lvlUp: newLvl > prevLvl ? newLvl : 0, newPct: getPassState().curXp};
-
-    addQuestProg('play2',1); addQuestProg('play4',1); if (s.game === 'ice') addQuestProg('ice2',1);
-    if (luckyCoins > 0) me.coins = Number(me.coins || 0) + luckyCoins;
-    if (won) {
-      me.wins++; uData.streak = (uData.streak || 0) + 1; playSfx('win');
-      addQuestProg('win1',1); addQuestProg('win3',1);
-      const qMap = {ice:'ice1',uno:'uno1',pool:'pool1',mem:'mem1',checkers:'chk1',chess:'chs1',ttt:'ttt1'};
-      if (qMap[s.game]) addQuestProg(qMap[s.game],1);
-      if (gDay && gDay.id === s.game) addQuestProg('day1',1);
-      if (uData.streak >= 2) addQuestProg('streak2',2);
-      if (s.game === 'ice' && !uData.iceBadge) { uData.iceBadge = true; uData.iceBadgeOn = true; toast('❄️ Вы получили значок ❄️ к нику!'); }
-    } else { me.losses++; uData.streak = 0; }
-    if (!match.isBot) rememberRecent([match.room.host_id, match.room.guest_id]);
-    await syncMeToDb(); await pushMatch(); return paintMatch(true);
-  }
-
-  const brkSec = 5 + Math.floor(Math.random() * 6);
-  s.roundBreak = {r: s.curRound, winName: winSide==='w'?match.room.host_name:(match.room.guest_name||s.botName), coins: 0, endAt: Date.now() + brkSec*1000};
-  await pushMatch(); paintMatch(true);
-  setTimeout(async () => {
-    if (!match || !match.st.roundBreak) return;
-    const nxt = initBoardSt(s.game, s.rounds, s.bet, match.isBot, s.botName, s.unoMaxP||2);
-    Object.assign(nxt, {curRound: s.curRound+1, wScore: s.wScore, bScore: s.bScore, hostSkin: s.hostSkin, guestSkin: s.guestSkin, botDiff: s.botDiff});
-    match.st = nxt; await pushMatch(); paintMatch(true);
-  }, brkSec * 1000);
-};
-
-// Анимация начисления XP и бонуса удачи на экране Победы / Поражения
-const _origPaintOverXp = paintMatch;
-paintMatch = function(force = false){
-  _origPaintOverXp(force);
-  if (!match || !match.st || !match.st.over) return;
-  const o = match.st.over, card = $('app')?.querySelector('.card');
-  const oldDelta = card?.querySelector('div[style*="color:#fde047"]');
-  if (!oldDelta || card.querySelector('.xp-award-box')) return;
-
-  const xpHtml = o.xpGain > 0
-    ? '<div class="xp-award-box"><div class="row-sb"><b style="color:#38bdf8">👑 Опыт пропуска</b><b id="xpAnimNum" style="color:#fde047;font-size:15px">+0 XP</b></div><div style="height:7px;background:#111318;border-radius:99px;overflow:hidden;margin-top:6px"><div id="xpAnimBar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#a855f7);transition:width .65s cubic-bezier(.2,.9,.3,1)"></div></div>' + (o.lvlUp ? '<div style="color:#4ade80;font-weight:900;font-size:12px;margin-top:5px">🎉 НОВЫЙ УРОВЕНЬ ПРОПУСКА: '+o.lvlUp+'!</div>' : '') + '</div>'
-    : '<div style="font-size:12px;color:#fde047;margin:6px 0">👑 Сезон 1: Новогодний скоро откроется</div>';
-
-  const luckHtml = o.luckyCoins > 0
-    ? '<div class="coin-bump" style="display:inline-block;background:rgba(16,185,129,.18);border:1px solid #10b981;color:#4ade80;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:900;margin-bottom:6px">' + (o.luckyCoins >= 15 ? '💎 ДЖЕКПОТ УДАЧИ! +15 🪙' : '🍀 ПОВЕЗЛО! БОНУС +5 🪙') + '</div>'
-    : '';
-
-  oldDelta.outerHTML = xpHtml + luckHtml;
-  if (o.xpGain > 0) {
-    const numEl = $('xpAnimNum'), barEl = $('xpAnimBar'), t0 = performance.now();
-    requestAnimationFrame(() => { if (barEl) barEl.style.width = (o.newPct || 100) + '%'; });
-    function tickXp(now){ const p = Math.min(1, (now - t0) / 650); if (numEl) numEl.textContent = '+' + Math.round(o.xpGain * (1 - Math.pow(1 - p, 3))) + ' XP'; if (p < 1) requestAnimationFrame(tickXp); }
-    requestAnimationFrame(tickXp);
-  }
-};
-if (me && curNav === 'play') paintLobby(true);
 </script>
 </body>
 </html>
