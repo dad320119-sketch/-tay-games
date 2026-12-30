@@ -978,3 +978,24 @@ async function enterPortal(){
 </script>
 </body>
 </html>
+<script>
+const _pmClean = paintMatch;
+paintMatch = function(force = false){
+  if (!match) return;
+  const s = match.st;
+  const sig = [
+    match.room.status, s.curRound, s.turn, String(s.sel || ''),
+    s.wScore, s.bScore, s.wGoals || 0, s.bGoals || 0,
+    s.over ? 1 : 0, s.roundBreak ? 1 : 0, s.rematchReq?.exp || 0,
+    s.oppLeftOver ? 1 : 0, s.emote?.ts || 0,
+    s.game === 'ice' ? 'ice' : JSON.stringify(s.board || ''),
+    s.memDeck?.map(c => (c.open ? 1 : 0) + (c.done ? 2 : 0)).join('') || '',
+    s.unoTop?.v || '', s.activeCol || '',
+    s.wHand?.length || 0, s.bHand?.length || 0,
+    s.wShots?.join('') || '', s.bShots?.join('') || ''
+  ].join('|');
+  if (!force && sig === lastMatchVisualSig && $('app')?.querySelector('.card')) return;
+  lastMatchVisualSig = sig;
+  _pmClean(true);
+};
+</script>
