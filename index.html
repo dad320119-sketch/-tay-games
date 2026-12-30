@@ -976,8 +976,6 @@ async function enterPortal(){
   me=rows[0];if(me.data)try{Object.assign(uData,JSON.parse(me.data));}catch(e){}enterPortal();
 })();
 </script>
-</body>
-</html>
 <script>
 const _pmClean = paintMatch;
 paintMatch = function(force = false){
@@ -999,3 +997,281 @@ paintMatch = function(force = false){
   _pmClean(true);
 };
 </script>
+<script>
+// 1. ПОЛНЫЙ ПЕРЕЕЗД НА СЕРВЕР FIREBASE (playing-57d23-default-rtdb.asia-southeast1.firebasedatabase.app)
+const FB_BASE = 'https://playing-57d23-default-rtdb.asia-southeast1.' + 'firebasedatabase.app/tay_games';
+const _origFetch = window.fetch.bind(window);
+const fbKey = s => decodeURIComponent(String(s || '')).replace(/[.#$\[\]\/]/g, '_');
+
+window.fetch = async function(url, opts = {}) {
+  const u = String(url || '');
+  if (!u.includes('/rest/v1/tay_games_')) return _origFetch(url, opts);
+  const isUsers = u.includes('tay_games_users');
+  const col = isUsers ? 'users' : 'rooms';
+  const m = (opts.method || 'GET').toUpperCase();
+  const idMatch = u.match(/id=eq\.([^&]+)/);
+  const itemId = idMatch ? decodeURIComponent(idMatch[1]) : null;
+  const okJson = data => new Response(JSON.stringify(data), {status: 200, headers: {'Content-Type': 'application/json'}});
+
+  if (m === 'HEAD') {
+    const r = await _origFetch(FB_BASE + '/' + col + '.json?shallow=true');
+    return new Response('', {status: r.ok ? 200 : 500, headers: {'Date': r.headers.get('Date') || new Date().toUTCString()}});
+  }
+  if (m === 'GET') {
+    const target = itemId ? (FB_BASE + '/' + col + '/' + fbKey(itemId) + '.json') : (FB_BASE + '/' + col + '.json');
+    const r = await _origFetch(target);
+    const raw = r.ok ? await r.json() : null;
+    if (itemId) return okJson(raw ? [raw] : []);
+    return okJson(raw ? Object.values(raw).filter(Boolean) : []);
+  }
+  if (m === 'POST') {
+    const arr = JSON.parse(opts.body || '[]');
+    for (const row of arr) {
+      if (row && row.id) await _origFetch(FB_BASE + '/' + col + '/' + fbKey(row.id) + '.json', {method: 'PUT', body: JSON.stringify(row)});
+    }
+    return okJson(arr);
+  }
+  if (m === 'PATCH' && itemId) {
+    const patch = JSON.parse(opts.body || '{}');
+    await _origFetch(FB_BASE + '/' + col + '/' + fbKey(itemId) + '.json', {method: 'PATCH', body: JSON.stringify(patch)});
+    return okJson([patch]);
+  }
+  if (m === 'DELETE' && itemId) {
+    await _origFetch(FB_BASE + '/' + col + '/' + fbKey(itemId) + '.json', {method: 'DELETE'});
+    return okJson([]);
+  }
+  return okJson([]);
+};
+
+// 2. БОЕВОЙ ПРОПУСК «👑 СЕЗОН 1: НОВОГОДНИЙ» (Старт: 31.12.2026 21:20 ВЛД, VIP за 9000 🪙, 20 уровней)
+const PASS_START_TS = Date.parse('2026-12-31T21:20:00+10:00');
+const isPassStarted = () => srvNow() >= PASS_START_TS;
+
+const passCss = document.createElement('style');
+passCss.textContent = `
+.pass-bar{background:linear-gradient(135deg,rgba(245,158,11,.22),rgba(217,119,6,.14));border:1.5px solid rgba(245,158,11,.6);border-radius:13px;padding:8px 11px;margin-bottom:9px;display:flex;justify-content:space-between;align-items:center;gap:8px;cursor:pointer;position:relative;overflow:hidden;box-shadow:0 4px 16px rgba(245,158,11,.18);transition:transform .15s}
+.pass-bar:active{transform:scale(.97)}
+.pass-bar::after{content:'';position:absolute;top:-30%;left:0;width:38%;height:160%;background:linear-gradient(90deg,transparent,rgba(253,224,71,.35),transparent);pointer-events:none;animation:shineSweep 3.8s ease-in-out infinite}
+.pass-lvl-pill{background:linear-gradient(135deg,#f59e0b,#d97706);color:#111;font-weight:900;font-size:11px;padding:3px 9px;border-radius:99px;white-space:nowrap}
+.pass-track{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}
+.pass-node{background:#1e222d;border:1px solid #2e3446;border-radius:12px;padding:8px;text-align:center;position:relative;transition:transform .16s}
+.pass-node.vip{background:linear-gradient(145deg,rgba(245,158,11,.16),rgba(180,83,9,.1));border-color:rgba(245,158,11,.45)}
+.pass-node.cur{box-shadow:0 0 14px rgba(56,189,248,.55);border-color:#38bdf8}
+@keyframes xpFillPop{0%{transform:scale(.85);opacity:0}100%{transform:scale(1);opacity:1}}
+.xp-award-box{background:linear-gradient(135deg,rgba(56,189,248,.14),rgba(139,92,246,.14));border:1px solid rgba(56,189,248,.4);border-radius:14px;padding:11px;margin:10px 0;animation:xpFillPop .35s cubic-bezier(.2,1.2,.4,1) both}
+.nk-s1{background:linear-gradient(90deg,#fde047,#38bdf8,#f472b6,#fde047);background-size:200%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;animation:nickFlow 2.6s linear infinite;font-weight:900}
+`;
+document.head.appendChild(passCss);
+
+const PASS_TIERS = [
+  {lvl:1, free:{t:'+150 🪙',fn:()=>{me.coins+=150;}}, vip:{t:'💬 VIP-фразы',fn:()=>{uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(['👑 Король арены!','❄️ Слишком холодно для тебя!'])));}}},
+  {lvl:2, free:{t:'📄 Документы ×1',fn:()=>{uData.buffs.docs=(uData.buffs.docs||0)+1;}}, vip:{t:'+350 🪙',fn:()=>{me.coins+=350;}}},
+  {lvl:3, free:{t:'+200 🪙',fn:()=>{me.coins+=200;}}, vip:{t:'🛡️ Защита ×2',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+2;}}},
+  {lvl:4, free:{t:'⚖️ Алиби ×1',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+1;}}, vip:{t:'+450 🪙',fn:()=>{me.coins+=450;}}},
+  {lvl:5, free:{t:'+250 🪙',fn:()=>{me.coins+=250;}}, vip:{t:'❄️ Доска «Кристалл»',fn:()=>{BOARD_SKINS.push({id:'s1_crystal',n:'Ледяной Кристалл',l:'#e0f2fe',d:'#0284c7',price:0});uData.ownedBoards.push('s1_crystal');uData.boardSkin='s1_crystal';}}},
+  {lvl:6, free:{t:'🔍 Детектор ×1',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+1;}}, vip:{t:'+500 🪙',fn:()=>{me.coins+=500;}}},
+  {lvl:7, free:{t:'+300 🪙',fn:()=>{me.coins+=300;}}, vip:{t:'🎭 Активная роль ×2',fn:()=>{uData.buffs.active=(uData.buffs.active||0)+2;}}},
+  {lvl:8, free:{t:'🛡️ Защита ×1',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+1;}}, vip:{t:'+650 🪙',fn:()=>{me.coins+=650;}}},
+  {lvl:9, free:{t:'+350 🪙',fn:()=>{me.coins+=350;}}, vip:{t:'🌌 Фигуры «Сияние»',fn:()=>{PIECE_SKINS.push({id:'s1_aurora',n:'Северное Сияние',w:'#38bdf8',b:'#c084fc',price:0});uData.ownedPieces.push('s1_aurora');uData.pieceSkin='s1_aurora';}}},
+  {lvl:10, free:{t:'🎨 Скин «Изумруд»',fn:()=>{uData.ownedBoards.push('emerald');uData.boardSkin='emerald';}}, vip:{t:'+800 🪙',fn:()=>{me.coins+=800;}}},
+  {lvl:11, free:{t:'+400 🪙',fn:()=>{me.coins+=400;}}, vip:{t:'📄 Документы ×3',fn:()=>{uData.buffs.docs=(uData.buffs.docs||0)+3;}}},
+  {lvl:12, free:{t:'🎭 Активная роль ×1',fn:()=>{uData.buffs.active=(uData.buffs.active||0)+1;}}, vip:{t:'+950 🪙',fn:()=>{me.coins+=950;}}},
+  {lvl:13, free:{t:'+450 🪙',fn:()=>{me.coins+=450;}}, vip:{t:'⚖️ Алиби ×3',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+3;}}},
+  {lvl:14, free:{t:'🔍 Детектор ×1',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+1;}}, vip:{t:'+1100 🪙',fn:()=>{me.coins+=1100;}}},
+  {lvl:15, free:{t:'+500 🪙',fn:()=>{me.coins+=500;}}, vip:{t:'✨ Градиент «Сезон 1»',fn:()=>{uData.ownedNicks.push('s1');uData.nickStyle='s1';}}},
+  {lvl:16, free:{t:'🛡️ Защита ×2',fn:()=>{uData.buffs.shield=(uData.buffs.shield||0)+2;}}, vip:{t:'+1300 🪙',fn:()=>{me.coins+=1300;}}},
+  {lvl:17, free:{t:'+550 🪙',fn:()=>{me.coins+=550;}}, vip:{t:'🔍 Детектор ×3',fn:()=>{uData.buffs.detector=(uData.buffs.detector||0)+3;}}},
+  {lvl:18, free:{t:'⚖️ Алиби ×2',fn:()=>{uData.buffs.alibi=(uData.buffs.alibi||0)+2;}}, vip:{t:'+1500 🪙',fn:()=>{me.coins+=1500;}}},
+  {lvl:19, free:{t:'+600 🪙',fn:()=>{me.coins+=600;}}, vip:{t:'💬 Фразы Легенды',fn:()=>{uData.customPhrases=Array.from(new Set((uData.customPhrases||[]).concat(['🏆 Сезон 1 мой!','💎 Легендарный ход!'])));}}},
+  {lvl:20, free:{t:'+1000 🪙',fn:()=>{me.coins+=1000;}}, vip:{t:'👑 Значок Сезона 1 к нику',fn:()=>{uData.s1Badge=true;uData.s1BadgeOn=true;}}}
+];
+<script>
+// КУСОК 2/2: Интерфейс «👑 Сезон 1: Новогодний», VIP за 9000 🪙, значок 👑 у ника и начисление XP + бонус удачи с анимацией
+function getPassState(){
+  uData.bp = uData.bp || {xp:0, vip:false, freeCl:{}, vipCl:{}};
+  const lvl = Math.min(20, Math.floor((uData.bp.xp || 0) / 100) + 1);
+  const curXp = (uData.bp.xp || 0) % 100;
+  let ready = 0;
+  if (isPassStarted()) {
+    for (let i = 1; i <= lvl; i++) {
+      if (!uData.bp.freeCl[i]) ready++;
+      if (uData.bp.vip && !uData.bp.vipCl[i]) ready++;
+    }
+  }
+  return {bp: uData.bp, lvl, curXp, ready};
+}
+
+function renderPassBanner(){
+  if (!isPassStarted()) {
+    return '<div class="pass-bar" onclick="openSeasonPassModal()">' +
+      '<div style="display:flex;align-items:center;gap:8px"><span class="pass-lvl-pill">👑 СЕЗОН 1</span><b style="font-size:12.5px">'+(appLang==='en'?'New Year Pass':'Новогодний пропуск')+'</b></div>' +
+      '<span class="pill" style="background:rgba(15,23,42,.65);border-color:#f59e0b;color:#fde047">⏳ Уже скоро...</span>' +
+    '</div>';
+  }
+  const {bp, lvl, curXp, ready} = getPassState();
+  const pct = lvl >= 20 ? 100 : curXp;
+  return '<div class="pass-bar" onclick="openSeasonPassModal()">' +
+    '<div style="flex:1">' +
+      '<div class="row-sb"><span class="pass-lvl-pill">👑 '+(appLang==='en'?'Season 1 • Lvl ':'Сезон 1 • Ур. ')+lvl+'</span><span style="font-size:11px;color:#fde047;font-weight:800">'+(lvl>=20?'MAX XP':(curXp+'/100 XP'))+'</span></div>' +
+      '<div style="height:6px;background:rgba(15,23,42,.7);border-radius:99px;overflow:hidden;margin-top:6px"><div style="height:100%;width:'+pct+'%;background:linear-gradient(90deg,#f59e0b,#fde047);transition:width .4s"></div></div>' +
+    '</div>' +
+    (ready > 0 ? '<span style="background:#ef4444;color:#fff;font-size:11px;font-weight:900;padding:3px 8px;border-radius:99px;animation:badgePulse 1.4s infinite">+'+ready+'</span>' : '<span class="pill" style="color:#fde047">›</span>') +
+  '</div>';
+}
+
+function openSeasonPassModal(){
+  if (!isPassStarted()) {
+    return openM('👑 Сезон 1: Новогодний',
+      '<div style="text-align:center;padding:18px 8px">' +
+        '<div style="font-size:42px;margin-bottom:8px">👑</div>' +
+        '<h3 style="color:#fde047;margin-bottom:6px">⏳ Уже скоро...</h3>' +
+        '<div style="font-size:12.5px;color:#cbd5e1;line-height:1.45">20 уровней наград, эксклюзивный градиент ника, ледяные скины, фразы и корона сезона 👑 рядом с вашим именем!</div>' +
+      '</div><button class="btn b-blue" onclick="closeM()">Понятно</button>'
+    );
+  }
+  const {bp, lvl, curXp} = getPassState();
+  const vipBox = bp.vip
+    ? '<div style="background:rgba(16,185,129,.16);border:1px solid #10b981;border-radius:12px;padding:8px;text-align:center;color:#4ade80;font-weight:800;font-size:12px">✓ VIP-пропуск Сезона 1 активирован!</div>'
+    : '<button class="btn b-gold" style="position:relative;overflow:hidden" onclick="buyVipPass()">👑 Активировать VIP-пропуск — 9 000 🪙</button>';
+
+  const rows = PASS_TIERS.map(t => {
+    const unl = lvl >= t.lvl, fCl = !!bp.freeCl[t.lvl], vCl = !!bp.vipCl[t.lvl];
+    const fBtn = fCl ? '<span style="color:#4ade80;font-size:11px;font-weight:800">✓ Получено</span>'
+      : (unl ? '<button class="btn b-green" style="padding:4px 8px;font-size:11px" onclick="claimPassNode('+t.lvl+',false)">Забрать</button>' : '<span style="font-size:10px;color:#64748b">🔒 Ур. '+t.lvl+'</span>');
+    const vBtn = !bp.vip ? '<span style="font-size:10px;color:#f59e0b">🔒 VIP</span>'
+      : (vCl ? '<span style="color:#4ade80;font-size:11px;font-weight:800">✓ Получено</span>'
+      : (unl ? '<button class="btn b-gold" style="padding:4px 8px;font-size:11px" onclick="claimPassNode('+t.lvl+',true)">Забрать</button>' : '<span style="font-size:10px;color:#64748b">🔒 Ур. '+t.lvl+'</span>'));
+    return '<div style="font-size:11px;font-weight:800;color:'+(unl?'#38bdf8':'#94a3b8')+';margin-top:8px">Уровень '+t.lvl+'</div>' +
+      '<div class="pass-track">' +
+        '<div class="pass-node '+(lvl===t.lvl?'cur':'')+'"><div style="font-size:10px;color:#94a3b8">Бесплатно</div><b style="font-size:12px;display:block;margin:4px 0">'+t.free.t+'</b>'+fBtn+'</div>' +
+        '<div class="pass-node vip '+(lvl===t.lvl?'cur':'')+'"><div style="font-size:10px;color:#fde047">👑 VIP</div><b style="font-size:12px;display:block;margin:4px 0;color:#fde047">'+t.vip.t+'</b>'+vBtn+'</div>' +
+      '</div>';
+  }).join('');
+
+  openM('👑 Сезон 1: Новогодний',
+    '<div class="row-sb" style="font-size:12px"><b>Уровень '+lvl+' / 20</b><span style="color:#38bdf8">'+(lvl>=20?'MAX':(curXp+' / 100 XP'))+'</span></div>' +
+    vipBox + '<div style="max-height:54vh;overflow-y:auto;padding-right:2px">'+rows+'</div>'
+  );
+}
+
+async function buyVipPass(){
+  const {bp} = getPassState();
+  if (bp.vip) return;
+  if (Number(me.coins || 0) < 9000) return toast('Не хватает монет (нужно 9 000 🪙)!');
+  me.coins -= 9000; bp.vip = true; playSfx('win'); launchConfetti();
+  await syncMeToDb(); openSeasonPassModal(); paintLobby(true); toast('👑 VIP-пропуск Сезона 1 активирован!');
+}
+
+async function claimPassNode(lvl, isVip){
+  const {bp, lvl: curLvl} = getPassState();
+  const tier = PASS_TIERS.find(x => x.lvl === lvl);
+  if (!tier || curLvl < lvl) return;
+  if (isVip) { if (!bp.vip || bp.vipCl[lvl]) return; bp.vipCl[lvl] = true; tier.vip.fn(); }
+  else { if (bp.freeCl[lvl]) return; bp.freeCl[lvl] = true; tier.free.fn(); }
+  playSfx('coin'); await syncMeToDb(); openSeasonPassModal(); paintLobby(true); toast('🎁 Награда уровня '+lvl+' получена!');
+}
+
+// Значок 👑 Сезона 1 рядом с ником + переключатель в Профиле + баннер пропуска в Лобби
+const _origFmtNickS1 = fmtNick;
+fmtNick = function(n, st){
+  const base = (st === 's1' ? '<span class="nk-s1">'+esc(n)+'</span>' : _origFmtNickS1(n, st));
+  const u = allUsers.find(x => x.display_name === n);
+  let showCrown = (me && me.display_name === n && uData.s1Badge && uData.s1BadgeOn !== false);
+  if (!showCrown && u && u.data) try { const d = JSON.parse(u.data); showCrown = !!(d.s1Badge && d.s1BadgeOn !== false); } catch(e){}
+  return base + (showCrown ? ' <span title="Легенда Сезона 1">👑</span>' : '');
+};
+
+const _origProfS1 = paintProfile;
+paintProfile = function(){
+  _origProfS1();
+  if (!uData.s1Badge) return;
+  const invRow = $('app')?.querySelector('.card div[style*="rgba(255,255,255,.04)"]');
+  if (invRow) {
+    const on = uData.s1BadgeOn !== false;
+    invRow.insertAdjacentHTML('afterend', '<div class="row-sb" style="margin:6px 0;padding:7px 9px;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.4);border-radius:10px"><span>👑 Значок «Сезон 1»</span><button class="pill" onclick="uData.s1BadgeOn=(uData.s1BadgeOn===false);syncMeToDb();paintProfile()">'+tr(on?'Снять':'Надеть')+'</button></div>');
+  }
+};
+
+const _origLobbyS1 = paintLobby;
+paintLobby = function(force = false){
+  _origLobbyS1(force);
+  const ny = $('nyBox') || $('app')?.querySelector('.day-banner');
+  if (ny && !$('app')?.querySelector('.pass-bar')) ny.insertAdjacentHTML('afterend', renderPassBanner());
+};
+
+// Новая экономика боёв: БЕЗ обычных монет за победы/поражения — только XP для пропуска (+3..7 при поражении) и редкий бонус везучести +5 / +15 🪙
+finishRound = async function(winSide){
+  const s = match.st; if (s.over || s.roundBreak) return; cancelAnimationFrame(iceRaf);
+  if (winSide === 'w') s.wScore++; else s.bScore++;
+  const won = winSide === match.side, gDay = getGameDay();
+
+  // Начисление XP (при поражении не снимается, а даёт 3-7 XP; при победе 25-40 XP, ×2 в Игре дня)
+  let xpGain = won ? (25 + Math.floor(Math.random() * 16)) : (3 + Math.floor(Math.random() * 5));
+  if (won && gDay && gDay.id === s.game) xpGain *= 2;
+  if (!isPassStarted()) xpGain = 0;
+
+  // Бонус везучести: редкий шанс +5 🪙 (18%) или джекпот +15 🪙 (4%)
+  const roll = Math.random();
+  const luckyCoins = roll < 0.04 ? 15 : (roll < 0.22 ? 5 : 0);
+
+  if (s.curRound >= s.rounds) {
+    const prevLvl = getPassState().lvl;
+    if (xpGain > 0) { uData.bp = uData.bp || {xp:0, vip:false, freeCl:{}, vipCl:{}}; uData.bp.xp = (uData.bp.xp || 0) + xpGain; }
+    const newLvl = getPassState().lvl;
+    s.over = {win: winSide, xpGain, luckyCoins, lvlUp: newLvl > prevLvl ? newLvl : 0, newPct: getPassState().curXp};
+
+    addQuestProg('play2',1); addQuestProg('play4',1); if (s.game === 'ice') addQuestProg('ice2',1);
+    if (luckyCoins > 0) me.coins = Number(me.coins || 0) + luckyCoins;
+    if (won) {
+      me.wins++; uData.streak = (uData.streak || 0) + 1; playSfx('win');
+      addQuestProg('win1',1); addQuestProg('win3',1);
+      const qMap = {ice:'ice1',uno:'uno1',pool:'pool1',mem:'mem1',checkers:'chk1',chess:'chs1',ttt:'ttt1'};
+      if (qMap[s.game]) addQuestProg(qMap[s.game],1);
+      if (gDay && gDay.id === s.game) addQuestProg('day1',1);
+      if (uData.streak >= 2) addQuestProg('streak2',2);
+      if (s.game === 'ice' && !uData.iceBadge) { uData.iceBadge = true; uData.iceBadgeOn = true; toast('❄️ Вы получили значок ❄️ к нику!'); }
+    } else { me.losses++; uData.streak = 0; }
+    if (!match.isBot) rememberRecent([match.room.host_id, match.room.guest_id]);
+    await syncMeToDb(); await pushMatch(); return paintMatch(true);
+  }
+
+  const brkSec = 5 + Math.floor(Math.random() * 6);
+  s.roundBreak = {r: s.curRound, winName: winSide==='w'?match.room.host_name:(match.room.guest_name||s.botName), coins: 0, endAt: Date.now() + brkSec*1000};
+  await pushMatch(); paintMatch(true);
+  setTimeout(async () => {
+    if (!match || !match.st.roundBreak) return;
+    const nxt = initBoardSt(s.game, s.rounds, s.bet, match.isBot, s.botName, s.unoMaxP||2);
+    Object.assign(nxt, {curRound: s.curRound+1, wScore: s.wScore, bScore: s.bScore, hostSkin: s.hostSkin, guestSkin: s.guestSkin, botDiff: s.botDiff});
+    match.st = nxt; await pushMatch(); paintMatch(true);
+  }, brkSec * 1000);
+};
+
+// Анимация начисления XP и бонуса удачи на экране Победы / Поражения
+const _origPaintOverXp = paintMatch;
+paintMatch = function(force = false){
+  _origPaintOverXp(force);
+  if (!match || !match.st || !match.st.over) return;
+  const o = match.st.over, card = $('app')?.querySelector('.card');
+  const oldDelta = card?.querySelector('div[style*="color:#fde047"]');
+  if (!oldDelta || card.querySelector('.xp-award-box')) return;
+
+  const xpHtml = o.xpGain > 0
+    ? '<div class="xp-award-box"><div class="row-sb"><b style="color:#38bdf8">👑 Опыт пропуска</b><b id="xpAnimNum" style="color:#fde047;font-size:15px">+0 XP</b></div><div style="height:7px;background:#111318;border-radius:99px;overflow:hidden;margin-top:6px"><div id="xpAnimBar" style="height:100%;width:0%;background:linear-gradient(90deg,#38bdf8,#a855f7);transition:width .65s cubic-bezier(.2,.9,.3,1)"></div></div>' + (o.lvlUp ? '<div style="color:#4ade80;font-weight:900;font-size:12px;margin-top:5px">🎉 НОВЫЙ УРОВЕНЬ ПРОПУСКА: '+o.lvlUp+'!</div>' : '') + '</div>'
+    : '<div style="font-size:12px;color:#fde047;margin:6px 0">👑 Сезон 1: Новогодний скоро откроется</div>';
+
+  const luckHtml = o.luckyCoins > 0
+    ? '<div class="coin-bump" style="display:inline-block;background:rgba(16,185,129,.18);border:1px solid #10b981;color:#4ade80;padding:4px 12px;border-radius:99px;font-size:12px;font-weight:900;margin-bottom:6px">' + (o.luckyCoins >= 15 ? '💎 ДЖЕКПОТ УДАЧИ! +15 🪙' : '🍀 ПОВЕЗЛО! БОНУС +5 🪙') + '</div>'
+    : '';
+
+  oldDelta.outerHTML = xpHtml + luckHtml;
+  if (o.xpGain > 0) {
+    const numEl = $('xpAnimNum'), barEl = $('xpAnimBar'), t0 = performance.now();
+    requestAnimationFrame(() => { if (barEl) barEl.style.width = (o.newPct || 100) + '%'; });
+    function tickXp(now){ const p = Math.min(1, (now - t0) / 650); if (numEl) numEl.textContent = '+' + Math.round(o.xpGain * (1 - Math.pow(1 - p, 3))) + ' XP'; if (p < 1) requestAnimationFrame(tickXp); }
+    requestAnimationFrame(tickXp);
+  }
+};
+if (me && curNav === 'play') paintLobby(true);
+</script>
+</body>
+</html>
