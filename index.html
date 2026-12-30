@@ -980,3 +980,40 @@ async function enterPortal(){
 </script>
 </body>
 </html>
+<script>
+const OLD_SB_URL = 'https://' + 'psqyckmqtzspzqoqpzmf' + '.supabase.co';
+const OLD_SB_KEY = 'sb_publishable_xVz4crCzvH0vEXHH9YW_vg_5UTHQgjr';
+
+async function migrateOldUsersToFb(){
+  if (!isDev()) return;
+  toast('⏳ Загружаем аккаунты со старого сервера...');
+  try {
+    const r = await fetch(OLD_SB_URL + '/rest/v1/tay_games_users?select=*', {
+      headers: {'apikey': OLD_SB_KEY, 'Authorization': 'Bearer ' + OLD_SB_KEY}
+    });
+    if (!r.ok) return toast('❌ Старый сервер не отвечает');
+    const oldList = await r.json();
+    let moved = 0;
+    for (const u of oldList) {
+      if (!u || !u.id || u.id === '@developer') continue;
+      if (allUsers.some(x => x.id === u.id)) continue;
+      await fbPut('users', u.id, u);
+      moved++;
+    }
+    await refreshCloud(true);
+    openDevPanel();
+    toast('✅ Перенесено аккаунтов: ' + moved + ' из ' + oldList.length + '!');
+  } catch (e) {
+    toast('❌ Ошибка переноса');
+  }
+}
+
+const _origDevMig = openDevPanel;
+openDevPanel = function(){
+  _origDevMig();
+  const body = $('mBody');
+  if (body && !body.querySelector('#migBtn')) {
+    body.insertAdjacentHTML('afterbegin', '<button id="migBtn" class="btn b-gold" onclick="migrateOldUsersToFb()">📥 Перенести аккаунты со старого сервера</button>');
+  }
+};
+</script>
