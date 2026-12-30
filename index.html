@@ -1852,3 +1852,46 @@ const _origLobbySr = paintLobby;
 paintLobby = function(f){ _origLobbySr(f); requestAnimationFrame(initScrollReveal); };
 requestAnimationFrame(initScrollReveal);
 </script>
+<script>
+// 4 живые анимации: парящая корона над №1 в Топе, живые иконки игр, мерцание огня и снежные искорки при тапе
+const funAnimCss = document.createElement('style');
+funAnimCss.textContent = `
+/* 1. Парящая корона над 1-м местом в Топе */
+.pod-wrap .pod-col:nth-child(2) .pod-av { position: relative; }
+.pod-wrap .pod-col:nth-child(2) .pod-av::before {
+  content: '👑'; position: absolute; top: -18px; left: 50%; transform: translateX(-50%);
+  font-size: 18px; filter: drop-shadow(0 2px 6px rgba(245,158,11,0.8));
+  animation: crownFloat 2.2s ease-in-out infinite;
+}
+@keyframes crownFloat { 0%, 100% { transform: translate(-50%, 0) rotate(-6deg); } 50% { transform: translate(-50%, -5px) rotate(6deg); } }
+
+/* 2. Живое покачивание иконок игр в карточках */
+@keyframes icoIdle { 0%, 75%, 100% { transform: rotate(0) scale(1); } 82% { transform: rotate(-10deg) scale(1.12); } 90% { transform: rotate(10deg) scale(1.12); } }
+.g-glass .ico-glow span { display: inline-block; animation: icoIdle 4.5s ease-in-out infinite; }
+.g-glass:nth-child(2n) .ico-glow span { animation-delay: 1.2s; }
+.g-glass:nth-child(3n) .ico-glow span { animation-delay: 2.4s; }
+
+/* 3. Искорки при касании экрана */
+@keyframes tapSpark { 0% { opacity: 1; transform: translate(0,0) scale(1); } 100% { opacity: 0; transform: translate(var(--tx), var(--ty)) scale(0.3); } }
+.tap-sp { position: fixed; pointer-events: none; z-index: 3800; font-size: 11px; animation: tapSpark 0.55s ease-out forwards; }
+`;
+document.head.appendChild(funAnimCss);
+
+document.addEventListener('pointerdown', e => {
+  if (!animOn || match || crocRoom || mafiaRoom) return;
+  const icons = ['❄️', '✨', '⭐'];
+  for (let i = 0; i < 4; i++) {
+    const sp = document.createElement('span');
+    sp.className = 'tap-sp';
+    sp.textContent = icons[i % 3];
+    const ang = (Math.PI * 2 * i) / 4 + Math.random() * 0.6;
+    const dist = 18 + Math.random() * 18;
+    sp.style.left = e.clientX + 'px';
+    sp.style.top = e.clientY + 'px';
+    sp.style.setProperty('--tx', Math.round(Math.cos(ang) * dist) + 'px');
+    sp.style.setProperty('--ty', Math.round(Math.sin(ang) * dist - 10) + 'px');
+    document.body.appendChild(sp);
+    setTimeout(() => sp.remove(), 580);
+  }
+}, {passive: true});
+</script>
