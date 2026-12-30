@@ -1592,3 +1592,89 @@ paintMatch = function(force = false){
   if (s.game==='ice' && !wait) runIceEngine();
 };
 </script>
+<script>
+// АНИМ 1/2: 5 GPU-анимаций интерфейса + переключатель "✨ Анимации" в Настройках
+let animOn = localStorage.getItem('tay_anim') !== '0';
+document.body.classList.toggle('no-anim', !animOn);
+
+const uiAnimCss = document.createElement('style');
+uiAnimCss.textContent = `
+body.no-anim *, body.no-anim *::before, body.no-anim *::after { animation: none !important; transition: none !important; }
+/* 1. Пружинистое тактильное нажатие */
+.g-glass, .ice-card, .s-card, .top-row-card, .pill, .nav button { transition: transform 0.16s cubic-bezier(.22,.68,0,1.4), opacity 0.16s ease; }
+.g-glass:active, .ice-card:active, .s-card:active, .top-row-card:active, .pill:active, .nav button:active { transform: scale(0.95); }
+
+/* 2. Волна появления карточек и подиума Топа */
+@keyframes waveUp { from { opacity: 0; transform: translateY(14px) scale(0.97); } to { opacity: 1; transform: translateY(0) scale(1); } }
+.bento-top > *, .shop-grid > *, .top-row-card { animation: waveUp 0.28s cubic-bezier(.2,.8,.2,1) both; }
+.bento-top > *:nth-child(2), .shop-grid > *:nth-child(2) { animation-delay: 0.04s; }
+.bento-top > *:nth-child(3), .shop-grid > *:nth-child(3) { animation-delay: 0.08s; }
+.bento-top > *:nth-child(4), .shop-grid > *:nth-child(4) { animation-delay: 0.12s; }
+.pod-wrap .pod-col:nth-child(3) { animation: waveUp 0.32s ease 0.04s both; }
+.pod-wrap .pod-col:nth-child(1) { animation: waveUp 0.36s ease 0.14s both; }
+.pod-wrap .pod-col:nth-child(2) { animation: waveUp 0.42s cubic-bezier(.2,1.2,.4,1) 0.24s both; }
+
+/* 3. Глянцевый световой блик на Игре дня, Ледяном хоккее и редких скинах */
+@keyframes shineSweep { 0%, 72% { transform: translateX(-140%) rotate(22deg); } 100% { transform: translateX(260%) rotate(22deg); } }
+.day-banner::after, .ice-card::after, .s-card.eq::after {
+  content: ''; position: absolute; top: -30%; left: 0; width: 42%; height: 160%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.22), transparent);
+  pointer-events: none; animation: shineSweep 4.2s ease-in-out infinite;
+}
+
+/* 4. Подпрыгивание плашки монет при награде */
+@keyframes coinPop { 0% { transform: scale(1); } 40% { transform: scale(1.22); } 100% { transform: scale(1); } }
+.coin-bump { animation: coinPop 0.45s cubic-bezier(.2,1.5,.4,1); }
+
+/* 5. Пульсирующий радар у открытых столов и покачивание Подарка */
+@keyframes radarRing { 0% { box-shadow: 0 0 0 0 rgba(16,185,129,0.55); } 70% { box-shadow: 0 0 0 7px rgba(16,185,129,0); } 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0); } }
+.mini-rm { animation: radarRing 2s infinite; }
+@keyframes giftWobble { 0%, 82%, 100% { transform: rotate(0) scale(1); } 86% { transform: rotate(-12deg) scale(1.12); } 90% { transform: rotate(12deg) scale(1.12); } 94% { transform: rotate(-8deg); } 98% { transform: rotate(8deg); } }
+.gift-ready { animation: giftWobble 3.4s ease-in-out infinite; border-color: #f59e0b !important; }
+`;
+document.head.appendChild(uiAnimCss);
+
+EN_DICT.push(['Анимации','Animations']);
+const _origSettingsAnim = openSettings;
+openSettings = function(){
+  _origSettingsAnim();
+  const body = $('mBody');
+  const firstRow = body?.querySelector('.row-sb');
+  if (firstRow && !$('animTglBtn')) {
+    firstRow.insertAdjacentHTML('afterend',
+      '<div class="row-sb"><span>✨ ' + tr('Анимации') + '</span>' +
+      '<button id="animTglBtn" class="tgl ' + (animOn ? 'on' : '') + '" onclick="animOn=!animOn;localStorage.setItem(\'tay_anim\',animOn?\'1\':\'0\');document.body.classList.toggle(\'no-anim\',!animOn);this.classList.toggle(\'on\',animOn)"></button></div>'
+    );
+  }
+};
+</script>
+<script>
+// АНИМ 2/2: Набегающий счётчик монет в шапке при наградах + покачивание Подарка 🎁 когда награда доступна
+const _origSyncCoinsAnim = syncMeToDb;
+syncMeToDb = async function(){
+  const el = $('vCoins');
+  const from = Number(el?.textContent || 0);
+  const to = Number(me?.coins || 0);
+  await _origSyncCoinsAnim();
+  if (!el || !animOn || to <= from) return;
+  const pill = el.closest('.pill');
+  if (pill) { pill.classList.remove('coin-bump'); void pill.offsetWidth; pill.classList.add('coin-bump'); }
+  const t0 = performance.now(), dur = 520;
+  function tick(now){
+    const p = Math.min(1, (now - t0) / dur);
+    el.textContent = Math.round(from + (to - from) * (1 - Math.pow(1 - p, 3)));
+    if (p < 1) requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+};
+
+function updateGiftWobble(){
+  if (!me) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const claimed = uData.lastGift === today || localStorage.getItem('tay_gift_' + me.id) === today;
+  const btn = document.querySelector('#topHdr button[onclick*="openDailyGift"]');
+  if (btn) btn.classList.toggle('gift-ready', !claimed && animOn);
+}
+setInterval(updateGiftWobble, 2500);
+updateGiftWobble();
+</script>
