@@ -1754,3 +1754,50 @@ refreshCloud = async function(anim){
   return _origRefSpin(anim);
 };
 </script>
+<script>
+// Ледяная пульсация + блик на карточке Новогоднего режима (.ice-card) и плавное появление нижних карточек при прокрутке
+const scrollAndIceCss = document.createElement('style');
+scrollAndIceCss.textContent = `
+@keyframes iceBreath {
+  0%, 100% { transform: scale(1); box-shadow: 0 0 18px rgba(56,189,248,0.28), inset 0 0 12px rgba(186,230,253,0.12); border-color: rgba(56,189,248,0.55); }
+  50% { transform: scale(1.018); box-shadow: 0 0 32px rgba(56,189,248,0.72), inset 0 0 22px rgba(186,230,253,0.28); border-color: #7dd3fc; }
+}
+.ice-card { animation: waveUp 0.32s ease both, iceBreath 2.6s ease-in-out 0.35s infinite !important; }
+.ice-card::after { background: linear-gradient(90deg, transparent, rgba(186,230,253,0.38), rgba(255,255,255,0.45), transparent) !important; animation-duration: 3.4s !important; }
+.ice-card:active { animation: none !important; transform: scale(0.96) !important; }
+
+/* Состояние для нижних карточек до прокрутки */
+body:not(.no-anim) .reveal-wait { opacity: 0 !important; transform: translateY(22px) scale(0.96) !important; }
+body:not(.no-anim) .reveal-show { opacity: 1 !important; transform: translateY(0) scale(1) !important; transition: opacity 0.34s ease, transform 0.36s cubic-bezier(.22,.85,.3,1) !important; }
+`;
+document.head.appendChild(scrollAndIceCss);
+
+// Плавное всплытие карточек внизу экрана при прокрутке (Игры, Магазин, Топ, Друзья)
+const revealObs = new IntersectionObserver((entries) => {
+  entries.forEach(en => {
+    if (en.isIntersecting) {
+      en.target.classList.remove('reveal-wait');
+      en.target.classList.add('reveal-show');
+      revealObs.unobserve(en.target);
+    }
+  });
+}, { threshold: 0.08 });
+
+function bindScrollReveal(){
+  if (!animOn || match || crocRoom || mafiaRoom) return;
+  const h = window.innerHeight;
+  document.querySelectorAll('#app .g-glass, #app .s-card, #app .top-row-card, #app .card').forEach(el => {
+    if (el.dataset.revBound) return;
+    el.dataset.revBound = '1';
+    const rect = el.getBoundingClientRect();
+    if (rect.top > h - 24) {
+      el.classList.add('reveal-wait');
+      revealObs.observe(el);
+    }
+  });
+}
+
+const _origGoNavReveal = goNav;
+goNav = function(t){ _origGoNavReveal(t); setTimeout(bindScrollReveal, 30); };
+setTimeout(bindScrollReveal, 120);
+</script>
